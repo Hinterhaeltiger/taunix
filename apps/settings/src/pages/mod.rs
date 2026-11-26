@@ -11,6 +11,7 @@ mod keyboard;
 mod network;
 mod passcode_flow;
 mod power;
+mod refresh;
 mod security;
 mod sound;
 mod sysinfo;

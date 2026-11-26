@@ -5246,6 +5246,7 @@ dependencies = [
  "taunix-device",
  "taunix-devtools",
  "taunix-net",
+ "taunix-system",
  "taunix-theme",
  "taunix-wallpaper",
 ]

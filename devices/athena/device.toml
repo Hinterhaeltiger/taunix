@@ -17,6 +17,8 @@ rotation = 270
 # /sys/class/backlight/<name>
 backlight = "backlight-lcd0"
 
+# no [display.refresh]: the panel runs at a fixed refresh rate (Settings › Developer shows the choice greyed out)
+
 [touch]
 # input device name (/proc/bus/input/devices); its udev rule is overlay/etc/udev/rules.d/91-touchscreen.rules
 name = "generic ft5x06 (3e)"

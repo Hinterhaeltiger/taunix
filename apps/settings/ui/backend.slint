@@ -153,6 +153,10 @@ export global Backend {
     in-out property <bool> dev-bounds;   // layout bounds overlay in every app
     callback set-dev-bounds(bool);
     callback remove-key(string);
+    in property <bool> dev-refresh-supported;    // the device profile has [display.refresh]
+    in property <[string]> dev-refresh-names;    // experimental refresh rates
+    in-out property <int> dev-refresh-step;
+    callback set-dev-refresh(int);
 
     // ---- accounts (taunix-accountsd)
     in property <[AccountRow]> acc-rows;

@@ -184,6 +184,7 @@ export component Slider {
 export component StepSlider {
     in property <int> steps: 5;
     in-out property <int> step: 0;
+    in property <bool> enabled: true;   // false: no touch (grey it out where it is used)
     callback preview(int);   // while dragging
     callback changed(int);   // finger up
     min-height: 52px;
@@ -222,6 +223,7 @@ export component StepSlider {
     }
     // the knob jumps to the point nearest the finger as soon as it touches, and follows it
     TouchArea {
+        enabled: root.enabled;
         pointer-event(e) => {
             if e.kind == PointerEventKind.down {
                 root.start = root.step;

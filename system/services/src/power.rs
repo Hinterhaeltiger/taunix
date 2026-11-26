@@ -1,4 +1,5 @@
 //! poweroff / reboot for everyone: root does it itself, the session user asks taunix-hwd (only root may signal init).
+//! `ask` also carries the other taunix-hwd requests.
 use crate::hwd::{Request, SOCKET};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
@@ -8,7 +9,7 @@ use std::time::Duration;
 pub fn ask(req: Request) -> Result<(), String> {
     let s = UnixStream::connect(SOCKET).map_err(|e| format!("{SOCKET}: {e}"))?;
     let _ = s.set_read_timeout(Some(Duration::from_secs(10)));
-    (&s).write_all(format!("{}\n", req.word()).as_bytes()).map_err(|e| e.to_string())?;
+    (&s).write_all(req.line().as_bytes()).map_err(|e| e.to_string())?;
     for line in BufReader::new(&s).lines() {
         let line = line.map_err(|e| e.to_string())?;
         if line == "ok" {

@@ -8,7 +8,7 @@ profile (`../../libs/device`).
 | `taunix-usb` | USB gadget: serial console and network (172.16.42.1, DHCP for the PC) | `/init` |
 | `taunix-datamount` | mounts the user partition at `/data`; `/home`, `/root`, `/var/lib/iwd`, `/var/log` come from it | `/init` |
 | `taunix-firstboot` | one-time setup that package scripts could not do while building the image | `/init` |
-| `taunix-hwd` | buttons and switches on `/run/taunix-hwd.sock`; power off / reboot for the session | OpenRC |
+| `taunix-hwd` | buttons and switches on `/run/taunix-hwd.sock`; power off / reboot and the experimental display refresh rate for the session | OpenRC |
 | `taunix-flash` | installs a new system image from the running system (static binary, finishes from RAM) | `cargo xtask deploy` |
 | `resolvconf` | DNS settings for iwd | iwd |
 | `poweroff`, `reboot` | root runs the real command, the session user asks `taunix-hwd` | anyone |

@@ -9,6 +9,7 @@ Line numbers are from the review and may have moved. "(unconfirmed)" means the r
 - [x] **`pad` leaves the `input` group**: hardware keys and power go through the root service `taunix-hwd` (`system/services`); doas is gone.
 - [x] **Factory reset behind the passcode**: `factory-reset CODE` in `taunix-authd`.
 - [x] **Macropad, Flatpak, portals removed; app IDs `org.taunix.*`, D-Bus agent paths `/org/taunix/*`**.
+- [x] **Experimental refresh rate** setting (Settings › Developer › Experimental features): enabled by `[display.refresh]` (control file, min, max) in `device.toml`, else greyed out; `taunix-hwd` `refresh <Hz>` writes the file. athena has no variable refresh rate (greyed out); the enabled path has not run on any device.
 - [x] **Device profile** (`devices/<id>/`, crate `libs/device`), **sbin scripts in Rust** (`system/services`: usb, datamount, firstboot, flash (static), resolvconf, hwd, poweroff/reboot), **audio via ALSA UCM**.
 - [x] **Debug-only packages** (`@debug`: libinput-tools, evtest, wayland-utils, fastfetch, wlr-randr, firefox).
 - [x] **Release tdtd refuses everything but `info` while locked** (user daemon). Root daemon: see P1.

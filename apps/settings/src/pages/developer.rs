@@ -1,6 +1,6 @@
 //! Developer: tdt switches, system information, allowed computers. Also decides whether the
 //! sidebar shows the Developer entry (polled: the shell turns developer mode on after its popup).
-use super::{about::row, sysinfo};
+use super::{about::row, refresh as rate, sysinfo};
 use crate::{worker, Backend, KeyRow, LauncherApp, SettingsWindow};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::time::Duration;
@@ -54,6 +54,7 @@ pub fn refresh(ui: &SettingsWindow) {
         .map(|(key, name)| KeyRow { name: if name.is_empty() { "Computer".into() } else { name.into() }, fingerprint: fingerprint(&key).into(), id: key.into() })
         .collect();
     b.set_dev_keys(ModelRc::new(VecModel::from(keys)));
+    rate::show(ui);
 }
 
 /// Apps that are not Taunix's, with whether they are on the launcher. Only touches the model when it changed.
@@ -73,6 +74,7 @@ fn refresh_launcher(ui: &SettingsWindow) {
 }
 
 pub fn connect(ui: &SettingsWindow) {
+    rate::connect(ui);
     refresh(ui);
     refresh_launcher(ui);
     let weak = ui.as_weak();

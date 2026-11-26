@@ -1,5 +1,6 @@
 //! taunix-hwd (root, OpenRC): the device's buttons and switches (the profile's [keys]) as lines on
-//! /run/taunix-hwd.sock, so the session needs no access to /dev/input; poweroff/reboot for the session user;
+//! /run/taunix-hwd.sock, so the session needs no access to /dev/input; poweroff/reboot and the experimental
+//! refresh rate for the session user;
 //! the speaker's first volume (the profile's audio.initial_volume, when the driver left it at 0).
 //! Protocol: taunix_system::hwd.
 use std::io::{BufRead, BufReader, Read, Write};
@@ -9,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use taunix_device::Profile;
 use taunix_system::hwd::{may_power, Combo, Event, Request, State, SOCKET};
-use taunix_system::log;
+use taunix_system::{log, refresh};
 
 const TAG: &str = "taunix-hwd";
 const EV_KEY: u16 = 1;
@@ -37,7 +38,7 @@ fn peer_uid(s: &UnixStream) -> Option<u32> {
     (r == 0).then_some(cred.uid)
 }
 
-fn serve(hub: Hub) {
+fn serve(hub: Hub, profile: &'static Profile) {
     let _ = std::fs::remove_file(SOCKET);
     let l = match UnixListener::bind(SOCKET) {
         Ok(l) => l,
@@ -62,16 +63,27 @@ fn serve(hub: Hub) {
         }
         let uid = peer_uid(&c);
         let hub = hub.clone();
-        std::thread::spawn(move || requests(c, uid, session, hub));
+        std::thread::spawn(move || requests(c, uid, session, hub, profile));
     }
 }
 
-fn requests(c: UnixStream, uid: Option<u32>, session: Option<u32>, hub: Hub) {
+fn requests(c: UnixStream, uid: Option<u32>, session: Option<u32>, hub: Hub, profile: &'static Profile) {
     for line in BufReader::new(&c).lines() {
         let Ok(line) = line else { break };
         let reply = match Request::parse(&line) {
             None => "error unknown request".to_string(),
             Some(_) if !uid.is_some_and(|u| may_power(u, session)) => "error not allowed".into(),
+            Some(Request::Refresh(hz)) => {
+                log(TAG, &format!("refresh {hz} (uid {})", uid.unwrap_or(u32::MAX)));
+                // without the lock: the kernel waits for frames, seconds at the lowest rates
+                match refresh::set(profile.display.refresh.as_ref(), hz) {
+                    Ok(()) => "ok".into(),
+                    Err(why) => {
+                        log(TAG, &why);
+                        format!("error {why}")
+                    }
+                }
+            }
             Some(r) => {
                 log(TAG, &format!("{} (uid {})", r.word(), uid.unwrap_or(u32::MAX)));
                 // the answer first, under the lock so it does not cut into an event line
@@ -209,7 +221,7 @@ fn main() {
     let hub: Hub = Arc::default();
     std::thread::spawn(move || initial_volume(p));
     let h = hub.clone();
-    std::thread::spawn(move || serve(h));
+    std::thread::spawn(move || serve(h, p));
     let Some(name) = p.keys.device.as_deref() else {
         log(TAG, "the device profile names no keys device");
         loop {

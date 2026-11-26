@@ -40,6 +40,18 @@ pub struct Display {
     pub rotation: u16,
     /// /sys/class/backlight/<name>; the first one there when unset
     pub backlight: Option<String>,
+    /// experimental: set when the device can change its refresh rate
+    pub refresh: Option<Refresh>,
+}
+
+/// A file with the refresh rate in Hz: anyone reads it, root (taunix-hwd) writes it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Refresh {
+    pub control: String,
+    /// the range it takes; max is the panel's normal rate
+    pub min: u32,
+    pub max: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -212,6 +224,9 @@ impl Profile {
         if !matches!(p.display.rotation, 0 | 90 | 180 | 270) {
             return Err(format!("display.rotation must be 0, 90, 180 or 270, not {}", p.display.rotation));
         }
+        if p.display.refresh.as_ref().is_some_and(|r| r.min == 0 || r.min >= r.max) {
+            return Err("display.refresh: 0 < min < max".into());
+        }
         if p.id.is_empty() || !p.id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') {
             return Err(format!("id {:?}: lower case letters, digits and '-' only", p.id));
         }
@@ -285,6 +300,7 @@ mod tests {
         assert_eq!(p.id, "athena");
         assert_eq!(p.name, "Echo Show 8 (2nd gen)");
         assert_eq!((p.display.output.as_str(), p.display.rotation), ("DSI-1", 270));
+        assert_eq!(p.display.refresh, None);
         assert_eq!(p.keys.device.as_deref(), Some("gpio-keys"));
         assert_eq!((p.keys.volume_up, p.keys.volume_down), (Some(Code(115)), Some(Code(114))));
         assert_eq!((p.keys.mute_switch, p.keys.camera_cover), (Some(Code(14)), Some(Code(9))));
@@ -366,6 +382,9 @@ mod tests {
         assert!(Profile::parse(&MIN.replace("[display]", "[display]\nrotaton = 90")).is_err());
         assert!(Profile::parse(&MIN.replace("id = \"dev\"", "id = \"Dev 1\"")).is_err());
         assert!(Profile::parse("id = \"x\"").is_err());
+        let refresh = |min| MIN.replace("[storage]", &format!("[display.refresh]\ncontrol = \"/x\"\nmin = {min}\nmax = 60\n[storage]"));
+        assert_eq!(Profile::parse(&refresh(1)).unwrap().display.refresh.map(|r| (r.min, r.max)), Some((1, 60)));
+        assert!(Profile::parse(&refresh(60)).unwrap_err().contains("refresh"));
         assert_eq!(Profile::parse(&MIN.replace("[usb]", "[keys]\nvolume_up = 7\n[usb]")).unwrap().keys.volume_up, Some(Code(7)));
     }
 

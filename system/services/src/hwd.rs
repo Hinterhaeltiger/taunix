@@ -7,7 +7,8 @@
 //!   volume up|down           a volume key was pressed or repeats
 //!   screenshot               both volume keys together
 //!
-//! Clients may ask `poweroff` or `reboot` (root and the session user only); the answer is `ok` or `error <why>`.
+//! Clients may ask `poweroff`, `reboot` or `refresh <Hz>` (experimental display refresh rate) as root or the session
+//! user; the answer is `ok` or `error <why>`.
 use std::time::{Duration, Instant};
 
 pub const SOCKET: &str = "/run/taunix-hwd.sock";
@@ -104,6 +105,8 @@ impl State {
 pub enum Request {
     Poweroff,
     Reboot,
+    /// display refresh rate in Hz (refresh.rs)
+    Refresh(u32),
 }
 
 impl Request {
@@ -111,19 +114,28 @@ impl Request {
         match line.trim() {
             "poweroff" => Some(Request::Poweroff),
             "reboot" => Some(Request::Reboot),
-            _ => None,
+            line => line.strip_prefix("refresh ")?.parse().ok().map(Request::Refresh),
         }
     }
 
+    /// The request word; for the power requests also the program in /sbin.
     pub fn word(&self) -> &'static str {
         match self {
             Request::Poweroff => "poweroff",
             Request::Reboot => "reboot",
+            Request::Refresh(_) => "refresh",
+        }
+    }
+
+    pub fn line(&self) -> String {
+        match self {
+            Request::Refresh(hz) => format!("{} {hz}\n", self.word()),
+            _ => format!("{}\n", self.word()),
         }
     }
 }
 
-/// Who may power off or restart: root and the session user.
+/// Who may send requests (power off, restart, refresh rate): root and the session user.
 pub fn may_power(uid: u32, session_uid: Option<u32>) -> bool {
     uid == 0 || Some(uid) == session_uid
 }
@@ -262,6 +274,10 @@ mod tests {
         assert_eq!(Request::parse("reboot"), Some(Request::Reboot));
         assert_eq!(Request::parse("reboot now"), None);
         assert_eq!(Request::parse(Request::Reboot.word()), Some(Request::Reboot));
+        assert_eq!(Request::parse(&Request::Refresh(30).line()), Some(Request::Refresh(30)));
+        assert_eq!(Request::parse("refresh"), None);
+        assert_eq!(Request::parse("refresh -1"), None);
+        assert_eq!(Request::parse("refresh 30 40"), None);
         assert!(may_power(0, None));
         assert!(may_power(1000, Some(1000)));
         assert!(!may_power(1001, Some(1000)));

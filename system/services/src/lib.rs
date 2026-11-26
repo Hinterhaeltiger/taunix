@@ -6,6 +6,7 @@ pub mod datamount;
 pub mod flash;
 pub mod hwd;
 pub mod power;
+pub mod refresh;
 pub mod resolv;
 
 use std::io::Write;

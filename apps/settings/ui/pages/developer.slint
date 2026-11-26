@@ -1,4 +1,4 @@
-import { Icon, ListGroup, ListRow, Trailing, Theme, Button, ButtonKind, PushStack, PushPage } from "@taunix/index.slint";
+import { Icon, ListGroup, ListRow, ControlRow, StepSlider, Trailing, Theme, Button, ButtonKind, PushStack, PushPage } from "@taunix/index.slint";
 import { Backend } from "../backend.slint";
 import { Page } from "page.slint";
 
@@ -65,6 +65,23 @@ component DeveloperMain inherits Page {
             trailing: Trailing.switch;
             checked: Backend.bar-right;
             toggled(on) => { Backend.bar-right = on; Backend.set-bar-right(on); }
+        }
+    }
+    ListGroup {
+        footer: Backend.dev-refresh-supported
+            ? "Experimental: how often the display is redrawn. Low rates can flicker, shift colours or blank the picture, and everything on screen reacts slower. A restart brings back the normal rate."
+            : "The device cannot change its refresh rate.";
+        ControlRow {
+            divider: false;
+            opacity: Backend.dev-refresh-supported ? 1 : 0.4;
+            title: "Refresh rate";
+            value: Backend.dev-refresh-supported && Backend.dev-refresh-names.length > 0 ? Backend.dev-refresh-names[Backend.dev-refresh-step] : "Not supported";
+            StepSlider {
+                enabled: Backend.dev-refresh-supported;
+                steps: Backend.dev-refresh-names.length;
+                step <=> Backend.dev-refresh-step;
+                changed(s) => { Backend.set-dev-refresh(s); }
+            }
         }
     }
     ListGroup {
