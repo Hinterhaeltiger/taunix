@@ -1,0 +1,349 @@
+//! Accounts: talks to taunix-accountsd (JSON lines on its socket); the page only shows the
+//! service's state and sends requests. Secrets go straight to the service and are never shown.
+use crate::{AccountRow, Backend, CalRow, SettingsWindow, Theme, WebPage};
+use serde_json::{json, Value};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use std::cell::{Cell, RefCell};
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::net::UnixStream;
+use std::time::Duration;
+
+thread_local! {
+    static CONN: RefCell<Option<UnixStream>> = const { RefCell::new(None) };
+    static STATE: RefCell<Value> = const { RefCell::new(Value::Null) };
+    static DETAIL: Cell<i64> = const { Cell::new(-1) };
+    static PENDING: Cell<u64> = const { Cell::new(0) };
+    /// Google's sign-in page, while there is one
+    static WEB: RefCell<Option<taunix_browser::WebView>> = const { RefCell::new(None) };
+}
+
+/// Shows `url` in the browser widget (a private session: what is logged in to is forgotten afterwards).
+fn start_web(ui: &SettingsWindow, url: &str) {
+    if WEB.with(|w| w.borrow().is_some()) {
+        return;
+    }
+    match taunix_browser::WebView::new_private(url) {
+        Ok(web) => {
+            web.set_zoom(ui.global::<Theme>().get_text_scale() as f64);
+            taunix_browser::bind!(ui, web);
+            WEB.with(|w| *w.borrow_mut() = Some(web));
+        }
+        Err(e) => {
+            let b = ui.global::<Backend>();
+            b.set_acc_login_stage("error".into());
+            b.set_acc_error(format!("The sign-in page can't be shown: {e}").into());
+        }
+    }
+}
+
+/// Ends the page: the engine goes away with the last handle, and the widget's callbacks hold handles, so they
+/// are replaced by empty ones.
+fn stop_web(ui: &SettingsWindow) {
+    let had = WEB.with(|w| w.borrow_mut().take().is_some());
+    if !had {
+        return;
+    }
+    let p = ui.global::<WebPage>();
+    p.on_load(|_| {});
+    p.on_back(|| {});
+    p.on_forward(|| {});
+    p.on_reload(|| {});
+    p.on_stop(|| {});
+    p.on_pointer(|_, _, _, _| {});
+    p.on_scroll(|_, _, _, _| {});
+    p.on_key(|_, _| {});
+    p.on_text(|_| {});
+    p.on_resized(|_, _| {});
+    p.set_frame(Default::default());
+    p.set_url("".into());
+    p.set_title("".into());
+    p.set_loading(false);
+    p.set_progress(0.0);
+    p.set_editing(false);
+    p.set_error("".into());
+}
+
+fn socket() -> std::path::PathBuf {
+    taunix_core::paths::runtime_dir().join("taunix-accountsd.sock")
+}
+
+fn send(v: Value) {
+    CONN.with(|c| {
+        if let Some(s) = c.borrow_mut().as_mut() {
+            let _ = s.write_all(format!("{v}\n").as_bytes());
+        }
+    });
+}
+
+/// Connects, starting the service if the session has not.
+fn dial() -> Option<UnixStream> {
+    if let Ok(s) = UnixStream::connect(socket()) {
+        return Some(s);
+    }
+    use std::os::unix::process::CommandExt;
+    let mut c = std::process::Command::new("taunix-accountsd");
+    c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null());
+    unsafe {
+        c.pre_exec(|| {
+            libc::setsid();
+            Ok(())
+        });
+    }
+    if let Ok(mut child) = c.spawn() {
+        std::thread::spawn(move || child.wait());
+    }
+    for _ in 0..30 {
+        std::thread::sleep(Duration::from_millis(100));
+        if let Ok(s) = UnixStream::connect(socket()) {
+            return Some(s);
+        }
+    }
+    None
+}
+
+pub fn kind_title(k: &str) -> &str {
+    match k {
+        "icloud" => "iCloud",
+        "google" => "Google",
+        "microsoft" => "Microsoft",
+        "caldav" => "Calendar server",
+        "ics" => "Calendar link",
+        "homeassistant" => "Home Assistant",
+        "claude" => "Claude",
+        other => other,
+    }
+}
+
+fn plural(n: usize, one: &str) -> String {
+    format!("{n} {one}{}", if n == 1 { "" } else { "s" })
+}
+
+fn color(s: &str) -> slint::Color {
+    let h = s.trim_start_matches('#');
+    match (h.len(), u32::from_str_radix(h.get(..6).unwrap_or(""), 16)) {
+        (6.., Ok(v)) => slint::Color::from_rgb_u8((v >> 16) as u8, (v >> 8) as u8, v as u8),
+        _ => slint::Color::from_rgb_u8(0xff, 0x7a, 0x8a),
+    }
+}
+
+fn row(a: &Value) -> AccountRow {
+    let kind = a["kind"].as_str().unwrap_or("");
+    let status = a["status"].as_str().unwrap_or("");
+    let cals = a["calendars"].as_array().map(|c| c.iter().filter(|c| c["on"] == true).count()).unwrap_or(0);
+    let sub = if !status.is_empty() {
+        status.to_string()
+    } else if a["services"].as_array().map(|s| s.iter().any(|x| x == "calendar")).unwrap_or(false) {
+        format!("{} · {}", kind_title(kind), plural(cals, "calendar"))
+    } else {
+        kind_title(kind).to_string()
+    };
+    AccountRow { id: a["id"].as_i64().unwrap_or(0) as i32, title: a["name"].as_str().unwrap_or("").into(), subtitle: sub.into(), kind: kind.into(), error: !status.is_empty() }
+}
+
+fn ago(ms: i64) -> String {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+    let m = (now - ms) / 60_000;
+    match m {
+        _ if ms <= 0 => "Not synced yet".into(),
+        0 => "Synced just now".into(),
+        1..=59 => format!("Synced {m} min ago"),
+        _ => format!("Synced {} h ago", m / 60),
+    }
+}
+
+fn show_detail(ui: &SettingsWindow) {
+    let b = ui.global::<Backend>();
+    let id = DETAIL.get();
+    let acc = STATE.with(|s| s.borrow()["accounts"].as_array().and_then(|l| l.iter().find(|a| a["id"].as_i64() == Some(id)).cloned()));
+    let Some(a) = acc else {
+        if b.get_acc_view() == "detail" {
+            b.set_acc_view("".into());
+        }
+        return;
+    };
+    b.set_acc_detail(row(&a));
+    let status = a["status"].as_str().unwrap_or("");
+    let info = if !status.is_empty() {
+        status.to_string()
+    } else if a["calendars"].as_array().is_some_and(|c| !c.is_empty()) {
+        ago(a["synced_ms"].as_i64().unwrap_or(0))
+    } else {
+        match a["kind"].as_str() {
+            Some("homeassistant") => format!("Connected to {}", a["url"].as_str().unwrap_or("")),
+            Some("claude") => "Answers questions and can use your calendar, timers, alarms and smart home.".into(),
+            _ => String::new(),
+        }
+    };
+    b.set_acc_detail_info(info.into());
+    let cals: Vec<CalRow> = a["calendars"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|c| CalRow { id: c["id"].as_str().unwrap_or("").into(), name: c["name"].as_str().unwrap_or("").into(), color: color(c["color"].as_str().unwrap_or("")).into(), on: c["on"] == true })
+        .collect();
+    b.set_acc_cals(ModelRc::new(VecModel::from(cals)));
+}
+
+fn apply_state(ui: &SettingsWindow, st: Value) {
+    let b = ui.global::<Backend>();
+    let accounts = st["accounts"].as_array().cloned().unwrap_or_default();
+    b.set_acc_rows(ModelRc::new(VecModel::from(accounts.iter().map(row).collect::<Vec<_>>())));
+    b.set_acc_syncing(st["syncing"] == true);
+    b.set_acc_ms_ready(st["microsoft_ready"] == true);
+    let login = &st["login"];
+    let view = b.get_acc_view();
+    let kind = login["kind"].as_str().unwrap_or("");
+    if !login.is_null() && (view == "microsoft" || view == "google") && view == kind {
+        let stage = login["stage"].as_str().unwrap_or("");
+        b.set_acc_login_stage(stage.into());
+        b.set_acc_ms_code(login["code"].as_str().unwrap_or("").into());
+        b.set_acc_ms_url(login["url"].as_str().unwrap_or("").trim_start_matches("https://").into());
+        match stage {
+            "browser" if kind == "google" => start_web(ui, login["url"].as_str().unwrap_or("")),
+            "error" => {
+                stop_web(ui);
+                b.set_acc_error(login["error"].as_str().unwrap_or("Sign-in failed.").into());
+            }
+            "done" => {
+                stop_web(ui);
+                send(json!({"login":"cancel"}));
+                b.set_acc_view("".into());
+            }
+            _ => {}
+        }
+    }
+    STATE.with(|s| *s.borrow_mut() = st);
+    show_detail(ui);
+}
+
+fn message(ui: &SettingsWindow, v: Value) {
+    let b = ui.global::<Backend>();
+    if v.get("accounts").is_some() {
+        apply_state(ui, v);
+        return;
+    }
+    if v["reply"].as_u64() == Some(PENDING.get()) && PENDING.get() != 0 {
+        PENDING.set(0);
+        b.set_acc_busy(false);
+        if let Some(e) = v["error"].as_str() {
+            b.set_acc_error(e.into());
+        } else if let Some(id) = v["added"].as_i64() {
+            b.set_acc_error("".into());
+            DETAIL.set(id);
+            b.set_acc_view("detail".into());
+            show_detail(ui);
+        }
+    }
+}
+
+pub fn opened(ui: &SettingsWindow) {
+    send(json!({"state": true, "rid": 0}));
+    show_detail(ui);
+}
+
+pub fn connect(ui: &SettingsWindow) {
+    let b = ui.global::<Backend>();
+    let weak = ui.as_weak();
+    std::thread::spawn(move || loop {
+        if let Some(s) = dial() {
+            if let Ok(w) = s.try_clone() {
+                let _ = weak.upgrade_in_event_loop(move |ui| {
+                    CONN.with(|c| *c.borrow_mut() = Some(w));
+                    ui.global::<Backend>().set_acc_online(true);
+                });
+            }
+            for line in BufReader::new(s).lines() {
+                let Ok(line) = line else { break };
+                let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
+                let _ = weak.upgrade_in_event_loop(move |ui| message(&ui, v));
+            }
+        }
+        let _ = weak.upgrade_in_event_loop(|ui| {
+            CONN.with(|c| *c.borrow_mut() = None);
+            let b = ui.global::<Backend>();
+            b.set_acc_online(false);
+            b.set_acc_busy(false);
+        });
+        std::thread::sleep(Duration::from_secs(2));
+    });
+
+    b.set_acc_google(!cfg!(feature = "no-google"));
+    let weak = ui.as_weak();
+    b.on_acc_choose(move |kind| {
+        let Some(ui) = weak.upgrade() else { return };
+        let b = ui.global::<Backend>();
+        b.set_acc_kind(kind.clone());
+        b.set_acc_error("".into());
+        if kind == "microsoft" {
+            b.set_acc_login_stage(if b.get_acc_ms_ready() { "starting".into() } else { "".into() });
+            b.set_acc_view("microsoft".into());
+            if b.get_acc_ms_ready() {
+                send(json!({"login": "microsoft"}));
+            }
+        } else if kind == "google" {
+            stop_web(&ui);
+            b.set_acc_login_stage("starting".into());
+            b.set_acc_view("google".into());
+            send(json!({"login": "google"}));
+        } else {
+            b.set_acc_view("form".into());
+        }
+    });
+    let weak = ui.as_weak();
+    b.on_acc_submit(move |name, url, user, secret| {
+        let Some(ui) = weak.upgrade() else { return };
+        let b = ui.global::<Backend>();
+        let rid = PENDING.get().max(1000) + 1;
+        PENDING.set(rid);
+        b.set_acc_busy(true);
+        b.set_acc_error("".into());
+        let kind: SharedString = b.get_acc_kind();
+        send(json!({"rid": rid, "add": {"kind": kind.as_str(), "name": name.as_str(), "url": url.as_str(), "user": user.as_str(), "secret": secret.as_str()}}));
+    });
+    let weak = ui.as_weak();
+    b.on_acc_open(move |id| {
+        let Some(ui) = weak.upgrade() else { return };
+        DETAIL.set(id as i64);
+        ui.global::<Backend>().set_acc_view("detail".into());
+        show_detail(&ui);
+    });
+    let weak = ui.as_weak();
+    b.on_acc_remove(move |id| {
+        send(json!({"remove": id}));
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<Backend>().set_acc_view("".into());
+        }
+    });
+    let weak = ui.as_weak();
+    b.on_acc_cal(move |id, cal, on| {
+        send(json!({"calendar": {"account": id, "cal": cal.as_str(), "on": on}}));
+        // shown at once; the service's next state confirms it
+        if let Some(ui) = weak.upgrade() {
+            let cals = ui.global::<Backend>().get_acc_cals();
+            for i in 0..cals.row_count() {
+                if let Some(mut c) = cals.row_data(i) {
+                    if c.id == cal {
+                        c.on = on;
+                        cals.set_row_data(i, c);
+                    }
+                }
+            }
+        }
+    });
+    b.on_acc_sync(|| send(json!({"sync": true})));
+    let weak = ui.as_weak();
+    b.on_acc_back(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let b = ui.global::<Backend>();
+        let view = b.get_acc_view();
+        if view == "microsoft" || view == "google" {
+            send(json!({"login": "cancel"}));
+            stop_web(&ui);
+        }
+        PENDING.set(0);
+        b.set_acc_busy(false);
+        b.set_acc_error("".into());
+        b.set_acc_login_stage("".into());
+        b.set_acc_view(if view == "form" || view == "microsoft" || view == "google" { "add".into() } else { "".into() });
+    });
+}

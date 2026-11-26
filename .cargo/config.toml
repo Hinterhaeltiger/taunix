@@ -1,0 +1,24 @@
+# Big outputs and the sysroot live outside the repository, behind the link `work` (the one place that names the
+# machine's directory: `ln -sfn <dir> work` to change it).
+#
+# `cargo xtask <command>`, from the repository root: build, check and install (tools/xtask).
+[alias]
+xtask = ["run", "--quiet", "--release", "--manifest-path", "tools/xtask/Cargo.toml", "--target-dir", "work/cargo-target/xtask", "--"]
+
+[build]
+target-dir = "work/cargo-target/ui"
+
+# The device programs link dynamically against musl (EGL, wayland, xkbcommon are dlopen'ed at runtime; fontconfig
+# is linked). Sysroot: image/build-sysroot.sh. This file also applies below tools/: xtask clears the flags for tdtd.
+[target.aarch64-unknown-linux-musl]
+linker = "image/cross/aarch64-clang"
+rustflags = ["-C", "target-feature=-crt-static", "-C", "link-arg=-fuse-ld=lld"]
+
+[env]
+# pkg-config finds the sysroot's .pc files (fontconfig) when cross-compiling
+PKG_CONFIG_ALLOW_CROSS = "1"
+PKG_CONFIG_SYSROOT_DIR_aarch64_unknown_linux_musl = { value = "work/sysroot-aarch64", relative = true }
+PKG_CONFIG_LIBDIR_aarch64_unknown_linux_musl = { value = "work/sysroot-aarch64/usr/lib/pkgconfig", relative = true }
+# C/asm in build scripts (tract-linalg's kernels): clang for the device
+CC_aarch64_unknown_linux_musl = { value = "image/cross/aarch64-clang", relative = true }
+AR_aarch64_unknown_linux_musl = "llvm-ar"

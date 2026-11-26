@@ -1,0 +1,385 @@
+// Every Taunix widget, arranged like the real screens, to review the look.
+import {
+    Theme, Icon, Button, ButtonKind, IconButton, Switch, Slider, StepSlider, Segmented, TextField, Spinner, Chip,
+    ListGroup, ListRow, ControlRow, PageHeader, Trailing, Glass, Wallpaper, Dialog, Hud, Toast, NavPill, AppIcon,
+    PasscodePrompt, FpsOverlay, Scroller, CameraView, CameraState, TimeStepper
+} from "@taunix/index.slint";
+export { Theme, CameraState }
+
+component HomePage {
+    in property <string> time;
+    in property <string> date;
+    Wallpaper { dim: 0.18; }
+    VerticalLayout {
+        x: 64px;
+        y: 72px;
+        width: 600px;
+        height: self.preferred-height;
+        spacing: 0;
+        Text { text: root.time; color: #ffffff; font-size: Theme.display * 1.5; font-weight: 300; }
+        Text { text: root.date; color: #ffffff.with-alpha(0.85); font-size: Theme.headline; font-weight: 500; }
+    }
+    GridLayout {
+        x: (parent.width - self.preferred-width) / 2;
+        y: parent.height - self.preferred-height - 64px;
+        spacing-horizontal: 16px;
+        spacing-vertical: 8px;
+        Row {
+            AppIcon { name: "Firefox"; icon: Icon.language; tile: #e66000; }
+            AppIcon { name: "Phone"; icon: Icon.dialpad; tile: #6a5acd; }
+            AppIcon { name: "Terminal"; icon: Icon.terminal; tile: #2b2f36; }
+            AppIcon { name: "Music"; icon: Icon.headphones; tile: #e0405e; }
+            AppIcon { name: "Camera"; icon: Icon.videocam; tile: #3a8f6b; }
+            AppIcon { name: "Settings"; icon: Icon.settings; tile: #5f6873; }
+        }
+    }
+    NavPill { x: (parent.width - self.width) / 2; y: parent.height - 16px; }
+}
+
+component SettingsPage {
+    callback new-wallpaper();
+    in-out property <int> text-step;
+    callback text-step-changed(int);
+    property <int> hud: 2;
+    property <int> sel: 2;
+    property <[string]> steps: ["Small", "Default", "Large", "Larger", "Largest"];
+    property <[string]> huds: ["1 s", "2 s", "3 s", "5 s", "8 s", "10 s"];
+    Rectangle { background: Theme.background; }
+    HorizontalLayout {
+        padding: 24px;
+        padding-top: 72px;
+        spacing: 24px;
+        Scroller {
+            width: 380px;
+            content-height: nav.preferred-height;
+            nav := VerticalLayout {
+                width: parent.width;
+                spacing: 20px;
+                alignment: start;
+                PageHeader { title: "Settings"; }
+                ListGroup {
+                    ListRow { divider: false; title: "Wi-Fi"; icon: Icon.wifi; icon-color: #6aa7ff; trailing: chevron; value: "TV"; selected: sel == 0; clicked => { sel = 0; } }
+                    ListRow { title: "Bluetooth"; icon: Icon.bluetooth; icon-color: #6aa7ff; trailing: chevron; value: "Off"; selected: sel == 1; clicked => { sel = 1; } }
+                }
+                ListGroup {
+                    ListRow { divider: false; title: "Display"; icon: Icon.light-mode; icon-color: #ffb35c; trailing: chevron; selected: sel == 2; clicked => { sel = 2; } }
+                    ListRow { title: "Sound"; icon: Icon.volume-up; icon-color: #ff7a8a; trailing: chevron; selected: sel == 3; clicked => { sel = 3; } }
+                    ListRow { title: "Keyboard"; icon: Icon.keyboard; icon-color: #a8b0bd; trailing: chevron; selected: sel == 4; clicked => { sel = 4; } }
+                }
+                ListGroup {
+                    ListRow { divider: false; title: "Security"; icon: Icon.lock; icon-color: #6aa7ff; trailing: chevron; selected: sel == 5; clicked => { sel = 5; } }
+                    ListRow { title: "Power"; icon: Icon.power-settings-new; icon-color: #6fd49a; trailing: chevron; selected: sel == 6; clicked => { sel = 6; } }
+                    ListRow { title: "About"; icon: Icon.info; icon-color: #c39bff; trailing: chevron; selected: sel == 7; clicked => { sel = 7; } }
+                    ListRow { title: "Developer"; icon: Icon.code; icon-color: #a8b0bd; trailing: chevron; selected: sel == 8; clicked => { sel = 8; } }
+                }
+            }
+        }
+        Scroller {
+            content-height: page.preferred-height;
+            page := VerticalLayout {
+                width: parent.width;
+                spacing: 24px;
+                alignment: start;
+                padding-right: 8px;
+                PageHeader { title: "Display"; subtitle: "Brightness, text size and wallpaper"; }
+                ListGroup {
+                    title: "Brightness";
+                    ControlRow { divider: false; Slider { value: 0.6; minimum: 0.03; icon: Icon.light-mode; } }
+                }
+                ListGroup {
+                    title: "Text";
+                    footer: "Applies to Taunix, apps and the terminal.";
+                    ControlRow {
+                        divider: false;
+                        title: "Text size";
+                        value: steps[root.text-step];
+                        StepSlider {
+                            steps: 5;
+                            step: root.text-step;
+                            preview(s) => { root.text-step-changed(s); }
+                            changed(s) => { root.text-step = s; root.text-step-changed(s); }
+                        }
+                    }
+                }
+                ListGroup {
+                    title: "Wallpaper";
+                    ListRow { divider: false; title: "New wallpaper"; subtitle: "Colours of the system follow it"; icon: Icon.wallpaper; trailing: chevron; clicked => { root.new-wallpaper(); } }
+                    ControlRow {
+                        title: "Info banner";
+                        value: huds[root.hud];
+                        StepSlider { steps: 6; step <=> root.hud; }
+                    }
+                    ListRow { title: "System bar on the right"; icon: Icon.swap-horiz; trailing: switch; }
+                    ListRow { title: "Turn screen off"; icon: Icon.power-settings-new; icon-color: #6fd49a; }
+                }
+                ListGroup {
+                    title: "Wi-Fi";
+                    ListRow { divider: false; title: "Wi-Fi"; trailing: switch; checked: true; }
+                    ListRow { title: "TV"; subtitle: "Connected"; icon: Icon.signal-wifi-4-bar; trailing: check; checked: true; }
+                    ListRow { title: "Elefant"; subtitle: "Secured"; icon: Icon.network-wifi-3-bar; icon-color: Theme.text-dim; trailing: chevron; }
+                    ListRow { title: "MagentaWLAN-ZPZI"; subtitle: "Connecting…"; icon: Icon.network-wifi-2-bar; icon-color: Theme.text-dim; trailing: busy; }
+                    ListRow { title: "Forget this network"; danger: true; }
+                }
+            }
+        }
+    }
+}
+
+component LockPage {
+    in property <string> time;
+    in property <string> date;
+    property <int> typed: 0;
+    property <bool> wrong: false;
+    Wallpaper { blurred: true; dim: 0.35; }
+    PasscodePrompt {
+        ink: #ffffff;
+        text: root.wrong ? "Wrong passcode" : "Enter passcode";
+        error: root.wrong;
+        length: 4;
+        filled: root.typed;
+        wrong: root.wrong;
+        digit(d) => {
+            root.wrong = false;
+            root.typed += 1;
+            if root.typed == 4 { root.typed = 0; root.wrong = true; }
+        }
+        back => { root.typed = max(0, root.typed - 1); }
+        Text { text: root.time; color: #ffffff; font-size: Theme.display * 1.3; font-weight: 300; }
+        Text { text: root.date; color: #ffffff.with-alpha(0.85); font-size: Theme.headline; font-weight: 500; }
+        Rectangle { height: 28px; }
+        Image { source: Icon.lock; width: 30px; height: 30px; colorize: #ffffff; }
+        Rectangle { height: 8px; }
+    }
+}
+
+component ControlsPage {
+    property <int> seg: 0;
+    property <int> alarm: 7 * 60 + 30;
+    Wallpaper { blurred: true; dim: 0.15; }
+    HorizontalLayout {
+        padding: 32px;
+        padding-top: 88px;
+        spacing: 24px;
+        Glass {
+            opaque: true;
+            VerticalLayout {
+                padding: 28px;
+                spacing: 18px;
+                alignment: start;
+                Text { text: "Opaque (over apps)"; color: Theme.text-dim; font-size: Theme.caption; font-weight: 600; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Button { text: "Connect"; }
+                    Button { text: "Cancel"; kind: tonal; }
+                    Button { text: "Details"; kind: text; }
+                    Button { text: "Forget"; kind: danger; icon: Icon.delete; }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Button { text: "Add"; icon: Icon.add; kind: tonal; }
+                    IconButton { icon: Icon.arrow-back; filled: true; }
+                    IconButton { icon: Icon.search; }
+                    IconButton { icon: Icon.more-vert; }
+                    Button { text: "Disabled"; enabled: false; }
+                }
+                HorizontalLayout {
+                    spacing: 16px;
+                    alignment: start;
+                    Switch { checked: true; }
+                    Switch { checked: false; }
+                    Spinner { y: (parent.height - self.height) / 2; }
+                    Chip { text: "Connected"; y: (parent.height - self.height) / 2; }
+                    Chip { text: "Root"; color: Theme.danger; y: (parent.height - self.height) / 2; }
+                }
+                Segmented { options: ["Left", "Right"]; selected <=> root.seg; }
+                TextField { placeholder: "Network name"; }
+                TextField { placeholder: "Password"; password: true; }
+                HorizontalLayout { alignment: start; TimeStepper { minutes <=> root.alarm; } }
+            }
+        }
+        Glass {
+            VerticalLayout {
+                padding: 28px;
+                spacing: 18px;
+                alignment: start;
+                Text { text: "Glass (over the wallpaper)"; color: Theme.text-dim; font-size: Theme.caption; font-weight: 600; }
+                Slider { value: 0.7; icon: Icon.volume-up; }
+                Slider { value: 0.3; icon: Icon.light-mode; minimum: 0.03; }
+                StepSlider { steps: 6; step: 2; }
+                Segmented { options: ["Small", "Default", "Large"]; selected: 1; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Button { text: "Restart"; icon: Icon.restart-alt; kind: tonal; }
+                    Button { text: "Power off"; icon: Icon.power-settings-new; }
+                }
+                // the type scale (DESIGN.md)
+                Text { text: "14:42"; color: Theme.text; font-size: Theme.display; font-weight: 300; }
+                Text { text: "Title"; color: Theme.text; font-size: Theme.title; font-weight: 700; }
+                Text { text: "Headline"; color: Theme.text; font-size: Theme.headline; font-weight: 600; }
+                Text {
+                    text: "Body: the quick brown fox jumps over the lazy dog. 0123456789";
+                    color: Theme.text;
+                    font-size: Theme.body;
+                    wrap: word-wrap;
+                }
+                Text { text: "Caption text, secondary information"; color: Theme.text-dim; font-size: Theme.caption; }
+            }
+        }
+    }
+}
+
+component CameraPage {
+    in property <image> frame;
+    in property <CameraState> state;
+    in property <string> message;
+    Wallpaper { blurred: true; dim: 0.15; }
+    HorizontalLayout {
+        padding: 32px;
+        padding-top: 88px;
+        spacing: 24px;
+        // the device's camera (taunix-camera); "No camera" on the PC
+        CameraView { width: 720px; frame: root.frame; state: root.state; message: root.message; }
+        VerticalLayout {
+            spacing: 16px;
+            for st in [CameraState.idle, CameraState.starting, CameraState.covered, CameraState.disabled, CameraState.error]:
+                CameraView { state: st; message: "the camera sends no pictures"; radius: Theme.radius-group; }
+        }
+    }
+}
+
+component OverlaysPage {
+    in-out property <bool> over-wallpaper: false;
+    property <bool> dialog: true;
+    // a fake app behind the overlays
+    if !root.over-wallpaper: Rectangle {
+        background: #ecebe8;
+        VerticalLayout {
+            padding: 48px;
+            padding-top: 96px;
+            spacing: 14px;
+            alignment: start;
+            Text { text: "Some app"; color: #202124; font-size: 34px; font-weight: 700; }
+            for i in 9: Rectangle { height: 18px; width: 300px + mod(i * 137, 600) * 1px; border-radius: 9px; background: #d5d3cf; }
+        }
+    }
+    if root.over-wallpaper: Wallpaper { dim: 0.18; }
+    Hud {
+        x: (parent.width - self.width) / 2;
+        y: 84px;
+        icon: Icon.volume-up;
+        level: 0.62;
+        label: "62";
+        opaque: !root.over-wallpaper;
+    }
+    Toast {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 96px;
+        icon: Icon.wifi;
+        text: "Connected to TV";
+        opaque: !root.over-wallpaper;
+    }
+    HorizontalLayout {
+        x: 32px;
+        y: parent.height - 72px;
+        width: 360px;
+        height: 48px;
+        spacing: 12px;
+        Switch { checked <=> root.over-wallpaper; }
+        Text { text: "Over the wallpaper"; color: root.over-wallpaper ? #ffffff : #202124; font-size: Theme.body; vertical-alignment: center; }
+        Button { text: "Dialog"; kind: tonal; clicked => { root.dialog = true; } }
+    }
+    if root.dialog: Dialog {
+        width: 100%;
+        height: 100%;
+        icon: Icon.wifi-lock;
+        title: "Password for “Elefant”";
+        text: "The network is secured with WPA2.";
+        opaque: !root.over-wallpaper;
+        dismissed => { root.dialog = false; }
+        Button { text: "Cancel"; kind: text; clicked => { root.dialog = false; } }
+        Button { text: "Connect"; clicked => { root.dialog = false; } }
+    }
+}
+
+export component Gallery inherits Window {
+    title: "Taunix gallery";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    default-font-family: Theme.font;
+    background: Theme.background;
+
+    in-out property <int> page: 0;
+    in property <string> info;
+    in property <bool> busy;
+    in property <string> time: "14:42";
+    in property <string> date: "Monday, 23 November";
+    in-out property <int> text-step: 1;
+    in property <string> fps: "…";
+    in property <bool> show-fps: true;
+    in property <image> camera-frame;
+    in property <CameraState> camera-state;
+    in property <string> camera-message;
+    callback new-wallpaper();
+    callback page-changed(int);
+    changed page => { root.page-changed(root.page); }
+    callback text-step-changed(int);
+
+    if root.page == 0: HomePage { width: 100%; height: 100%; time: root.time; date: root.date; }
+    if root.page == 1: SettingsPage {
+        width: 100%;
+        height: 100%;
+        text-step <=> root.text-step;
+        new-wallpaper => { root.new-wallpaper(); }
+        text-step-changed(s) => { root.text-step-changed(s); }
+    }
+    if root.page == 2: LockPage { width: 100%; height: 100%; time: root.time; date: root.date; }
+    if root.page == 3: ControlsPage { width: 100%; height: 100%; }
+    if root.page == 4: OverlaysPage { width: 100%; height: 100%; }
+    if root.page == 5: CameraPage {
+        width: 100%;
+        height: 100%;
+        frame: root.camera-frame;
+        state: root.camera-state;
+        message: root.camera-message;
+    }
+
+    // review toolbar (not part of the design)
+    Glass {
+        x: parent.width - self.width - 16px;
+        y: 12px;
+        width: 900px;
+        height: 60px;
+        radius: 30px;
+        HorizontalLayout {
+            padding: 6px;
+            padding-left: 6px;
+            padding-right: 12px;
+            spacing: 8px;
+            Segmented {
+                width: 580px;
+                options: ["Home", "Settings", "Lock", "Controls", "Overlays", "Camera"];
+                selected <=> root.page;
+            }
+            IconButton {
+                icon: Icon.wallpaper;
+                filled: true;
+                clicked => { root.new-wallpaper(); }
+            }
+            IconButton {
+                icon: Icon.format-size;
+                filled: true;
+                clicked => {
+                    root.text-step = mod(root.text-step + 1, 5);
+                    root.text-step-changed(root.text-step);
+                }
+            }
+            if root.busy: Spinner { y: (parent.height - self.height) / 2; }
+            Text { text: root.info; color: Theme.text-dim; font-size: 12px; vertical-alignment: center; overflow: elide; }
+        }
+    }
+
+    if root.show-fps: FpsOverlay { x: 12px; y: parent.height - self.height - 12px; text: root.fps; }
+}

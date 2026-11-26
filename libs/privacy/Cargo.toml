@@ -1,0 +1,14 @@
+[package]
+name = "taunix-privacy"
+version = "0.1.0"
+edition = "2021"
+description = "Which privacy-relevant hardware (mic, camera, location) is in use, from kernel state"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+zbus = { workspace = true }
+serde_json = { workspace = true }
+taunix-device = { path = "../device" }
+
+[dev-dependencies]
+tempfile = "3"

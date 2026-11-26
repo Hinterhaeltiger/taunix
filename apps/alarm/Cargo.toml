@@ -1,0 +1,19 @@
+[package]
+name = "taunix-alarm"
+version = "0.1.0"
+edition = "2021"
+description = "Taunix Clock: alarms, timer and stopwatch (the model lives in taunix-clockd)"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
+libc = "0.2"
+serde_json = { workspace = true }
+taunix-core = { path = "../../libs/core" }
+taunix-clockd = { path = "../../session/clockd" }
+taunix-devtools = { path = "../../libs/devtools" }
+taunix-theme = { path = "../../libs/theme" }
+taunix-wallpaper = { path = "../../libs/wallpaper" }
+
+[build-dependencies]
+taunix-theme = { path = "../../libs/theme", features = ["build"] }

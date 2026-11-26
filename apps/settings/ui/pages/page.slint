@@ -1,0 +1,19 @@
+import { PageHeader, Scroller } from "@taunix/index.slint";
+
+// A scrolling page with the standard title; the content goes in as children.
+export component Page inherits Scroller {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <bool> back;
+    callback go-back;
+    content-height: box.preferred-height;
+    box := VerticalLayout {
+        width: root.width;
+        spacing: 24px;
+        alignment: start;
+        padding-right: 8px;
+        padding-bottom: 24px;
+        PageHeader { title: root.title; subtitle: root.subtitle; back: root.back; go-back => { root.go-back(); } }
+        @children
+    }
+}

@@ -1,0 +1,401 @@
+// Taunix Clock (the "Alarm" app): alarms, a timer and a stopwatch. Laid out like Settings: the
+// sections in a sidebar, the page on the right. Everything lives in taunix-clockd; this window shows
+// it and sends changes.
+import { Theme, Icon, Button, ButtonKind, IconButton, ListGroup, ListRow, PageHeader, Trailing, Switch, TextField, Scroller } from "@taunix/index.slint";
+
+export { Theme }
+
+export struct AlarmItem {
+    id: int,
+    time: string,
+    // "Weekdays · Work"
+    detail: string,
+    on: bool,
+}
+
+export struct Lap {
+    name: string,
+    lap: string,
+    total: string,
+}
+
+export global Clock {
+    // 0 alarms, 1 timer, 2 stopwatch
+    in-out property <int> page;
+
+    // ---- alarms
+    in property <[AlarmItem]> alarms;
+    // "Next: Wed 06:30, in 5 h 12 min" / "No alarm set"
+    in property <string> next;
+    // editing: -1 = no, 0 = a new alarm, else the alarm's id
+    in-out property <int> edit-id: -1;
+    in-out property <int> edit-hour: 7;
+    in-out property <int> edit-minute: 0;
+    in-out property <[bool]> edit-days: [false, false, false, false, false, false, false];
+    in-out property <string> edit-label;
+    callback toggle(int, bool);
+    callback toggle-day(int);
+    callback edit(int);
+    callback save();
+    callback delete();
+
+    // ---- timer
+    // idle | running | paused
+    in property <string> timer-state: "idle";
+    in property <string> timer-left;
+    in property <float> timer-progress;
+    in property <string> timer-ends;
+    in-out property <int> t-hour: 0;
+    in-out property <int> t-minute: 5;
+    in-out property <int> t-second: 0;
+    callback timer(string, int);
+
+    // ---- stopwatch
+    in property <bool> sw-running;
+    in property <bool> sw-zero: true;
+    in property <string> sw-text: "00:00.00";
+    in property <[Lap]> laps;
+    callback stopwatch(string);
+
+    // sidebar
+    in property <string> timer-summary;
+    in property <string> sw-summary;
+
+    public pure function two(n: int) -> string {
+        return (n < 10 ? "0" : "") + n;
+    }
+}
+
+// ---------------------------------------------------------------- pieces
+
+// A round button that repeats while held (time pickers).
+component Stepper inherits Rectangle {
+    in property <image> icon;
+    callback step();
+    width: 64px;
+    height: 64px;
+    border-radius: 32px;
+    background: ta.pressed ? Theme.pressed : transparent;
+    animate background { duration: Theme.fast; }
+    Image { source: root.icon; width: 32px; height: 32px; colorize: Theme.text-dim; }
+    ta := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { root.step(); }
+        }
+    }
+    Timer {
+        interval: rep.running && ta.pressed ? 90ms : 450ms;
+        running: ta.pressed;
+        triggered => { root.step(); }
+    }
+    rep := Timer { interval: 450ms; running: ta.pressed; triggered => { self.running = false; } }
+}
+
+// One number of a time picker with arrows above and below.
+component Wheel inherits VerticalLayout {
+    in-out property <int> value;
+    in property <int> max;
+    in property <string> unit;
+    alignment: center;
+    spacing: 4px;
+    HorizontalLayout { alignment: center; Stepper { icon: Icon.keyboard-arrow-up; step => { root.value = mod(root.value + 1, root.max); } } }
+    Text {
+        text: Clock.two(root.value);
+        color: Theme.text;
+        font-size: Theme.display * 1.3;
+        font-weight: 300;
+        horizontal-alignment: center;
+    }
+    if root.unit != "": Text { text: root.unit; color: Theme.text-faint; font-size: Theme.caption; horizontal-alignment: center; }
+    HorizontalLayout { alignment: center; Stepper { icon: Icon.keyboard-arrow-down; step => { root.value = mod(root.value + root.max - 1, root.max); } } }
+}
+
+component Colon inherits Text {
+    text: ":";
+    color: Theme.text-dim;
+    font-size: Theme.display * 1.3;
+    font-weight: 300;
+    vertical-alignment: center;
+}
+
+// The big surface card that holds a picker or a running time.
+component Card inherits Rectangle {
+    border-radius: Theme.radius-card;
+    background: Theme.surface;
+    min-height: 280px;
+    @children
+}
+
+// A page with the standard title and an optional action at the top right.
+component ClockPage inherits Scroller {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <bool> back;
+    in property <string> action;
+    in property <image> action-icon;
+    callback go-back();
+    callback act();
+    content-height: box.preferred-height;
+    box := VerticalLayout {
+        width: root.width;
+        spacing: 24px;
+        alignment: start;
+        padding-right: 8px;
+        padding-bottom: 24px;
+        HorizontalLayout {
+            PageHeader { title: root.title; subtitle: root.subtitle; back: root.back; go-back => { root.go-back(); } horizontal-stretch: 1; }
+            if root.action != "": VerticalLayout {
+                alignment: center;
+                Button { text: root.action; icon: root.action-icon; kind: ButtonKind.tonal; clicked => { root.act(); } }
+            }
+        }
+        @children
+    }
+}
+
+component AlarmRow inherits Rectangle {
+    in property <AlarmItem> item;
+    in property <bool> divider;
+    min-height: 88px;
+    ta := TouchArea { clicked => { Clock.edit(root.item.id); } }
+    Rectangle { background: ta.pressed ? Theme.pressed : transparent; animate background { duration: Theme.fast; } }
+    if root.divider: Rectangle { x: 20px; y: 0; width: parent.width - 20px; height: 1px; background: Theme.outline; }
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 20px;
+        spacing: 16px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: root.item.time;
+                color: root.item.on ? Theme.text : Theme.text-faint;
+                font-size: Theme.title * 1.5;
+                font-weight: 300;
+                animate color { duration: Theme.normal; }
+            }
+            Text { text: root.item.detail; color: root.item.on ? Theme.text-dim : Theme.text-faint; font-size: Theme.body; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch { checked: root.item.on; toggled(v) => { Clock.toggle(root.item.id, v); } }
+        }
+    }
+}
+
+component DayToggle inherits Rectangle {
+    in property <string> letter;
+    in property <bool> on;
+    callback clicked();
+    width: 52px;
+    height: 52px;
+    border-radius: 26px;
+    background: root.on ? Theme.accent : dt.pressed ? Theme.pressed : Theme.surface-high;
+    animate background { duration: Theme.fast; }
+    Text { text: root.letter; color: root.on ? Theme.on-accent : Theme.text; font-size: Theme.body; font-weight: 600; }
+    dt := TouchArea { clicked => { root.clicked(); } }
+}
+
+// ---------------------------------------------------------------- pages
+
+component AlarmsPage inherits ClockPage {
+    title: "Alarms";
+    subtitle: Clock.next;
+    action: "New alarm";
+    action-icon: Icon.add;
+    act => { Clock.edit(0); }
+    if Clock.alarms.length == 0: Card {
+        min-height: 240px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 12px;
+            HorizontalLayout { alignment: center; Image { source: Icon.alarm; width: 56px; height: 56px; colorize: Theme.text-faint; } }
+            Text { text: "No alarms yet"; color: Theme.text-dim; font-size: Theme.headline; horizontal-alignment: center; }
+        }
+    }
+    if Clock.alarms.length > 0: ListGroup {
+        footer: "Alarms ring even when this app is closed or the device is locked.";
+        for a[i] in Clock.alarms: AlarmRow { item: a; divider: i > 0; }
+    }
+}
+
+component EditPage inherits ClockPage {
+    title: Clock.edit-id == 0 ? "New alarm" : "Edit alarm";
+    back: true;
+    go-back => { Clock.edit-id = -1; }
+    Card {
+        HorizontalLayout {
+            alignment: center;
+            padding: 16px;
+            spacing: 24px;
+            Wheel { value <=> Clock.edit-hour; max: 24; }
+            Colon { }
+            Wheel { value <=> Clock.edit-minute; max: 60; }
+        }
+    }
+    ListGroup {
+        title: "REPEAT";
+        footer: "No day selected: the alarm rings once.";
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 8px;
+            alignment: space-between;
+            for d[i] in ["M", "T", "W", "T", "F", "S", "S"]: DayToggle {
+                letter: d;
+                on: Clock.edit-days[i];
+                clicked => { Clock.toggle-day(i); }
+            }
+        }
+    }
+    ListGroup {
+        title: "LABEL";
+        HorizontalLayout {
+            padding: 12px;
+            TextField { text <=> Clock.edit-label; placeholder: "Alarm"; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: end;
+        if Clock.edit-id > 0: Button { text: "Delete"; icon: Icon.delete; kind: ButtonKind.danger; clicked => { Clock.delete(); } }
+        Rectangle { horizontal-stretch: 1; }
+        Button { text: "Cancel"; kind: ButtonKind.text; clicked => { Clock.edit-id = -1; } }
+        Button { text: "Save"; icon: Icon.check; clicked => { Clock.save(); } }
+    }
+}
+
+component TimerPage inherits ClockPage {
+    title: "Timer";
+    subtitle: Clock.timer-state == "idle" ? "Rings even when this app is closed" : Clock.timer-ends;
+    property <int> ms: ((Clock.t-hour * 60 + Clock.t-minute) * 60 + Clock.t-second) * 1000;
+
+    if Clock.timer-state == "idle": Card {
+        HorizontalLayout {
+            alignment: center;
+            padding: 16px;
+            spacing: 24px;
+            Wheel { value <=> Clock.t-hour; max: 24; unit: "hours"; }
+            Colon { }
+            Wheel { value <=> Clock.t-minute; max: 60; unit: "minutes"; }
+            Colon { }
+            Wheel { value <=> Clock.t-second; max: 60; unit: "seconds"; }
+        }
+    }
+    if Clock.timer-state == "idle": HorizontalLayout {
+        spacing: 8px;
+        alignment: center;
+        for m in [1, 3, 5, 10, 15, 30]: Button {
+            text: m + " min";
+            kind: ButtonKind.tonal;
+            clicked => { Clock.t-hour = 0; Clock.t-minute = m; Clock.t-second = 0; }
+        }
+    }
+    if Clock.timer-state == "idle": HorizontalLayout {
+        alignment: center;
+        Button { text: "Start"; icon: Icon.timer; enabled: root.ms > 0; clicked => { Clock.timer("start", root.ms); } }
+    }
+
+    if Clock.timer-state != "idle": Card {
+        VerticalLayout {
+            alignment: center;
+            padding: 32px;
+            spacing: 24px;
+            Text {
+                text: Clock.timer-left;
+                color: Clock.timer-state == "paused" ? Theme.text-dim : Theme.text;
+                font-size: Theme.display * 1.6;
+                font-weight: 300;
+                horizontal-alignment: center;
+            }
+            Rectangle {
+                height: 8px;
+                border-radius: 4px;
+                background: Theme.surface-high;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * Clock.timer-progress;
+                    border-radius: 4px;
+                    background: Theme.accent;
+                }
+            }
+        }
+    }
+    if Clock.timer-state != "idle": HorizontalLayout {
+        spacing: 12px;
+        alignment: center;
+        Button { text: "Cancel"; kind: ButtonKind.text; clicked => { Clock.timer("cancel", 0); } }
+        Button { text: "+1 min"; kind: ButtonKind.tonal; clicked => { Clock.timer("add", 60000); } }
+        Button {
+            text: Clock.timer-state == "running" ? "Pause" : "Resume";
+            clicked => { Clock.timer(Clock.timer-state == "running" ? "pause" : "resume", 0); }
+        }
+    }
+}
+
+component StopwatchPage inherits ClockPage {
+    title: "Stopwatch";
+    Card {
+        min-height: 220px;
+        Text {
+            text: Clock.sw-text;
+            color: Clock.sw-running || Clock.sw-zero ? Theme.text : Theme.text-dim;
+            font-size: Theme.display * 1.6;
+            font-weight: 300;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: center;
+        Button {
+            text: Clock.sw-running ? "Lap" : "Reset";
+            kind: ButtonKind.tonal;
+            enabled: !Clock.sw-zero;
+            clicked => { Clock.stopwatch(Clock.sw-running ? "lap" : "reset"); }
+        }
+        Button {
+            text: Clock.sw-running ? "Pause" : Clock.sw-zero ? "Start" : "Resume";
+            clicked => { Clock.stopwatch(Clock.sw-running ? "pause" : "start"); }
+        }
+    }
+    if Clock.laps.length > 0: ListGroup {
+        for l[i] in Clock.laps: ListRow { title: l.name; subtitle: "Total " + l.total; trailing: Trailing.value; value: l.lap; divider: i > 0; }
+    }
+}
+
+// ---------------------------------------------------------------- window
+
+export component AlarmWindow inherits Window {
+    title: "Clock";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    default-font-family: Theme.font;
+    background: Theme.background;
+
+    function go(p: int) { Clock.edit-id = -1; Clock.page = p; }
+
+    HorizontalLayout {
+        padding: 24px;
+        padding-top: 32px;
+        spacing: 24px;
+        VerticalLayout {
+            width: 380px;
+            spacing: 20px;
+            alignment: start;
+            PageHeader { title: "Clock"; }
+            ListGroup {
+                ListRow { divider: false; title: "Alarms"; subtitle: Clock.next; icon: Icon.alarm; icon-color: #ffa25c; trailing: Trailing.chevron; selected: Clock.page == 0; clicked => { go(0); } }
+                ListRow { title: "Timer"; subtitle: Clock.timer-summary; icon: Icon.hourglass; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Clock.page == 1; clicked => { go(1); } }
+                ListRow { title: "Stopwatch"; subtitle: Clock.sw-summary; icon: Icon.timer; icon-color: #6fd49a; trailing: Trailing.chevron; selected: Clock.page == 2; clicked => { go(2); } }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            if Clock.page == 0 && Clock.edit-id < 0: AlarmsPage { }
+            if Clock.page == 0 && Clock.edit-id >= 0: EditPage { }
+            if Clock.page == 1: TimerPage { }
+            if Clock.page == 2: StopwatchPage { }
+        }
+    }
+}

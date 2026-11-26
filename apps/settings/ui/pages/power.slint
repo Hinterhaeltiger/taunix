@@ -1,0 +1,38 @@
+import { Theme, Icon, ListGroup, ListRow, Button, ButtonKind } from "@taunix/index.slint";
+import { Backend } from "../backend.slint";
+import { Page } from "page.slint";
+
+export component PowerPage inherits Page {
+    title: Backend.confirm == "" ? "Power" : "";
+    if Backend.confirm == "": ListGroup {
+        ListRow {
+            divider: false;
+            title: "Turn screen off";
+            icon: Icon.power-settings-new;
+            icon-color: #6fd49a;
+            clicked => { Backend.screen-off(); }
+        }
+        ListRow { title: "Restart…"; icon: Icon.restart-alt; clicked => { Backend.confirm = "reboot"; } }
+        ListRow { title: "Power off…"; icon: Icon.power-settings-new; danger: true; clicked => { Backend.confirm = "poweroff"; } }
+    }
+    if Backend.confirm != "": VerticalLayout {
+        spacing: 24px;
+        padding-top: 80px;
+        Text {
+            horizontal-alignment: center;
+            text: (Backend.confirm == "reboot" ? "Restart" : "Power off") + " the device?";
+            color: Theme.text;
+            font-size: Theme.title;
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 16px;
+            Button { text: "Cancel"; kind: ButtonKind.text; clicked => { Backend.confirm = ""; } }
+            Button {
+                text: Backend.confirm == "reboot" ? "Restart" : "Power off";
+                kind: Backend.confirm == "reboot" ? ButtonKind.filled : ButtonKind.danger;
+                clicked => { Backend.run-power(Backend.confirm); }
+            }
+        }
+    }
+}

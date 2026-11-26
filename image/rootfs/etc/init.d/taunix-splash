@@ -1,0 +1,27 @@
+#!/sbin/openrc-run
+# The boot screen. /init already starts it (before first-boot setup); this makes sure one is running (e.g. after
+# `rc-service taunix-splash start`). It ends by itself when taunix-shell writes /tmp/taunix-ready, so the service has
+# no process to supervise.
+description="Taunix boot screen"
+
+depend() {
+	need devfs
+	before udev
+}
+
+start() {
+	ebegin "Starting $RC_SVCNAME"
+	if ! pidof taunix-splash >/dev/null; then
+		start-stop-daemon --start --background --exec /usr/local/sbin/taunix-splash >/dev/null 2>&1
+	fi
+	eend 0
+}
+
+stop() {
+	return 0
+}
+
+status() {
+	pidof taunix-splash >/dev/null && einfo "running" || einfo "finished"
+	return 0
+}

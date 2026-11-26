@@ -1,0 +1,247 @@
+// Surfaces: one glass material and its opaque twin.
+//
+// Over the wallpaper (home, lock, recents) glass shows the *blurred wallpaper* at its own screen
+// position, a tint of the surface colour and a thin light edge on top. Over apps (which we cannot
+// blur) set `opaque: true`: same tint, solid.
+import { Theme } from "theme.slint";
+import { Icon } from "icons.slint";
+import { Button, ButtonKind } from "controls.slint";
+
+// The wallpaper image (sharp or blurred) with the cross-fade from the previous one. Fills its parent
+// unless given a geometry.
+export component WallpaperImage inherits Rectangle {
+    in property <bool> blurred: false;
+    in property <ImageFit> fit: cover;
+    if Theme.wallpaper-fade < 1.0: Image {
+        source: root.blurred ? Theme.wallpaper-blur-old : Theme.wallpaper-old;
+        width: 100%;
+        height: 100%;
+        image-fit: root.fit;
+    }
+    Image {
+        source: root.blurred ? Theme.wallpaper-blur : Theme.wallpaper;
+        width: 100%;
+        height: 100%;
+        image-fit: root.fit;
+        opacity: Theme.wallpaper-fade;
+    }
+}
+
+export component Glass inherits Rectangle {
+    in property <bool> opaque: false;
+    in property <length> radius: Theme.radius-card;
+    in property <float> tint: 1.0;
+    border-radius: radius;
+    clip: true;
+    if !root.opaque: WallpaperImage {
+        blurred: true;
+        fit: fill;
+        x: -root.absolute-position.x;
+        y: -root.absolute-position.y;
+        width: Theme.screen-width;
+        height: Theme.screen-height;
+    }
+    Rectangle {
+        background: root.opaque ? Theme.surface : Theme.glass-tint.with-alpha(0.50 * root.tint);
+    }
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.opaque ? Theme.outline : Theme.glass-edge;
+    }
+}
+
+// Full-screen wallpaper, sharp or blurred, with the dim that keeps light text readable.
+export component Wallpaper inherits Rectangle {
+    in property <bool> blurred: false;
+    in property <float> dim: 0.30;
+    background: Theme.background;
+    WallpaperImage { blurred: root.blurred; }
+    Rectangle { background: #000000.with-alpha(root.dim); }
+}
+
+// Centered dialog over a scrim. Put the buttons in as children (laid out in a row, right aligned).
+export component Dialog {
+    in property <string> title;
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> opaque: true;
+    in property <length> card-width: 520px;
+    callback dismissed;
+    Rectangle {
+        background: Theme.scrim;
+        TouchArea { clicked => { root.dismissed(); } }
+    }
+    card := Glass {
+        opaque: root.opaque;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.card-width;
+        height: col.preferred-height;
+        TouchArea { }    // taps on the card do not dismiss
+        col := VerticalLayout {
+            padding: 28px;
+            spacing: 16px;
+            if icon.width > 0: Image {
+                source: root.icon;
+                height: 32px;
+                image-fit: contain;
+                horizontal-alignment: left;
+                colorize: Theme.accent;
+            }
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: Theme.headline;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            if root.text != "": Text {
+                text: root.text;
+                color: Theme.text-dim;
+                font-size: Theme.body;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                padding-top: 8px;
+                @children
+            }
+        }
+    }
+}
+
+// Volume / brightness banner: icon and a level bar in a glass pill.
+export component Hud {
+    in property <image> icon;
+    in property <float> level;
+    in property <string> label;
+    in property <bool> opaque: false;
+    width: 360px;
+    height: 64px;
+    Glass {
+        opaque: root.opaque;
+        radius: self.height / 2;
+        HorizontalLayout {
+            padding-left: 22px;
+            padding-right: 24px;
+            spacing: 16px;
+            Image { source: root.icon; width: 26px; height: 26px; y: (parent.height - self.height) / 2; colorize: Theme.text; }
+            Rectangle {
+                height: 8px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 4px;
+                background: Theme.text-faint;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * clamp(root.level, 0, 1);
+                    border-radius: 4px;
+                    background: Theme.text;
+                    animate width { duration: Theme.fast; }
+                }
+            }
+            if root.label != "": Text {
+                text: root.label;
+                color: Theme.text;
+                font-size: Theme.body;
+                font-weight: 600;
+                vertical-alignment: center;
+                min-width: 40px;
+                horizontal-alignment: right;
+            }
+        }
+    }
+}
+
+// One-line message at the bottom.
+export component Toast {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> opaque: false;
+    height: 52px;
+    width: row.preferred-width;
+    Glass {
+        opaque: root.opaque;
+        radius: self.height / 2;
+        row := HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 24px;
+            spacing: 12px;
+            if icon.width > 0: Image { source: root.icon; width: 22px; height: 22px; y: (parent.height - self.height) / 2; colorize: Theme.accent; }
+            Text { text: root.text; color: Theme.text; font-size: Theme.body; vertical-alignment: center; }
+        }
+    }
+}
+
+// The navigation pill at the bottom edge (a handle; long thin bar).
+export component NavPill {
+    in property <bool> compact: false;
+    width: compact ? 120px : 200px;
+    height: 6px;
+    animate width { duration: Theme.normal; easing: cubic-bezier(0.2, 0, 0, 1); }
+    Rectangle {
+        border-radius: 3px;
+        background: #ffffff.with-alpha(0.85);
+        drop-shadow-blur: 6px;
+        drop-shadow-color: #000000.with-alpha(0.35);
+    }
+}
+
+// Home-screen app icon with its name.
+export component AppIcon {
+    in property <image> icon;
+    in property <string> name;
+    in property <color> tile: transparent;   // placeholder background (gallery)
+    callback clicked;
+    // where the icon is in the window (the app opens out of it)
+    out property <length> tile-x: tile.absolute-position.x;
+    out property <length> tile-y: tile.absolute-position.y;
+    width: 120px;
+    height: 136px;
+    VerticalLayout {
+        spacing: 10px;
+        alignment: start;
+        tile := Rectangle {
+            width: 88px;
+            height: 88px;
+            x: (parent.width - self.width) / 2;
+            border-radius: 24px;
+            background: root.tile;
+            transform-scale: t.pressed ? 0.9 : 1;
+            animate transform-scale { duration: Theme.fast; easing: cubic-bezier(0.2, 0, 0, 1); }
+            Image {
+                source: root.icon;
+                width: root.tile == transparent ? 88px : 48px;
+                height: self.width;
+                colorize: root.tile == transparent ? transparent : #ffffff;
+            }
+        }
+        Text {
+            text: root.name;
+            color: #ffffff;
+            font-size: Theme.caption;
+            font-weight: 500;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    t := TouchArea { clicked => { root.clicked(); } }
+}
+
+// Small frame-rate readout, fed by taunix-perf (the app places it).
+export component FpsOverlay {
+    in property <string> text;
+    height: 28px;
+    width: t.preferred-width + 20px;
+    Rectangle {
+        border-radius: 14px;
+        background: #000000.with-alpha(0.62);
+        t := Text {
+            text: root.text;
+            color: #7CFC9A;
+            font-size: 13px;
+            font-family: "Inter";
+        }
+    }
+}

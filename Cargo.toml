@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = [
+    "apps/settings", "apps/chat", "apps/calendar", "apps/alarm", "apps/browser", "apps/gallery",
+    "session/shell", "session/clockd", "session/accounts", "session/voice",
+    "system/keyd", "system/services", "system/splash",
+    "libs/core", "libs/theme", "libs/wallpaper", "libs/wl", "libs/net", "libs/camera", "libs/device", "libs/nav", "libs/kbd", "libs/privacy", "libs/llm", "libs/devtools", "libs/perf",
+]
+# tools/ are workspaces of their own
+exclude = ["tools"]
+
+[workspace.dependencies]
+serde_json = "1"
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+panic = "abort"
+codegen-units = 4
+
+[profile.dev]
+panic = "abort"

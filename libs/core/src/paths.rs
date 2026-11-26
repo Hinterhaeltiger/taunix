@@ -1,0 +1,112 @@
+//! Where things live. Everything honours XDG_CONFIG_HOME / XDG_RUNTIME_DIR like the Python UI did.
+use std::path::PathBuf;
+
+fn home() -> PathBuf {
+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"))
+}
+
+/// ~/.config
+pub fn xdg_config() -> PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(".config"))
+}
+
+/// ~/.config/taunix (settings.json, passcode, tdt-authorized, ...)
+pub fn config_dir() -> PathBuf {
+    xdg_config().join("taunix")
+}
+
+/// ~/.cache/taunix
+pub fn cache_dir() -> PathBuf {
+    std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(".cache")).join("taunix")
+}
+
+/// ~/.local/share/taunix (bigger user data: language models, chat history)
+pub fn data_dir() -> PathBuf {
+    std::env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")).join("taunix")
+}
+
+/// ~/Pictures
+pub fn pictures_dir() -> PathBuf {
+    home().join("Pictures")
+}
+
+/// $XDG_RUNTIME_DIR (or /tmp)
+pub fn runtime_dir() -> PathBuf {
+    std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"))
+}
+
+/// The shell's control socket.
+pub fn control_socket() -> PathBuf {
+    runtime_dir().join("taunix-shell.sock")
+}
+
+/// Write `data` to `path` atomically (tmp file + rename), creating the directory.
+pub fn write_atomic(path: &std::path::Path, data: &[u8], mode: Option<u32>) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    // a fresh file: a leftover tmp (other mode, a link) must not be reused
+    match std::fs::remove_file(&tmp) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    if let Some(m) = mode {
+        o.mode(m);
+    }
+    let mut f = o.open(&tmp)?;
+    f.write_all(data)?;
+    f.sync_all()?;
+    std::fs::rename(&tmp, path)
+}
+
+/// One copy per session: a lock on `<runtime dir>/<name>.lock`, held while the returned file is open. None when
+/// another copy holds it (also when two start at the same time, which a connect check alone misses).
+pub fn only_instance(name: &str) -> std::io::Result<Option<std::fs::File>> {
+    only_instance_in(&runtime_dir(), name)
+}
+
+fn only_instance_in(dir: &std::path::Path, name: &str) -> std::io::Result<Option<std::fs::File>> {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::OpenOptionsExt;
+    let f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).mode(0o600).open(dir.join(format!("{name}.lock")))?;
+    if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+        let e = std::io::Error::last_os_error();
+        return if e.kind() == std::io::ErrorKind::WouldBlock { Ok(None) } else { Err(e) };
+    }
+    Ok(Some(f))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn a_stale_tmp_does_not_lend_its_mode() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("secret");
+        let tmp = d.path().join("secret.tmp");
+        std::fs::write(&tmp, "old").unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o644)).unwrap();
+        write_atomic(&p, b"new", Some(0o600)).unwrap();
+        assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(std::fs::read(&p).unwrap(), b"new");
+        assert!(!tmp.exists());
+    }
+
+    #[test]
+    fn only_one_instance() {
+        let d = tempfile::tempdir().unwrap();
+        let a = only_instance_in(d.path(), "x").unwrap();
+        assert!(a.is_some());
+        assert!(only_instance_in(d.path(), "x").unwrap().is_none());
+        drop(a);
+        assert!(only_instance_in(d.path(), "x").unwrap().is_some());
+    }
+}

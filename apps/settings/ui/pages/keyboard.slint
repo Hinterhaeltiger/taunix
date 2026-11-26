@@ -1,0 +1,23 @@
+import { Icon, ListGroup, ListRow, ControlRow, TextField } from "@taunix/index.slint";
+import { Backend } from "../backend.slint";
+import { Page } from "page.slint";
+
+export component KeyboardPage inherits Page {
+    title: "Keyboard";
+    subtitle: "On-screen keyboard";
+    ListGroup {
+        ListRow {
+            divider: false;
+            title: "Show or hide the on-screen keyboard";
+            icon: Icon.keyboard;
+            clicked => { Backend.toggle-keyboard(); }
+        }
+    }
+    ListGroup {
+        title: "Try it";
+        ControlRow {
+            divider: false;
+            TextField { placeholder: "Tap here to try the keyboard"; }
+        }
+    }
+}

@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!-- image/rootfs/etc/xdg/labwc/rc.xml plus this device's touch screen (the device overlay replaces the file) -->
+<labwc_config>
+  <core>
+    <!-- no window decorations anywhere: labwc draws none (serverDecoration="no" below) and tells clients to
+         use server-side ones, so GTK/Qt/browsers draw no title bars, buttons or shadows either -->
+    <decoration>server</decoration>
+    <gap>0</gap>
+  </core>
+
+  <theme>
+    <cornerRadius>0</cornerRadius>
+    <font place="ActiveWindow"><name>DejaVu Sans</name><size>15</size></font>
+    <font place="InactiveWindow"><name>DejaVu Sans</name><size>15</size></font>
+    <font place="MenuItem"><name>DejaVu Sans</name><size>16</size></font>
+  </theme>
+
+  <!-- the touch controller already reports landscape screen coordinates (the udev rule's calibration cancels the
+       rotation wlroots applies to a touch device mapped to a turned output) -->
+  <touch deviceName="generic ft5x06 (3e)" mapToOutput="DSI-1" mouseEmulation="no" />
+
+  <keyboard>
+    <default />
+    <!-- taunix-shell presses this (its virtual keyboard) at start when no mouse is connected: no cursor in the
+         middle of a touch screen. labwc shows it again as soon as a mouse moves -->
+    <keybind key="XF86Launch9"><action name="HideCursor" /></keybind>
+  </keyboard>
+
+  <windowRules>
+    <!-- touch screen, Android style: every app is full screen without title bar;
+         taunix-shell's gesture pill and pull-down panel float over it -->
+    <windowRule identifier="*" serverDecoration="no">
+      <action name="Maximize" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

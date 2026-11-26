@@ -1,0 +1,31 @@
+[package]
+name = "taunix-settings"
+version = "0.1.0"
+edition = "2021"
+description = "Taunix Settings (and first-boot Setup): a normal window through Slint's winit backend"
+license = "GPL-3.0-or-later"
+
+[[bin]]
+name = "taunix-settings"
+path = "src/main.rs"
+
+[dependencies]
+slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
+libc = "0.2"
+serde_json = { workspace = true }
+taunix-core = { path = "../../libs/core" }
+taunix-device = { path = "../../libs/device" }
+taunix-net = { path = "../../libs/net" }
+taunix-devtools = { path = "../../libs/devtools" }
+taunix-theme = { path = "../../libs/theme" }
+taunix-browser = { path = "../browser" }
+taunix-wallpaper = { path = "../../libs/wallpaper" }
+
+[features]
+# built without a Google OAuth client (cargo xtask passes this when build.conf has none): Google is greyed out
+no-google = []
+# --shot-setup DIR: draw the Setup pages with the software renderer into DIR/*.png (PC previews)
+shot = ["slint/renderer-software", "slint/software-renderer-path", "slint/software-renderer-systemfonts"]
+
+[build-dependencies]
+taunix-theme = { path = "../../libs/theme", features = ["build"] }

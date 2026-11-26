@@ -1,0 +1,86 @@
+# Taunix
+
+Alpine Linux (aarch64, musl) for touch devices. Everything on screen and every Taunix service is Rust.
+
+| Directory | What |
+|---|---|
+| `apps/` | normal apps: [settings](apps/settings/README.md), [chat](apps/chat/README.md), [calendar](apps/calendar/README.md), [alarm](apps/alarm/README.md), [browser](apps/browser/README.md), [gallery](apps/gallery/README.md) |
+| `session/` | run as the session user: [shell](session/shell/README.md), [clockd](session/clockd/README.md), [accounts](session/accounts/README.md), [voice](session/voice/README.md) |
+| `system/` | run as root: [keyd and authd](system/keyd/README.md), [system services](system/services/README.md), [splash](system/splash/README.md) |
+| `libs/` | shared crates (below) |
+| `tools/` | [tdt](tools/tdt/README.md) (debug tool), [xtask](tools/xtask/README.md) (build); each its own workspace |
+| `image/` | the root filesystem: `packages.txt`, `rootfs/` (files), build scripts |
+| `devices/<id>/` | one device: `device.toml`, `overlay/`, `kernel/` |
+| `docs/` | [design rules](docs/DESIGN.md), [open work](docs/TODO.md) |
+
+## Shared crates (`libs/`)
+
+| crate | what |
+|---|---|
+| `device` | the device profile (`/usr/share/taunix/device.toml`, from `devices/<id>/`): the only place programs learn about the hardware |
+| `nav` | navigation state machine |
+| `core` | settings.json, text steps, passcode (same file format as ui.py), tdt keys, backlight, volume, apps (.desktop), control socket, springs/gestures |
+| `kbd` | on-screen keyboard layers and key codes (us altgr-intl) |
+| `privacy` | mic / camera / location in use (kernel state, GeoClue) |
+| `camera` | the viewfinder for apps: raw sensor capture (V4L2, pipeline from the profile's `[camera.capture]`), software ISP (demosaic, white balance, auto exposure), frames for the theme's `CameraView`; example `camera-probe` (device) prints rates and statistics |
+| `net` | Wi-Fi (iwd) and Bluetooth (BlueZ) over D-Bus, with agents, on a worker thread |
+| `wallpaper` | on-device glass wallpaper renderer + palette/scheme; bin `taunix-wallpaper` |
+| `devtools` | layout-bounds overlay and the socket `tdt layout` reads |
+| `llm` | the on-device language model (`llama-server`) |
+| `perf` | frame timing |
+| `wl` | Slint platform for layer-shell surfaces (shell, OSK) |
+| `theme` | **global theming**: the design system (`theme/slint`: Theme, Icon, controls, lists, surfaces, keypad) imported as `@taunix/index.slint`, `Look` (colours + wallpaper + text size) and `apply!` for every app's `Theme` |
+
+## Building
+
+From the repository root, see [xtask](tools/xtask/README.md). Big outputs live behind the link `work`
+(`ln -sfn DIR work`). The aarch64 build links against the Alpine sysroot from `image/build-sysroot.sh`.
+
+    cargo xtask rootfs                                           # test, build, image
+    cargo test --release --workspace
+    cargo run --release -p taunix-gallery                        # PC window
+    cargo run --release -p taunix-gallery -- --shot DIR          # PNG per page, no window
+    cargo build --release --target aarch64-unknown-linux-musl -p taunix-gallery
+
+## Theming (every Slint app)
+
+    # Cargo.toml                                    # build.rs
+    [dependencies]    taunix-theme = { path = "../../libs/theme" }        fn main() { taunix_theme::build::compile("ui/app.slint").unwrap(); }
+    [build-dependencies] taunix-theme = { path = "../../libs/theme", features = ["build"] }
+
+In the `.slint` files: `import { Theme, Button, ListGroup, ... } from "@taunix/index.slint";` and `export { Theme }`
+from the window file. In Rust, once per window (Slint globals live per window component):
+`taunix_theme::apply!(ui.global::<Theme>(), &Look::current((1280, 800))?)` (render `Look` on a worker thread).
+Tokens live in `libs/theme/slint/theme.slint`; how colours derive from the wallpaper lives in `taunix-wallpaper`.
+
+## Look
+
+Colours come from the wallpaper: `taunix_wallpaper::scheme()` gives accent (≥ 4.5:1 on surfaces), tinted
+surfaces and background; Rust sets them on the `Theme` global. Glass = blurred wallpaper at the element's
+screen position + tint + light edge (`Glass`), `opaque: true` over apps. Inter (`libs/theme/slint/fonts`, OFL),
+Material Symbols Rounded (`libs/theme/slint/icons`, Apache-2.0).
+
+Icons: drop more SVGs from `@material-symbols/svg-400` (`rounded/<name>.svg`, version 0.48.3) into
+`libs/theme/slint/icons/` and regenerate `libs/theme/slint/icons.slint`:
+
+    cd libs/theme/slint && { echo '// Generated from icons/*.svg (Material Symbols Rounded, weight 400, Apache-2.0: icons/LICENSE).'; \
+      echo '// Regenerate: see README.md at the repository root. Use with Image { source: Icon.wifi; colorize: Theme.text; }'; echo 'export global Icon {'; \
+      for f in icons/*.svg; do n=$(basename $f .svg); echo "    out property <image> ${n//_/-}: @image-url(\"$f\");"; done; echo '}'; } > icons.slint
+
+## Developer tools (crate `devtools`)
+
+Every app calls `taunix_devtools::register(name, &window)` per window and `taunix_devtools::serve(app)` once.
+That gives it the layout bounds overlay (Settings > Developer > Show layout bounds: red elements, blue touch
+areas, drawn with GL scissor clears after each frame) and a socket in `$XDG_RUNTIME_DIR/taunix-devtools/`
+that `tdt layout [-a app] [file]` reads: the visible windows as Slint-like markup with the values on screen.
+It walks Slint's item tree through `i-slint-core` (pinned to the workspace's Slint version) and needs debug
+info in the generated code, which `taunix_theme::build::compile` turns on. A window has one rendering
+notifier: use `taunix_devtools::on_render` (taunix-perf does) instead of `set_rendering_notifier`.
+
+## License
+
+Copyright (C) 2026 the Taunix authors.
+
+Taunix is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+It is distributed without any warranty; see [LICENSE](LICENSE). Third-party material: [THIRD-PARTY.md](THIRD-PARTY.md).

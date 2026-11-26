@@ -1,0 +1,89 @@
+import { Theme, Icon, PageHeader, ListGroup, ListRow, Trailing, Scroller } from "@taunix/index.slint";
+import { Backend, NetRow, InfoRow, KeyRow, AccountRow, CalRow } from "backend.slint";
+import { DisplayPage } from "pages/display.slint";
+import { SoundPage } from "pages/sound.slint";
+import { KeyboardPage } from "pages/keyboard.slint";
+import { PowerPage } from "pages/power.slint";
+import { SetupFlow } from "setup.slint";
+import { WifiPage } from "pages/wifi.slint";
+import { BluetoothPage } from "pages/bluetooth.slint";
+import { SecurityPage, PasscodeEntry } from "pages/security.slint";
+import { AboutPage } from "pages/about.slint";
+import { DeveloperPage } from "pages/developer.slint";
+import { AccountsPage, AccountPopup, GoogleSheet, WebPage } from "pages/accounts.slint";
+
+export { Backend, Theme, NetRow, InfoRow, KeyRow, AccountRow, CalRow, WebPage }
+
+// Page numbers (Backend.page): the order of the sidebar rows.
+//  0 Wi-Fi  1 Bluetooth  2 Display  3 Sound  4 Keyboard  5 Security  6 Power  7 About  8 Developer  9 Accounts
+export component SettingsWindow inherits Window {
+    title: Backend.setup ? "Setup" : "Settings";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    default-font-family: Theme.font;
+    background: Theme.background;
+
+    function go(p: int) { Backend.confirm = ""; Backend.acc-view = ""; Backend.display-view = ""; Backend.dev-view = ""; Backend.page = p; Backend.page-opened(p); }
+
+    if !Backend.setup: HorizontalLayout {
+        width: parent.width;
+        height: parent.height;
+        padding: 24px;
+        padding-top: 32px;
+        spacing: 24px;
+        Scroller {
+            width: 380px;
+            content-height: nav.preferred-height;
+            nav := VerticalLayout {
+                width: parent.width;
+                spacing: 20px;
+                alignment: start;
+                PageHeader { title: "Settings"; }
+                ListGroup {
+                    ListRow { divider: false; title: "Wi-Fi"; icon: Icon.wifi; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 0; clicked => { go(0); } }
+                    ListRow { title: "Bluetooth"; icon: Icon.bluetooth; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 1; clicked => { go(1); } }
+                }
+                ListGroup {
+                    ListRow { divider: false; title: "Accounts"; icon: Icon.account-circle; icon-color: #e8a27c; trailing: Trailing.chevron; selected: Backend.page == 9; clicked => { go(9); } }
+                }
+                ListGroup {
+                    ListRow { divider: false; title: "Display"; icon: Icon.light-mode; icon-color: #ffb35c; trailing: Trailing.chevron; selected: Backend.page == 2; clicked => { go(2); } }
+                    ListRow { title: "Sound"; icon: Icon.volume-up; icon-color: #ff7a8a; trailing: Trailing.chevron; selected: Backend.page == 3; clicked => { go(3); } }
+                    ListRow { title: "Keyboard"; icon: Icon.keyboard; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 4; clicked => { go(4); } }
+                }
+                ListGroup {
+                    ListRow { divider: false; title: "Security"; icon: Icon.lock; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 5; clicked => { go(5); } }
+                    ListRow { title: "Power"; icon: Icon.power-settings-new; icon-color: #6fd49a; trailing: Trailing.chevron; selected: Backend.page == 6; clicked => { go(6); } }
+                    ListRow { title: "About"; icon: Icon.info; icon-color: #c39bff; trailing: Trailing.chevron; selected: Backend.page == 7; clicked => { go(7); } }
+                    if Backend.developer: ListRow { title: "Developer"; icon: Icon.code; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 8; clicked => { go(8); } }
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            if Backend.page == 2: DisplayPage { }
+            if Backend.page == 3: SoundPage { }
+            if Backend.page == 4: KeyboardPage { }
+            if Backend.page == 6: PowerPage { }
+            if Backend.page == 0: WifiPage { }
+            if Backend.page == 1: BluetoothPage { }
+            if Backend.page == 5: SecurityPage { }
+            if Backend.page == 7: AboutPage { }
+            if Backend.page == 8: DeveloperPage { }
+            if Backend.page == 9: AccountsPage { }
+        }
+    }
+
+    // adding an account: a popup over the list, or Google's sign-in page over everything
+    if !Backend.setup && Backend.page == 9 && (Backend.acc-view == "form" || Backend.acc-view == "microsoft"): AccountPopup { width: parent.width; height: parent.height; }
+    if !Backend.setup && Backend.page == 9 && Backend.acc-view == "google": GoogleSheet { width: parent.width; height: parent.height; }
+
+    // entering a passcode: over the whole window, like the lock screen
+    if !Backend.setup && Backend.pc-step != "": Rectangle {
+        background: Theme.background;
+        TouchArea { }   // nothing reaches the pages below
+        PasscodeEntry { width: parent.width; height: parent.height; }
+    }
+
+    if Backend.setup: SetupFlow { width: parent.width; height: parent.height; }
+}

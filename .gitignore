@@ -1,0 +1,6 @@
+# your build settings (OAuth client), see build.conf.example
+build.conf
+target/
+.*.new
+.*.part
+__pycache__/

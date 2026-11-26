@@ -1,0 +1,19 @@
+[package]
+name = "taunix-gallery"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Every Taunix widget on one screen, to review the look (PC, and on the device in debug builds)"
+publish = false
+
+[dependencies]
+taunix-theme = { path = "../../libs/theme" }
+slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "software-renderer-path", "software-renderer-systemfonts"] }
+taunix-core = { path = "../../libs/core" }
+taunix-wallpaper = { path = "../../libs/wallpaper" }
+taunix-perf = { path = "../../libs/perf" }
+taunix-camera = { path = "../../libs/camera" }
+taunix-devtools = { path = "../../libs/devtools" }
+
+[build-dependencies]
+taunix-theme = { path = "../../libs/theme", features = ["build"] }

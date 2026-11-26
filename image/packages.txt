@@ -1,0 +1,109 @@
+# Alpine packages in the Taunix system image (one per line, # comments). The same for every device.
+# Add a package here, then either
+#   cargo xtask sync     install it on the running device right away, or
+#   cargo xtask rootfs   build a fresh image (+ cargo xtask deploy to install it).
+# `cargo xtask sync` also lists packages installed on the device by hand that are
+# missing here.
+
+# A line tagged @debug or @release goes only into that build type (BUILD_TYPE in build.conf).
+
+# base system
+alpine-base @debug
+# release: alpine-base without busybox-suid (the setuid `su`)
+alpine-baselayout alpine-conf alpine-release apk-tools busybox musl-utils @release
+!busybox-suid @release
+openrc
+busybox-openrc
+busybox-mdev-openrc
+busybox-extras
+eudev
+udev-init-scripts
+udev-init-scripts-openrc
+agetty
+e2fsprogs
+e2fsprogs-extra
+util-linux-misc
+tzdata
+ca-certificates
+
+# network
+iwd
+iwd-openrc
+dbus
+dbus-openrc
+avahi
+avahi-openrc
+avahi-tools
+openssh @debug
+openssh-sftp-server @debug
+rsync
+chrony
+chrony-openrc
+iproute2
+iw
+
+# graphics + session (labwc, home screen, on-screen keyboard)
+mesa-dri-gallium
+mesa-egl
+mesa-gbm
+mesa-gles
+libdrm
+libinput
+seatd
+seatd-openrc
+labwc
+bluez
+bluez-openrc
+foot
+font-dejavu
+xkeyboard-config
+gtk+3.0
+adwaita-icon-theme
+hicolor-icon-theme
+
+# audio
+alsa-utils
+alsa-ucm-conf
+
+# apps
+# language model (Chat) on the CPU; the Vulkan builds (~110 MB) would be pulled in automatically
+# (install_if vulkan-loader, which wlroots needs) and are never used
+llama-server
+llama.cpp-cpu
+!llama.cpp-vulkan
+!libggml-vulkan
+# speech recognition (taunix-voice links libwhisper; the whisper.cpp tools would pull in ffmpeg)
+whisper.cpp-libs
+
+# sound: PipeWire + its PulseAudio/ALSA layers (WebKit and Firefox need a pulse server), WirePlumber links streams;
+# the sound card's routing comes from its ALSA UCM profile (alsa-ucm-conf, or the device overlay)
+pipewire
+pipewire-pulse
+pipewire-alsa
+pipewire-tools
+wireplumber
+libpulse
+
+# web engine of taunix-browser (taunix-webview loads GTK4 + WebKitGTK at runtime)
+webkit2gtk-6.0
+
+# tools
+htop
+nano
+less
+# testing/debug: scripted pointer input (wlrctl), camera nodes (v4l-utils), partitions (lsblk), screenshots (grim, tdt)
+wlrctl
+v4l-utils
+lsblk
+grim
+# emoji in apps and web pages
+font-noto-emoji
+
+# debug images only: input (libinput-tools, evtest), Wayland globals (wayland-info), system summary, a second browser
+libinput-tools @debug
+evtest @debug
+wayland-utils @debug
+fastfetch @debug
+# outputs by hand (the shell turns the display itself)
+wlr-randr @debug
+firefox @debug

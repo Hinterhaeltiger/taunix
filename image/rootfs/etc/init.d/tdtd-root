@@ -1,0 +1,15 @@
+#!/sbin/openrc-run
+# tdt --root: the debug daemon as root on port 578. Not in any runlevel: taunix-authd starts and stops it when
+# rooted debugging is turned on or off (Settings > Developer). It serves only the computers in the authorization
+# taunix-authd writes (/run/taunix-rootdebug), nothing the session user can change.
+description="tdtd for rooted debugging"
+command=/usr/local/bin/tdtd
+command_args="--root --auth /run/taunix-rootdebug"
+command_background=true
+pidfile=/run/tdtd-root.pid
+output_log=/var/log/tdtd-root.log
+error_log=/var/log/tdtd-root.log
+
+depend() {
+	need localmount
+}

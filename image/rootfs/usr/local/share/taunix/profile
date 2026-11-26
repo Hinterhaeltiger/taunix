@@ -1,0 +1,5 @@
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+if [ ! -d "$XDG_RUNTIME_DIR" ]; then mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"; fi
+if [ "$(tty)" = /dev/tty1 ]; then
+	exec dbus-run-session labwc >/tmp/labwc.log 2>&1
+fi

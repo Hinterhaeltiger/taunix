@@ -1,0 +1,29 @@
+[package]
+name = "taunix-accounts"
+version = "0.1.0"
+edition = "2021"
+description = "Taunix accounts: calendars (Microsoft, iCloud/CalDAV, iCal links), Home Assistant, external AI"
+license = "GPL-3.0-or-later"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "taunix-accountsd"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { workspace = true }
+taunix-core = { path = "../../libs/core" }
+taunix-device = { path = "../../libs/device" }
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "json"] }
+icalendar = { version = "0.17", features = ["parser", "recurrence"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+chrono-tz = "0.10"
+roxmltree = "0.21"
+sha2 = "0.10"
+getrandom = "0.2"
+
+[dev-dependencies]

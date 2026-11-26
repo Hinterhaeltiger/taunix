@@ -1,0 +1,193 @@
+# Taunix TODO
+
+Open work for the Taunix OS (Rust/Slint programs in `apps/ session/ system/ libs/`, tools in `tools/`, image in `image/`). 2026-11-25.
+
+Line numbers are from the review and may have moved. "(unconfirmed)" means the review called it plausible, not proven.
+
+## 1. Done, not yet tested on the device
+
+- [x] **`pad` leaves the `input` group**: hardware keys and power go through the root service `taunix-hwd` (`system/services`); doas is gone.
+- [x] **Factory reset behind the passcode**: `factory-reset CODE` in `taunix-authd`.
+- [x] **Macropad, Flatpak, portals removed; app IDs `org.taunix.*`, D-Bus agent paths `/org/taunix/*`**.
+- [x] **Device profile** (`devices/<id>/`, crate `libs/device`), **sbin scripts in Rust** (`system/services`: usb, datamount, firstboot, flash (static), resolvconf, hwd, poweroff/reboot), **audio via ALSA UCM**.
+- [x] **Debug-only packages** (`@debug`: libinput-tools, evtest, wayland-utils, fastfetch, wlr-randr, firefox).
+- [x] **Release tdtd refuses everything but `info` while locked** (user daemon). Root daemon: see P1.
+
+Follow-ups from that work:
+
+- [ ] **PipeWire node names under UCM unverified**: the privacy fixture assumes `alsa_input.platform-sound.HiFi__Mic__source` → check `pw-dump` on the device and fix the fixture/matching (`libs/privacy`)
+- [ ] **`50-athena.conf` match unverified**: matches `alsa.card_name`; if the rule doesn't apply, match `api.alsa.card.name` or the node name (`devices/athena/overlay/etc/wireplumber/wireplumber.conf.d/50-athena.conf`)
+- [ ] **After `sync`, the running session keeps the `input` group** until the next login → note in the sync output, or restart the session
+- [ ] **`apk del` in sync can fail quietly** when another package still needs the removed one → check the result (`tools/xtask/src/sync.rs`)
+- [ ] **Firefox prefs ship in release** although Firefox is debug-only → move `image/rootfs/usr/lib/firefox/.../taunix.js` to a debug-only place
+- [ ] **Still athena-only in the build**: tools/xtask/src/flash.rs and the Wi-Fi firmware copy in image/build-rootfs.sh; the kernel steps (devices/athena/kernel) still assume TECHO5
+- [ ] **`session/shell/src/overlays.rs` is 696 lines** → split (CLAUDE.md code style)
+
+## 2. Security: release blockers (P0)
+
+Done, not yet tested on the device (see D18-D21):
+
+- [x] **Peer check can be raced**: `verify::request` (authd, keyd) checks the peer, refuses data sent before its `ready`, and takes only bytes the checked pid sent (SCM_CREDENTIALS); clients wait for `ready`.
+- [x] **authd is the only passcode holder**: lock screen, app lock and Settings ask authd (`status`, `check`, `passcode`); its persistent counter covers all of them; Settings no longer writes the pad hash and deletes the old one; no pad-file fallback (authd imports an old pad copy once).
+- [x] **Settings no longer fails open**: no authd, no change; prompt lengths come from authd.
+- [x] **Wrong-code counter**: counted before the check, refused when it cannot be stored, kept in memory too, `fails` rewritten in place.
+- [x] **Root daemon squatting/relay**: root port 578 (<1024); protocol v2: both sides sign role + both keys + both nonces; each daemon has a key (root: `/data/keys/tdtd-root/key`), the PC pins it (`~/.config/tdt/known_hosts`, `tdt forget HOST`).
+- [x] **authd stall**: 2 s deadline per request; passcode records with more than 1,000,000 rounds are refused.
+- [x] **Bluetooth agent**: says yes only to the device the user is pairing in Settings, while it pairs; everything else `org.bluez.Error.Rejected`.
+
+Open:
+
+- [ ] **First passcode can be set by any verified peer**: with no passcode, pad (posing as Settings) can set one and use it for proofs / release rooted debugging. Postponed: needs a presence proof (an authd-owned passcode entry reading the touchscreen itself was discussed).
+- [ ] **Bluetooth pairing is "just works"** (NoInputNoOutput): no passkey comparison during a user-started pairing → DisplayYesNo with the passkey shown in Settings. Check BlueZ `main.conf` defaults (none in `overlay/`).
+
+## 3. Security (P1)
+
+Done, not yet tested on the device (see D22-D25):
+
+- [x] **Release `sync` onto an old image**: drops sshd, `authorized_keys`, the serial root login, alpine-base/openssh from world (busybox-suid goes with the release set); apk errors stop the sync; checks bbsuid/sshd/keys are gone. Old root services run until the reboot.
+- [x] **Debug: pad could grant itself root**: `root refresh` only removes computers; a computer joins only when the user allows it on the device (`developer_root_add`); no root daemon takes connections from the device itself (debug too).
+- [x] **Root daemon while locked**: release refuses everything but `info` while locked, like the user daemon (asks the session user's shell socket).
+- [x] **Browser `window.open`**: http/https only, through `load_uri`.
+- [x] **Devtools layout dump**: password fields show only their length.
+- [x] **llama-server**: random API key per start (`--api-key-file`, 0600 in the runtime dir), sent as `Authorization`.
+- [x] **Rooted-debugging expiry**: `expires` is CLOCK_BOOTTIME seconds (authd, tdtd, `state()`); Settings converts for display.
+- [x] **Build type in the binaries**: authd, shell, settings, tdtd carry `taunix-build-type=…`; `check_rootfs` checks it. The loopback exception stays: only the tests bind tdtd to loopback, OpenRC never does.
+- [x] **Microphone indicator**: the passive listener is matched by `pipewire.sec.pid` → the process's (or its parent's) exe is taunix-voice.
+- [x] **Rescue shell**: only in debug builds (`/etc/taunix-build`); release prints a reflash hint.
+
+Open:
+
+- [ ] **Other setuid binaries**: chrome-sandbox, the dbus launch helper (fusermount3 left with Flatpak?) → list the setuid files on a release image; drop or justify each; add the list to `check_rootfs`
+- [ ] **Passcode delay uses the wall clock**: `fails` stores a wall-clock `until` (must survive restarts); stepping the clock forward (spoofed NTP) skips the wait → also keep a boot-clock deadline in memory and wait for the later of both
+
+## 4. Bugs
+
+Done, not yet tested on the device (see D26-D28):
+
+- [x] **Non-ASCII panics in accountsd**: `urldecode` works on bytes; `color()` uses `get(..7)`.
+- [x] **WebView compositor thread leak**: `Cmd::Quit` on drop; the loop sleeps until an event (50 ms only while a frame waits for "shown").
+- [x] **Compositor `PIXELS`**: removed in `CompositorHandler::destroyed`.
+- [x] **Two daemon copies**: `paths::only_instance` (flock in the runtime dir) in accountsd, clockd, voice.
+- [x] **Stale sync overwrites a new sign-in**: tokens from a sync are kept only if the refresh token did not change meanwhile.
+- [x] **A failed calendar loses its events**: per-calendar results (`Fetched.failed`); failed calendars keep their cached events, `status` names them; the sync fails only when every calendar failed (Google too).
+- [x] **Daemons block on slow clients**: 500 ms write timeout per client, a client that times out is dropped (accountsd, clockd, voice).
+- [x] **`on_terminate` after threads**: `lifecycle::block_terminate()` first in Browser and Settings (not Setup, which has no handler).
+- [x] **`write_atomic` and a stale `.tmp`**: the tmp is removed and created new (core and system).
+- [x] **WebView engine killed before saving cookies**: stdin closed, killed only after 1 s.
+- [x] **Alarms**: everything due in (last check, now] rings (two of a minute, and the wake-up 5 ms after the due time, which the old `next(now - 1)` skipped: alarms may never have rung from a sleep). A clock step over 2 min (time sync) skips instead of catching up.
+- [x] **`warm()` timeout**: 10 min overall deadline.
+- [x] **tdtd-root start failure**: authd starts it before answering, says `failed` (and turns rooted debugging off) when it did not start; the HUD says "Connect the USB cable" when usb0 has no carrier.
+
+## 5. UX (from DESIGN.md Audit; keep its ranking)
+
+Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Developer and Security pages and the lock screen are still in flux.
+
+- [ ] **#1 Popup under the keyboard**: Accounts popups run to y 490, keyboard starts at 470; Cancel/Add end up under the keys → cap the card at `Theme.keyboard-y - 16px - y` while the keyboard is up; scroll or collapse the note (`apps/settings/ui/popup.slint:17-20`)
+- [ ] **#2 One tap removes an allowed computer**: the row shows a chevron and deletes at once → tap opens a `Dialog` with a `danger` Remove; no chevron (`apps/settings/ui/pages/developer.slint:76-83`, `apps/settings/src/pages/developer.rs:88-94`)
+- [ ] **#3 Google sheet**: 8 s blank white panel; Next hidden by the keyboard; panel runs under the nav pill → height capped by keyboard; `Theme.surface` + centred Spinner + "Opening Google…" until loaded; 24 px bottom padding (`apps/settings/ui/pages/accounts.slint:206-240`)
+- [ ] **#4 Three ways back in Settings**: arrow scrolls away, text "‹ Accounts", "‹ Cancel" → fixed `PageHeader` above the `Scroller`; remove `BackButton`; set `back` on the page (`apps/settings/ui/pages/page.slint:16`, `accounts.slint:63-68,285`)
+- [ ] **#5 Four confirmation styles; home menu "Power off" has none**: → one `Dialog` everywhere; send "off" and "reboot" to a `DialogWindow` (`session/shell/src/main.rs:1484-1494`, `power.slint:18-37`, `accounts.slint:268-274`)
+- [ ] **#6 Title barely bigger than headline at Larger/Largest** → scale `title` more (`24px * (1 + (text-scale - 1) * 0.75)`); check the sidebar still fits (`libs/theme/slint/theme.slint:51`)
+- [ ] **#7 Faint text at 3.2:1** (footers, Accounts note, calendar weekdays) → use `Theme.text-dim` (`libs/theme/slint/lists.slint:36`, `accounts.slint:57`, `apps/calendar/ui/app.slint:92`)
+- [ ] **#8 Microsoft row is a dead end** with developer jargon and only "Cancel" → `enabled: Backend.acc-ms-ready`, hint "Not available on this device"; move the text to docs (`apps/settings/ui/pages/accounts.slint:91,170`)
+- [ ] **#9 Settings sidebar overflows at Larger**: About and Developer hidden, no scroll hint → fixed row height 56 or tighter groups; keep the header outside the `Scroller`; bottom fade (`apps/settings/ui/app.slint:34-61`)
+- [ ] **#10 Connected Wi-Fi has no check mark** → add `checked: entry.connected;` (`apps/settings/ui/pages/rows.slint:13`)
+- [ ] **#11 Bluetooth search looks frozen** → `trailing: busy` while discovering; a row "No devices found yet — put your device in pairing mode" (`apps/settings/ui/pages/bluetooth.slint:10-28`)
+- [ ] **#12 Placeholders are the only labels in popups** → caption label above each field; keep the example as placeholder (`apps/settings/ui/pages/accounts.slint:111-137`)
+- [ ] **#13 Disabled "Try it" row looks tappable** → `opacity: root.enabled ? 1 : 0.38` on the content (`libs/theme/slint/lists.slint:106-136`)
+- [ ] **#14 Red titles with teal chips** (Power off, Factory reset) → chip colour `root.danger ? Theme.danger : root.icon-color` (`libs/theme/slint/lists.slint:98,103`)
+- [ ] **#15 Calendar "Next up" starts a sync, with a chevron** → tap selects the event's day; sync gets a refresh `IconButton` with Spinner (`apps/calendar/ui/app.slint:237-245`)
+- [ ] **#16 Calendar → Add account lands on the overview** → open `taunix-settings accounts add`; return to the caller afterwards (`apps/calendar/src/main.rs:381-383`)
+- [ ] **#17 Icons repeat or mislead** (power for screen-off, `grid-view` for three things) → `Icon.dark-mode` for screen off, `Icon.apps` for Launcher apps, a picture icon for Pictures (`apps/settings/ui/pages/display.slint:87-89`, `power.slint:11-12`, `developer.slint:34`, `setup.slint:56`)
+- [ ] **#18 Calendar agenda: no space under the header** → 24 px bottom padding on the header (`apps/calendar/ui/app.slint:184-194`)
+- [ ] **#19 Accounts: duplicate title, misaligned note** → drop the group title; make the note a `ListGroup` footer (`apps/settings/ui/pages/accounts.slint:36,54-60`)
+- [ ] **#20 Security: "Change passcode…" has no icon** → `icon: Icon.pin` (`apps/settings/ui/pages/security.slint:57-60`)
+- [ ] **#21 Privacy indicator**: 46x28 hit area, covers gear and power when open, fixed 15 px labels, dim off rows, stray mark → 48 px hit box; theme text sizes; text-dim for off rows; right padding 16+; find the stray element (`session/shell/ui/shell.slint:609-705`)
+- [ ] **#22 Volume and brightness sliders show no value; icon stays "volume up" at 0** → show "NN %"; `Icon.volume-off` below 0.01 (`apps/settings/ui/pages/sound.slint:9-16`, `display.slint:28-36`)
+- [ ] **#23 Popups appear instantly; six different scrims** → fade and scale with `Theme.normal`; one `Theme.scrim` (`popup.slint:14`, `setup.slint:249`, `shell.slint:185`)
+- [ ] **#24 Keyboard has no `@` on e-mail fields; two backspace keys** → pass an input purpose from `TextField` to the keyboard; show `@` and `.` for e-mail/URL; one backspace (`session/shell/src/osk.rs`, `kbd` crate)
+- [ ] **#25 Scrolling pages cut hard at top and bottom** → 24 px gradient fades inside the `Scroller` (`apps/settings/ui/pages/page.slint`)
+- [ ] **#26 Home: double-tap to sleep works only below the clock** → `DoubleTap` full size (`session/shell/ui/shell.slint:59`)
+- [ ] **#27 Home labels may be unreadable on light wallpapers** → dim from wallpaper luminance, or a soft text shadow (`session/shell/ui/shell.slint:54-57`)
+- [ ] **#28 Recents: "Clear all" has no pressed state; flick-to-close not discoverable** → pressed tint like `shot-pressed`; maybe a first-use hint (`session/shell/ui/shell.slint:316-325`)
+  Once a tap on the centre card opened a different app; not reproduced (unconfirmed).
+- [ ] **#29 Shell and apps draw their own dialogs, chips and popups** → shell windows wrap the theme components; `Chip` for "Now"; `Popup` in Setup (`apps/calendar/ui/app.slint:149-158`, `apps/settings/ui/setup.slint:247-287`)
+- [ ] **#30 Wi-Fi password replaces the page inline** → use `PasswordPopup` with "Cancel" (`apps/settings/ui/pages/wifi.slint:17-18,42-57`)
+- [ ] **#31 Calendar hides "service down"** (`Cal.online` never shown) → "Can't reach the accounts service" in `Theme.danger` (`apps/calendar/ui/app.slint:32`)
+- [ ] **#32 Calendar header copy contradicts itself** → "Today" only without accounts; shorter empty text (`apps/calendar/src/main.rs:212`, `app.slint:197`)
+- [ ] **#33 Settings copy**: long footers → one-sentence footers (`security.slint` ~65-67, `developer.slint` ~52); "Echo Show" in `power.slint` is fixed
+- [ ] **#34 One-button popups say "Cancel"** → "Close", or disable the row (see #8)
+- [ ] **#35 Home power menu radii off-token (24/16)** → 28/20; `tint: 1.4` on the menu `Glass`
+- [ ] **#36 "Turn screen off" in both Display and Power** → remove it from Display (`apps/settings/ui/pages/display.slint:86-91`)
+- [ ] **#37 Text-field lift uses a one-off 260 ms animation** → `Theme.normal`; scroll the field into view first (`libs/theme/slint/controls.slint:317`)
+
+## 6. Performance and cleanup
+
+- [ ] **Privacy polling**: `pw-dump` every second (the mic is always held by taunix-voice) and a scan of every process's fds, also with the screen off → subscribe once (`pw-mon` / registry listener); scan `/proc` only on a hint (sensor power, inotify on `/dev/video*`); poll slower with the screen off (`session/shell/src/privacy.rs:507-521`, `libs/privacy/src/lib.rs:70-78,98-118`)
+- [ ] **Compositor copies full frames per commit**: new 4 MB buffer plus a `Vec` per surface for the swizzle → reuse buffers; copy damaged rectangles only (`apps/browser/src/compositor.rs:363-386,515-531`)
+- [ ] **Model downloads are not verified**: wget of GGUF/GGML files; whisper has no size check either → pin a SHA-256 per model; verify before the rename (`libs/llm/src/lib.rs:408-443`, `session/voice/src/main.rs:471-481`)
+- [ ] **`/tmp/tdt-control.pid` is a fixed path**: written through symlinks, any pad process can fake it, a second session's exit deletes the first's. Pad-to-pad only (root refuses `control`) → use the runtime dir with `O_NOFOLLOW` and `O_EXCL`; count sessions (`tools/tdt/src/control/serve.rs:14,57,79`, `libs/core/src/hw.rs:138`)
+- [ ] **Clippy errors block the run**: `approx_constant` on `6.28` (`libs/wallpaper/src/lib.rs:273,277`); `verbose || true` (`tools/tdt/src/bin/tdt.rs:104`)
+- [ ] **Google button comes from the cargo feature**: builds without a client ID show Google, then fail → expose `google_ready` in the daemon state like `microsoft_ready` (`apps/settings/src/pages/accounts.rs:270`)
+- [ ] **Alarm 25 Hz UI timer runs when idle or hidden** (`apps/alarm/src/main.rs:270`)
+- [ ] **Calendar rebuilds the whole model every 30 s** (about 70k time-zone conversions for 500 events) (`apps/calendar/src/main.rs:414`)
+- [ ] **`system_prompt()` spawns `date` per prompt** → use chrono (`libs/llm/src/lib.rs:36`)
+- [ ] **Chat `on_terminate` blocks the UI thread on `SERVER.lock()`** during generation; the 2.5 s fallback hides it → set `stop` first (`apps/chat/src/main.rs:79`)
+
+## 7. Later / design-level
+
+- [ ] **Encrypted tdt channel**: the Wi-Fi session in a debug build is unencrypted, so a LAN attacker can sit in the middle → Noise or similar, together with host key pinning (see P0 root daemon)
+- [ ] **Computer picker shows only a 64-bit fingerprint**: pad controls names and order → show more of the key; mark new keys
+- [ ] **`check_rootfs` does not scan for setuid binaries** on the release image (a package may bring one in, e.g. pkexec) → add the scan
+- [ ] **UI taps are not proof of user presence**: labwc gives wlr-virtual-pointer and zwp-virtual-keyboard to any client, so pad can drive the confirm dialogs → restrict both protocols to a privileged client, or keep the passcode as the real proof; check what the installed labwc allows
+- [ ] **Bootloader**: check that an unlocked LK/fastboot does not undo the physical-access guarantees
+
+## 8. Test on the device: debug image first, then release
+
+Not yet run on hardware: OpenRC start/stop of tdtd-root from authd, `SO_BINDTODEVICE` on usb0, apk resolving the release package set (`alpine-base` without `busybox-suid`), `check_rootfs` on a built image, the exec-race timing for the peer check. The 8 h expiry is covered by unit tests only.
+
+Debug image
+
+- [ ] **D1 Build and deploy**: `BUILD_TYPE=debug` in build.conf, `cargo xtask rootfs` gives `out/rootfs-debug.img`, the image check passes, `cargo xtask deploy`
+- [ ] **D2 Labels**: Settings › About shows "Build: Debug build"; the lock screen shows "Debug build"
+- [ ] **D3 Change passcode**: a wrong old code is refused; the right one is accepted and creates authd's copy
+- [ ] **D4 Rooted debugging on**: Developer › Rooted debugging, confirm tap, "Rooted debugging is on" notice; `tdt --root shell id` works over USB and Wi-Fi
+- [ ] **D5 Two computers**: both work; remove one, it is refused, the other still works
+- [ ] **D6 Restart**: Keep popup appears; Keep works; Disable gives "off" from `tdt --root`
+- [ ] **D7 Developer mode off**: rooted debugging turns off
+- [ ] **D8 Root access paths**: root ssh with your key, serial autologin and `su` all exist
+- [ ] **D9 Lock backoff**: 6 or more wrong lock-screen codes give a wait; a restart keeps it
+- [ ] **D10 Sync**: `cargo xtask sync` works on debug; with a release BUILD_TYPE it refuses with the mismatch message
+- [ ] **D11 Update and first boot**: deploy onto the old image works with the pushed static `taunix-flash`; splash progress shown and rotated right; firstboot log has no "failed"; usb0 172.16.42.1 + DHCP; `/data` and its binds mounted; `/usr/share/taunix/device.toml` present
+- [ ] **D12 Display**: rotated before the first frame (no wlr-randr); touch lands where tapped
+- [ ] **D13 Keys**: volume keys change volume + HUD; both together take a screenshot; mute switch and camera cover update the UI, also right after a shell restart; `id pad` has no `input`
+- [ ] **D14 Audio** (quietly): `pw-dump` shows the UCM Speaker and Mic as defaults; first-boot volume 35 %, kept across a reboot; wake word and voice work; mic indicator shows
+- [ ] **D15 Power**: power off and restart from the shell and from `tdt reboot`; another uid gets `error`
+- [ ] **D16 Factory reset**: wrong code backs off; right code reboots into a wiped `/data`
+- [ ] **D18 Passcode via authd**: lock screen, app lock, Settings change/remove work; 5 wrong codes on the lock screen give a wait that Settings and the app lock also show; an older device's passcode still works after the update (imported); `ls -l /home/pad/.config/taunix/passcode` gone after a change in Settings
+- [ ] **D19 Lock without authd**: `rc-service taunix-authd stop`, lock: the keypad stays (no way past it); start it again, unlocking works
+- [ ] **D20 tdt v2**: `cargo xtask tdt` + sync; first `tdt shell` prints "new device key"; `tdt --root` on port 578; after deleting `/data/keys/tdtd-root/key` and restarting rooted debugging, tdt refuses with "changed", `tdt forget` fixes it
+- [ ] **D21 Bluetooth**: pairing a headset from Settings works; a phone trying to pair with the device by itself is refused
+- [ ] **D22 Release sync onto a debug image**: after `cargo xtask sync` (release): no sshd, `/bin/bbsuid`, `authorized_keys`, ttyGS0 login; reboot, everything else works
+- [ ] **D23 Rooted debugging (debug build)**: allowing a new computer while it is on adds it; removing one in Settings drops it; `tdt --root` from the device itself (`tdt shell 'tdt --root -H 127.0.0.1 shell true'` style) is refused
+- [ ] **D24 Locked device**: release, locked: `tdt --root shell true` refused ("locked"), `tdt --root info` works
+- [ ] **D25 Misc security**: Chat answers (llama-server with API key; `curl 127.0.0.1:PORT/slots` gives 401); mic indicator stays off while only the wake word listens and turns on for another recorder; Settings › Developer shows the right "until" time
+- [ ] **D26 Alarms**: two alarms at the same minute both ring (one ring) and both one-shot alarms turn off; an alarm set 2 min ahead rings with the screen asleep; snooze and timer still ring
+- [ ] **D27 Accounts**: Google/iCloud sync works; turning off Wi-Fi keeps the events; a re-sign-in during a sync keeps working afterwards; `pkill -STOP taunix-calendar` does not stop alarms or syncs (resume it after)
+- [ ] **D28 Browser and Settings**: Google sign-in twice in a row: no extra threads in `ps -T -p $(pidof taunix-settings)`; Browser keeps its logins after the shell ends it in the background; `<select>` popups open and close
+- [ ] **D17 Misc**: Wi-Fi DNS in `/etc/resolv.conf`; apps show as `org.taunix.*` in Recents (icons, names); Wi-Fi and Bluetooth agents work; debug tools present
+
+Release image
+
+- [ ] **R1 Build and deploy**: `BUILD_TYPE=release`, `cargo xtask rootfs` gives `out/rootfs.img`, deploy
+- [ ] **R2 Labels**: About shows "Release build"; no label on the lock screen
+- [ ] **R3 4-digit passcode**: the toggle shows the "needs 6+ digits" message
+- [ ] **R4 6-digit passcode**: the toggle shows the computer picker; check the fingerprint against `tdt key`, enter the passcode; `tdt --root shell id` works over USB, fails over Wi-Fi; plain `tdt shell` still works
+- [ ] **R5 Second computer**: another allowed computer gets "not the one chosen"
+- [ ] **R6 Wrong passcode**: "wrong"; repeated gives a wait
+- [ ] **R7 Restart**: rooted debugging is off, no popup
+- [ ] **R8 Image contents**: no sshd, no serial login, no `/bin/bbsuid`, no `/etc/doas.d/tdt.conf`
+- [ ] **R9 Turn-off paths**: removing the chosen computer, or removing the passcode, turns rooted debugging off
+- [ ] **R10 Sync**: `cargo xtask sync` works on release once rooted debugging is on
+- [ ] **R11 Old-image sync**: run a release `sync` onto an old-style image; check that openssh, sshd and bbsuid are gone (after the P1 sync fix)
+- [ ] **R12 Locked tdt**: `tdt devices` says "locked" while locked; other `tdt` verbs refused until unlock; debug tools absent

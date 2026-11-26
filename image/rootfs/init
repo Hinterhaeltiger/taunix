@@ -1,0 +1,49 @@
+#!/bin/sh
+# /init for Taunix (Alpine). The bootloader starts the kernel with init=/init.
+# Brings up a USB debug gadget before anything else can fail, runs the
+# one-time first boot setup, then hands over to OpenRC (busybox init).
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+mountpoint -q /proc || mount -t proc proc /proc
+mountpoint -q /sys || mount -t sysfs sysfs /sys
+mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts /run
+mountpoint -q /run || mount -t tmpfs -o mode=755,nosuid,nodev tmpfs /run
+mount -o remount,rw / 2>/dev/null
+install -d -m 1777 /run/user   # per-user XDG_RUNTIME_DIRs (/run is a fresh tmpfs every boot)
+
+# the boot screen, as early as there is a framebuffer: covers first-boot setup too (it follows /run/taunix-progress)
+if [ -x /usr/local/sbin/taunix-splash ]; then
+	/usr/local/sbin/taunix-splash >/run/taunix-splash.log 2>&1 &
+fi
+
+log() { echo "taunix-init: $*" > /dev/kmsg 2>/dev/null; echo "taunix-init: $*"; }
+
+# USB access first, independent of OpenRC: serial console (ttyGS0; a getty in
+# inittab on debug builds) + network (usb0 172.16.42.1, DHCP for the PC; tdt,
+# and ssh via OpenRC on debug builds).
+if /usr/local/sbin/taunix-usb start; then
+	mkdir -p /var/lib/misc && touch /var/lib/misc/udhcpd-usb.leases
+	udhcpd -S /etc/udhcpd-usb.conf || log "udhcpd failed"
+else
+	log "usb gadget failed"
+fi
+
+/usr/local/sbin/taunix-datamount || log "persistent /data not available"
+if [ -e /etc/.firstboot ]; then
+	log "first boot setup"
+	timeout 1800 /usr/local/sbin/taunix-firstboot > /var/log/firstboot.log 2>&1 && rm -f /etc/.firstboot \
+		|| log "first boot setup failed, see /var/log/firstboot.log"
+fi
+rm -f /run/taunix-progress
+
+[ -x /sbin/init ] && exec /sbin/init "$@"
+# no usable init. Debug builds: a root shell on the USB serial console; release builds give no root without the
+# passcode, so only a message (recovery: TWRP)
+case $(cat /etc/taunix-build 2>/dev/null) in
+*-debug)
+	log "no /sbin/init, rescue shell on ttyGS0"
+	while :; do setsid sh -c 'exec sh -l </dev/ttyGS0 >/dev/ttyGS0 2>&1'; sleep 1; done ;;
+esac
+log "no /sbin/init: the system is broken, reflash it (TWRP)"
+while :; do echo "Taunix: no /sbin/init, reflash the system (TWRP)" >/dev/ttyGS0 2>/dev/null; sleep 60; done

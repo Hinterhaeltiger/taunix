@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+Comment=Alarms, timer and stopwatch
+Exec=taunix-alarm
+Icon=taunix-alarm
+Terminal=false
+StartupWMClass=org.taunix.Alarm
+Categories=Utility;

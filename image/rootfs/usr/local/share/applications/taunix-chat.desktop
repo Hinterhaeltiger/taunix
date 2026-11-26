@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Chat
+Comment=Talk to a language model that runs on this device
+Exec=taunix-chat
+Icon=taunix-chat
+Terminal=false
+StartupWMClass=org.taunix.Chat
+Categories=Utility;

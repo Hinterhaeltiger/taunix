@@ -1,0 +1,24 @@
+[package]
+name = "taunix-calendar"
+version = "0.1.0"
+edition = "2021"
+description = "Taunix Calendar: month and agenda of all connected calendars (data from taunix-accountsd)"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { workspace = true }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+taunix-core = { path = "../../libs/core" }
+taunix-devtools = { path = "../../libs/devtools" }
+taunix-theme = { path = "../../libs/theme" }
+taunix-wallpaper = { path = "../../libs/wallpaper" }
+
+[features]
+# --shot EVENTS.json OUT.png: draw the window with sample events (PC previews)
+shot = ["slint/renderer-software", "slint/software-renderer-path", "slint/software-renderer-systemfonts"]
+
+[build-dependencies]
+taunix-theme = { path = "../../libs/theme", features = ["build"] }

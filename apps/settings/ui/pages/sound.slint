@@ -1,0 +1,18 @@
+import { Icon, ListGroup, ControlRow, Slider } from "@taunix/index.slint";
+import { Backend } from "../backend.slint";
+import { Page } from "page.slint";
+
+export component SoundPage inherits Page {
+    title: "Sound";
+    subtitle: "Volume";
+    ListGroup {
+        ControlRow {
+            divider: false;
+            Slider {
+                value: Backend.volume;
+                icon: Icon.volume-up;
+                moved(v) => { Backend.set-volume(v); }
+            }
+        }
+    }
+}

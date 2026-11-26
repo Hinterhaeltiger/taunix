@@ -1,0 +1,30 @@
+import { Theme, Glass } from "@taunix/index.slint";
+
+// A card over the dimmed window with a heading, a note and whatever is put inside it (the children).
+// It sits high up: the on-screen keyboard comes from the bottom and must not cover it. Taps outside do
+// nothing (the popup has to be answered with its buttons).
+//
+// Text fields in it that should take typing at once call `self.grab-focus()` from their `init`.
+export component Popup inherits Rectangle {
+    in property <string> heading;
+    in property <string> note;
+
+    // everything behind the popup stops here
+    TouchArea { }
+    Rectangle { background: #000000.with-alpha(0.55); }
+    Glass {
+        opaque: true;
+        width: min(640px, root.width - 64px);
+        height: col.preferred-height;
+        x: (root.width - self.width) / 2;
+        y: min(root.height * 0.08, 56px);
+        TouchArea { }
+        col := VerticalLayout {
+            padding: 28px;
+            spacing: 14px;
+            Text { text: root.heading; color: Theme.text; font-size: Theme.headline; font-weight: 700; wrap: word-wrap; }
+            if root.note != "": Text { text: root.note; color: Theme.text-dim; font-size: Theme.body; wrap: word-wrap; }
+            @children
+        }
+    }
+}

@@ -1,0 +1,114 @@
+import { Icon, ListGroup, ListRow, Trailing, Theme, Button, ButtonKind, PushStack, PushPage } from "@taunix/index.slint";
+import { Backend } from "../backend.slint";
+import { Page } from "page.slint";
+
+component DeveloperMain inherits Page {
+    title: "Developer";
+    ListGroup {
+        footer: Backend.dev-root-footer;
+        ListRow {
+            divider: false;
+            title: "Developer mode";
+            icon: Icon.code;
+            trailing: Trailing.switch;
+            checked: Backend.dev-on;
+            toggled(on) => { if !on { Backend.set-developer-off(); } }
+        }
+        ListRow {
+            title: "Rooted debugging";
+            subtitle: Backend.dev-root-info;
+            icon: Icon.terminal;
+            trailing: Trailing.switch;
+            checked: Backend.dev-root;
+            // the switch follows the stored state: the shell asks on the device first
+            toggled(on) => { Backend.set-dev-root(on); }
+        }
+        ListRow { title: "tdt (USB debugging)"; value: "USB 172.16.42.1"; trailing: Trailing.value; }
+    }
+    ListGroup {
+        title: "Launcher";
+        footer: "The launcher shows Taunix apps. Other installed apps appear there only when you turn them on.";
+        ListRow {
+            divider: false;
+            title: "Launcher apps";
+            subtitle: "Other apps on the launcher";
+            icon: Icon.grid-view;
+            trailing: Trailing.chevron;
+            clicked => { Backend.dev-view = "launcher"; }
+        }
+    }
+    ListGroup {
+        title: "Debugging";
+        footer: "Outlines every element of the screen: red for elements, blue for touch areas. `tdt layout` on the computer prints the elements of the screen as Slint markup.";
+        ListRow {
+            divider: false;
+            title: "Show layout bounds";
+            icon: Icon.grid-view;
+            trailing: Trailing.switch;
+            checked: Backend.dev-bounds;
+            toggled(on) => { Backend.dev-bounds = on; Backend.set-dev-bounds(on); }
+        }
+    }
+    ListGroup {
+        title: "Experimental features";
+        footer: "The system bar reserves a strip along the screen edge and keeps the privacy indicator on it. Without it, the indicator sits in the top right corner: always on the home screen, over apps for a few seconds when the microphone, camera or location starts being used.";
+        ListRow {
+            divider: false;
+            title: "System bar";
+            icon: Icon.swap-horiz;
+            trailing: Trailing.switch;
+            checked: Backend.sys-bar;
+            toggled(on) => { Backend.sys-bar = on; Backend.set-sys-bar(on); }
+        }
+        if Backend.sys-bar: ListRow {
+            title: "System bar on the right";
+            trailing: Trailing.switch;
+            checked: Backend.bar-right;
+            toggled(on) => { Backend.bar-right = on; Backend.set-bar-right(on); }
+        }
+    }
+    ListGroup {
+        title: "System information";
+        for r[i] in Backend.dev-info: ListRow { divider: i > 0; title: r.label; value: r.value; trailing: Trailing.value; }
+    }
+    ListGroup {
+        title: "Allowed computers";
+        if Backend.dev-keys.length == 0: ListRow { divider: false; title: "No computers yet"; }
+        for k[i] in Backend.dev-keys: ListRow {
+            divider: i > 0;
+            title: k.name;
+            subtitle: k.fingerprint + " · tap to remove";
+            trailing: Trailing.chevron;
+            clicked => { Backend.remove-key(k.id); }
+        }
+    }
+}
+
+component LauncherApps inherits Page {
+    title: "Launcher apps";
+    subtitle: "Apps that are not part of Taunix";
+    back: true;
+    go-back => { Backend.dev-view = ""; }
+    ListGroup {
+        footer: Backend.launcher-apps.length == 0 ? "" : "Turned-on apps appear on the launcher.";
+        if Backend.launcher-apps.length == 0: ListRow { divider: false; title: "No other apps installed"; }
+        for a[i] in Backend.launcher-apps: ListRow {
+            divider: i > 0;
+            title: a.name;
+            subtitle: a.id;
+            trailing: Trailing.switch;
+            checked: a.on;
+            toggled(on) => { Backend.set-launcher-app(a.id, on); }
+        }
+    }
+}
+
+export component DeveloperPage {
+    stack := PushStack {
+        width: parent.width;
+        height: parent.height;
+        open: Backend.dev-view == "launcher";
+        PushPage { t: stack.t; width: stack.width; height: stack.height; DeveloperMain { } }
+        PushPage { t: stack.t; top: true; width: stack.width; height: stack.height; LauncherApps { } }
+    }
+}

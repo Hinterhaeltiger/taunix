@@ -1,0 +1,44 @@
+//! One module per page: each connects its part of the `Backend` global to the system.
+use crate::SettingsWindow;
+use crate::Backend;
+use slint::ComponentHandle;
+
+mod about;
+mod accounts;
+mod developer;
+mod display;
+mod keyboard;
+mod network;
+mod passcode_flow;
+mod power;
+mod security;
+mod sound;
+mod sysinfo;
+
+pub fn connect(ui: &SettingsWindow) {
+    display::connect(ui);
+    sound::connect(ui);
+    keyboard::connect(ui);
+    power::connect(ui);
+    security::connect(ui);
+    about::connect(ui);
+    developer::connect(ui);
+    accounts::connect(ui);
+    let net = network::connect(ui);
+
+    // opening a page refreshes what other programs may have changed since
+    let weak = ui.as_weak();
+    ui.global::<Backend>().on_page_opened(move |page| {
+        network::opened(&net, page);
+        let Some(ui) = weak.upgrade() else { return };
+        match page {
+            2 => display::refresh(&ui),
+            3 => sound::refresh(&ui),
+            5 => security::refresh(&ui),
+            7 => about::refresh(&ui),
+            8 => developer::refresh(&ui),
+            9 => accounts::opened(&ui),
+            _ => {}
+        }
+    });
+}

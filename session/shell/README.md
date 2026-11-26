@@ -1,0 +1,45 @@
+# taunix-shell
+
+The touch shell on labwc: everything on screen that is not an app. One process, one layer-shell surface per job,
+on the custom Slint platform in `../../libs/wl`.
+
+| Surface | What it does |
+|---|---|
+| home | wallpaper (blurred behind apps), clock, app grid, settings button, voice panel |
+| pill | bottom edge over apps: swipe up = Home, swipe up and hold = Recents, flick sideways = previous app |
+| stage | the app shrinking into its card, and the Recents carousel |
+| keyboard | on-screen keyboard, floating or docked; shows itself when a text field takes focus |
+| hud | banner from the top (volume, mute switch, camera cover) |
+| privacy | microphone / camera / location in use, developer mode |
+| lock, auth | passcode lock (boot, screen off) and per-app lock |
+| dialog | developer mode, USB debugging and rooted debugging questions |
+| blackout, aod | screen off, and the optional always-on clock |
+| boot | copy of the boot screen that fades into the lock screen or home |
+
+## Also its job
+
+- Starts apps through a security-context socket, so they cannot draw layer surfaces, capture the screen or inject input.
+- Ends apps that stay in the background (they remain in Recents and restore when reopened).
+- Starts and stops `tdtd` with developer mode.
+- Asks `taunix-authd` for everything about the passcode.
+
+## Control
+
+As the session user, through `$XDG_RUNTIME_DIR/taunix-shell.sock` (one text command per connection), the same
+commands as `taunix-shell --…` and, from the PC, `tdt ui …`:
+
+    --home | --recents | --settings [page] | --open <desktop id> | --state | --lock | --screenoff
+    --kbd show|hide|toggle | --textsize <0-4> | --wallpaper new | --hud test|volume|long
+    --privacy toggle|sim mic,camera,location|off | --bar on|off|left|right | --fps on|off
+    --developer ask|off|root ask|root off
+
+## Source
+
+`main.rs` (wiring, control commands) · `stage.rs` (gestures, Recents) · `launch.rs` · `lifecycle.rs` · `osk.rs` ·
+`overlays.rs` (banner, lock, dialogs, screen off) · `applock.rs` · `passcode_state.rs` · `privacy.rs` · `aod.rs` ·
+`boot.rs` · `voice.rs` · `rotate.rs` · `proto.rs` (second Wayland connection) · `ui/*.slint`
+
+Navigation rules live in `../../libs/nav`: every action asks the state machine first.
+
+Started by `image/rootfs/etc/xdg/labwc/autostart`, restarted if it dies. Logs: `/tmp/taunix-shell.log`, and
+`taunix-shell.crash.log` for a run that died.

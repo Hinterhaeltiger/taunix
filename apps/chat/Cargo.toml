@@ -1,0 +1,23 @@
+[package]
+name = "taunix-chat"
+version = "0.1.0"
+edition = "2021"
+description = "Taunix Chat: talk to a small language model that runs on the device (llama.cpp's llama-server)"
+license = "GPL-3.0-or-later"
+
+[[bin]]
+name = "taunix-chat"
+path = "src/main.rs"
+
+[dependencies]
+slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
+libc = "0.2"
+serde_json = { workspace = true }
+taunix-core = { path = "../../libs/core" }
+taunix-llm = { path = "../../libs/llm" }
+taunix-devtools = { path = "../../libs/devtools" }
+taunix-theme = { path = "../../libs/theme" }
+taunix-wallpaper = { path = "../../libs/wallpaper" }
+
+[build-dependencies]
+taunix-theme = { path = "../../libs/theme", features = ["build"] }

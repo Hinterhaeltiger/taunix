@@ -1,0 +1,52 @@
+[package]
+name = "taunix-system"
+version = "0.1.0"
+edition = "2021"
+description = "Taunix system services (root): hardware keys and power (taunix-hwd), USB gadget, /data, first boot, system update, resolvconf"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "taunix_system"
+path = "src/lib.rs"
+
+# taunix-flash must run while the root filesystem is overwritten: cargo xtask builds it statically (crt-static)
+[[bin]]
+name = "taunix-flash"
+path = "src/bin/taunix-flash.rs"
+
+[[bin]]
+name = "taunix-hwd"
+path = "src/bin/taunix-hwd.rs"
+
+[[bin]]
+name = "taunix-usb"
+path = "src/bin/taunix-usb.rs"
+
+[[bin]]
+name = "taunix-datamount"
+path = "src/bin/taunix-datamount.rs"
+
+[[bin]]
+name = "taunix-firstboot"
+path = "src/bin/taunix-firstboot.rs"
+
+[[bin]]
+name = "resolvconf"
+path = "src/bin/resolvconf.rs"
+
+[[bin]]
+name = "poweroff"
+path = "src/bin/poweroff.rs"
+
+[[bin]]
+name = "reboot"
+path = "src/bin/reboot.rs"
+
+[dependencies]
+libc = "0.2"
+sha2 = "0.10"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+taunix-device = { path = "../../libs/device" }
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,28 @@
+[package]
+name = "taunix-keyd"
+version = "0.1.0"
+edition = "2021"
+description = "Taunix key service (root): hands per-user encryption keys only to the one program each key belongs to"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+libc = "0.2"
+taunix-core = { path = "../../libs/core" }
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+hex = "0.4"
+getrandom = "0.2"
+
+[lib]
+name = "taunix_keyd"
+path = "src/lib.rs"
+
+[[bin]]
+name = "taunix-keyd"
+path = "src/main.rs"
+
+[[bin]]
+name = "taunix-authd"
+path = "src/bin/authd.rs"
+
+[dev-dependencies]
+tempfile = "3"

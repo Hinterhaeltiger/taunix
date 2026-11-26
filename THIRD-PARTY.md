@@ -1,0 +1,21 @@
+# Third-party material
+
+Taunix is GPL-3.0-or-later (`LICENSE`). These parts come from others and keep their own licenses.
+
+## In this repository
+
+| What | Where | License |
+|---|---|---|
+| Inter font; the boot screen's text bitmaps and wordmark are rendered with it | `libs/theme/slint/fonts/`, `system/splash/assets/` | SIL Open Font License 1.1 (`libs/theme/slint/fonts/OFL.txt`) |
+| Material Symbols Rounded icons | `libs/theme/slint/icons/` | Apache-2.0 (`libs/theme/slint/icons/LICENSE`) |
+| `whisper.h` from whisper.cpp | `session/voice/csrc/` | MIT, applies to that header only (`session/voice/csrc/LICENSE.whisper`) |
+| Wayland protocol descriptions (wayland-protocols, wlr-protocols) | `image/rootfs/usr/local/share/taunix/*.xml` | their authors' permissive licenses, see the notices in the files and the upstream projects |
+
+## Used by builds, not in this repository
+
+- **Slint** (UI toolkit) is used under its GPL-3.0-only option, so built programs that include it are conveyed
+  under GPL version 3. The other Rust dependencies are listed in the `Cargo.lock` files, each under its own license.
+- **openWakeWord models** (downloaded by `cargo xtask ui`, copied into images): CC BY-NC-SA 4.0. Non-commercial:
+  images that contain them must not be sold or used commercially.
+- **Language and speech models** (downloaded on the device), **Alpine Linux packages** and the **Linux kernel**
+  (built from a TECHO5 checkout): their own licenses.

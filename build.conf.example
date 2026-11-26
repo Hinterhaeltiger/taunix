@@ -1,0 +1,27 @@
+# Settings for cargo xtask. Copy to build.conf (which git ignores) and fill in.
+#
+# Device: the directory under devices/ whose profile (device.toml) and overlay go into the image. athena (Echo Show 8
+# 2nd gen) is the default when unset.
+DEVICE=athena
+#
+# Build type: release (the default when unset) or debug. Compiled into the programs and the image; nothing on the
+# device turns one into the other. Debug images are named out/rootfs-debug.img and say "Debug build" in
+# Settings > About and on the lock screen.
+#                         release                              debug
+#   rooted debugging on   with the passcode (6+ digits)        a confirm tap
+#   which computer        one, its fingerprint shown           every allowed one
+#   after a restart       off                                  asks: Keep / Disable
+#   network (tdt --root)  USB only                             USB and Wi-Fi
+#   su (setuid)           not installed                        installed
+#   USB serial console    no login                             root autologin
+#   SSH                   not installed                        root, your key (~/.ssh/id_ed25519.pub)
+BUILD_TYPE=release
+#
+# Google sign-in (Settings > Accounts > Google). Use your own OAuth client:
+#   console.cloud.google.com > a project > APIs & Services > Library > enable "Google Calendar API"
+#   Google Auth Platform > Data Access: scopes openid, .../auth/userinfo.email, .../auth/calendar.readonly
+#   Google Auth Platform > Clients > Create client > type "Desktop app"
+# Both values are compiled into the image, where anyone with the image can read them. Do not commit them.
+# Leave both empty to build without Google sign-in (it is then greyed out in Settings).
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

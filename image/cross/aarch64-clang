@@ -1,0 +1,4 @@
+#!/bin/sh
+# clang for the device: C compiler and linker of the aarch64 builds (.cargo/config.toml).
+here=$(dirname "$(readlink -f "$0")")
+exec clang "$@" --target=aarch64-alpine-linux-musl --sysroot="$here/../../work/sysroot-aarch64"

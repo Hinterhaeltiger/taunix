@@ -1,0 +1,12 @@
+[package]
+name = "taunix-camera"
+version = "0.1.0"
+edition = "2021"
+description = "The viewfinder for apps: raw sensor capture over V4L2, a software ISP (demosaic, white balance, exposure) and frames as slint::Image for the theme's CameraView"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+libc = "0.2"
+slint = { workspace = true }
+taunix-device = { path = "../device" }
+taunix-system = { path = "../../system/services" }

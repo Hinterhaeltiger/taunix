@@ -1,0 +1,40 @@
+[package]
+name = "taunix-browser"
+version = "0.1.0"
+edition = "2021"
+description = "Taunix web browser: WebKitGTK in a nested Wayland compositor, shown inside Slint (app + embeddable WebView)"
+license = "GPL-3.0-or-later"
+default-run = "taunix-browser"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "taunix-browser"
+path = "src/main.rs"
+
+[[bin]]
+name = "taunix-webview"
+path = "src/bin/taunix-webview.rs"
+
+[dependencies]
+slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
+smithay = { version = "0.7", default-features = false, features = ["wayland_frontend"] }
+libc = "0.2"
+libloading = "0.8"
+ring = "0.17"
+serde_json = { workspace = true }
+taunix-core = { path = "../../libs/core" }
+taunix-kbd = { path = "../../libs/kbd" }
+taunix-devtools = { path = "../../libs/devtools" }
+taunix-theme = { path = "../../libs/theme" }
+taunix-wallpaper = { path = "../../libs/wallpaper" }
+
+[features]
+# --shot PAGE.png OUT.png: the window drawn offscreen with PAGE.png as the page (PC previews)
+shot = ["slint/renderer-software", "slint/software-renderer-path", "slint/software-renderer-systemfonts"]
+
+[build-dependencies]
+taunix-theme = { path = "../../libs/theme", features = ["build"] }
+
+[dev-dependencies]

@@ -1,0 +1,288 @@
+import { Theme, Icon, Button, ButtonKind, Glass, Wallpaper, ListGroup, ListRow, ControlRow, Slider, StepSlider, Trailing } from "@taunix/index.slint";
+import { Backend } from "backend.slint";
+import { WifiPage, PasswordPopup } from "pages/wifi.slint";
+import { PasscodeEntry } from "pages/security.slint";
+import { Page } from "pages/page.slint";
+
+// ------------------------------------------------------------------ the steps
+
+// Brightness and wallpaper. (Sound, the info banner and "turn screen off" are not part of Setup.)
+component SetupDisplay inherits Page {
+    title: "Display";
+    subtitle: "Brightness and wallpaper";
+    ListGroup {
+        title: "Brightness";
+        ControlRow {
+            Slider {
+                value: Backend.brightness;
+                minimum: 0.03;
+                icon: Icon.light-mode;
+                moved(v) => { Backend.set-brightness(v); }
+            }
+        }
+        ListRow {
+            divider: false;
+            title: "Adaptive brightness";
+            subtitle: "Follows the light around the device";
+            trailing: Trailing.switch;
+            checked: Backend.adaptive-brightness;
+            toggled(on) => { Backend.adaptive-brightness = on; Backend.set-setting("adaptive_brightness", on ? 1 : 0); }
+        }
+    }
+    ListGroup {
+        title: "Wallpaper";
+        ListRow {
+            divider: false;
+            title: "Random shape";
+            subtitle: "A new shape and colours of its own";
+            icon: Icon.wallpaper;
+            icon-color: #6aa7ff;
+            trailing: Trailing.radio;
+            checked: Backend.wallpaper-mode == 1;
+            clicked => { Backend.wallpaper-mode = 1; Backend.set-setting("wallpaper_mode", 1); }
+        }
+        ListRow {
+            title: "Solid colour";
+            subtitle: "One plain colour";
+            icon: Icon.palette;
+            icon-color: #ffb35c;
+            trailing: Trailing.radio;
+            checked: Backend.wallpaper-mode == 0;
+            clicked => { Backend.wallpaper-mode = 0; Backend.set-setting("wallpaper_mode", 0); }
+        }
+        ListRow {
+            title: "Pictures";
+            subtitle: "From the Backgrounds folder";
+            icon: Icon.grid-view;
+            icon-color: #6fd49a;
+            trailing: Trailing.radio;
+            checked: Backend.wallpaper-mode == 2;
+            clicked => { Backend.wallpaper-mode = 2; Backend.set-setting("wallpaper_mode", 2); }
+        }
+        if Backend.wallpaper-mode == 1: ListRow {
+            title: "New wallpaper";
+            subtitle: "Colours of the system follow it";
+            trailing: Backend.wallpaper-busy ? Trailing.busy : Trailing.chevron;
+            clicked => { Backend.new-wallpaper(); }
+        }
+    }
+}
+
+// The passcode is not optional: it has to be set to go on.
+component SetupSecurity inherits Rectangle {
+    if Backend.pc-step != "": PasscodeEntry { buttons: false; width: parent.width; height: parent.height; }
+    if Backend.pc-step == "": VerticalLayout {
+        alignment: center;
+        spacing: 18px;
+        width: min(640px, parent.width);
+        x: (parent.width - self.width) / 2;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 84px;
+                height: 84px;
+                border-radius: 42px;
+                background: (Backend.pc-enabled ? Theme.accent : Theme.surface-high).with-alpha(Backend.pc-enabled ? 0.25 : 1);
+                Image { source: Backend.pc-enabled ? Icon.check : Icon.lock; width: 40px; height: 40px; colorize: Backend.pc-enabled ? Theme.accent : Theme.text; }
+            }
+        }
+        Text {
+            horizontal-alignment: center;
+            text: Backend.pc-enabled ? "Passcode set" : "Choose a passcode";
+            color: Theme.text;
+            font-size: Theme.title;
+            font-weight: 700;
+        }
+        Text {
+            horizontal-alignment: center;
+            text: Backend.pc-enabled
+                ? "It is asked after a restart and whenever the screen turns on."
+                : "It protects your device: it is asked after a restart and whenever the screen turns on. 4 to 32 digits.";
+            color: Theme.text-dim;
+            font-size: Theme.body;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: center;
+            padding-top: 8px;
+            Button {
+                text: Backend.pc-enabled ? "Change passcode" : "Choose passcode";
+                kind: Backend.pc-enabled ? ButtonKind.tonal : ButtonKind.filled;
+                clicked => { Backend.pc-start(Backend.pc-enabled ? "change" : "on"); }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ the flow
+
+// First start (and "Set up again"): welcome, the steps one at a time (Wi-Fi, display, security), "You're all set".
+export component SetupFlow inherits Rectangle {
+    property <bool> welcome: Backend.setup-pos < 0;
+    property <bool> done: Backend.setup-pos >= Backend.setup-count;
+    // the passcode step while a code is being entered
+    property <bool> entering-code: Backend.setup-page == 5 && Backend.pc-step != "";
+    property <bool> busy: Backend.ask-password != "";
+    // "Let's go": the screen turns into the home screen's wallpaper, then Setup ends
+    property <bool> finishing;
+    property <float> leave: root.finishing ? 1 : 0;
+    animate leave { duration: 700ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+    // steps that may be skipped say so until they are done
+    property <string> next-label: Backend.setup-page == 0 && Backend.wifi-status != "Connected" ? "Skip" : "Next";
+    property <bool> can-next: !root.busy && (Backend.setup-page != 5 || (Backend.pc-enabled && Backend.pc-step == ""));
+    background: Theme.background;
+
+    Timer {
+        interval: 720ms;
+        running: root.finishing;
+        triggered => { self.running = false; Backend.setup-next(); }
+    }
+
+    // what the home screen will show (it takes over from here)
+    Wallpaper { dim: 0.22; opacity: root.leave; }
+
+    VerticalLayout {
+        opacity: 1 - root.leave;
+        padding-top: 32px;
+        padding-left: 44px;
+        padding-right: 44px;
+        padding-bottom: 76px;   // above the system bar's pill
+        spacing: 12px;
+
+        // welcome and finish
+        if root.welcome || root.done: VerticalLayout {
+            vertical-stretch: 1;
+            VerticalLayout {
+                vertical-stretch: 1;
+                alignment: center;
+                spacing: 18px;
+                Text { horizontal-alignment: center; text: Backend.setup-title; color: Theme.text; font-size: Theme.display * 0.6; font-weight: 700; }
+                Text { horizontal-alignment: center; text: Backend.setup-sub; color: Theme.text-dim; font-size: Theme.headline; wrap: word-wrap; }
+            }
+            HorizontalLayout {
+                height: 56px;
+                alignment: space-between;
+                if root.welcome: Button {
+                    text: "Accessibility";
+                    icon: Icon.accessibility;
+                    kind: ButtonKind.tonal;
+                    clicked => { Backend.setup-a11y = true; }
+                }
+                if root.done: Rectangle { width: 1px; }
+                Button {
+                    text: Backend.setup-next-label;
+                    enabled: !root.finishing;
+                    clicked => {
+                        if root.done { root.finishing = true; Backend.setup-finishing(); } else { Backend.setup-next(); }
+                    }
+                }
+            }
+        }
+
+        // a step
+        if !root.welcome && !root.done: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 12px;
+            Rectangle {
+                vertical-stretch: 1;
+                if Backend.setup-page == 0: WifiPage { inline-password: false; width: parent.width; height: parent.height; }
+                if Backend.setup-page == 2: SetupDisplay { width: parent.width; height: parent.height; }
+                if Backend.setup-page == 5: SetupSecurity { width: parent.width; height: parent.height; }
+            }
+            HorizontalLayout {
+                height: 56px;
+                spacing: 12px;
+                Rectangle {
+                    width: 180px;
+                    Button {
+                        text: "Back";
+                        kind: ButtonKind.text;
+                        enabled: !root.busy;
+                        width: parent.width;
+                        clicked => {
+                            // entering a passcode: back leaves the entry, not the step
+                            if root.entering-code { Backend.pc-cancel(); } else { Backend.pc-cancel(); Backend.setup-back(); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 8px;
+                    for i in Backend.setup-count: Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: i == Backend.setup-pos ? 28px : 10px;
+                        height: 10px;
+                        border-radius: 5px;
+                        background: i == Backend.setup-pos ? Theme.accent : i < Backend.setup-pos ? Theme.accent.with-alpha(0.55) : Theme.text.with-alpha(0.25);
+                        animate width { duration: Theme.fast; }
+                    }
+                }
+                if !root.entering-code: Rectangle {
+                    width: 180px;
+                    Button { text: root.next-label; enabled: root.can-next; width: parent.width; clicked => { Backend.setup-next(); } }
+                }
+                if root.entering-code: Rectangle {
+                    width: 180px;
+                    Button {
+                        text: "Confirm";
+                        width: parent.width;
+                        // choosing: 4 to 32 digits; repeating: the code completes by itself at its length
+                        enabled: Backend.pc-length == 0 ? Backend.pc-filled >= 4 : false;
+                        clicked => { Backend.pc-submit(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // the Wi-Fi password: a popup; Skip leaves the whole Wi-Fi section out
+    if Backend.ask-password != "" && Backend.setup-page == 0: PasswordPopup {
+        width: parent.width;
+        height: parent.height;
+        skip => { Backend.answer-password("", false); Backend.setup-next(); }
+    }
+
+    // accessibility, from the welcome page
+    if Backend.setup-a11y: Rectangle {
+        TouchArea { clicked => { Backend.setup-a11y = false; } }
+        Rectangle { background: #000000.with-alpha(0.55); }
+        Glass {
+            opaque: true;
+            width: min(620px, parent.width - 64px);
+            height: a11y-col.preferred-height;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            TouchArea { }
+            a11y-col := VerticalLayout {
+                padding: 28px;
+                spacing: 8px;
+                Text { text: "Accessibility"; color: Theme.text; font-size: Theme.headline; font-weight: 700; }
+                ControlRow {
+                    title: "Text size";
+                    value: Backend.text-step-names[Backend.text-step];
+                    divider: false;
+                    StepSlider {
+                        steps: 5;
+                        step: Backend.text-step;
+                        preview(s) => { Backend.preview-text-step(s); }
+                        changed(s) => { Backend.text-step = s; Backend.set-text-step(s); }
+                    }
+                }
+                ListRow {
+                    title: "High contrast";
+                    subtitle: "Stronger colours and outlines";
+                    divider: false;
+                    trailing: Trailing.switch;
+                    checked: Backend.high-contrast;
+                    toggled(on) => { Backend.high-contrast = on; Backend.set-setting("high_contrast", on ? 1 : 0); }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    padding-top: 12px;
+                    Button { text: "Done"; clicked => { Backend.setup-a11y = false; } }
+                }
+            }
+        }
+    }
+}

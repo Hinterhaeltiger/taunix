@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Build a minimal graphical Alpine Linux (aarch64) root filesystem image for one device (DEVICE, default athena:
+# Echo Show 8 2nd gen, on TECHO5's mainline 6.18 kernel). The image carries that device's profile
+# (devices/$DEVICE/device.toml -> /usr/share/taunix/device.toml) and its overlay; everything else is the same for
+# every device.
+#
+# Rootless: runs inside a user namespace (unshare --map-auto) so file owners in
+# the image are right, and uses the x86_64 apk.static with --arch aarch64.
+# Package install scripts can't run here (no binfmt), so they are deferred:
+# the .apk files stay in /var/cache/apk and the first boot (taunix-firstboot,
+# system/services) runs the scripts natively, then `apk fix` to
+# correct owners of files belonging to the system groups they create.
+#
+# Usage: BUILD_TYPE=release|debug DEVICE=<id> build-rootfs.sh [-o out.img] [-k ssh_pubkey] [-w workdir]
+# Normally run through cargo xtask rootfs (BUILD_TYPE from build.conf, release when unset).
+# Release images: no SSH, no setuid su (busybox-suid), no login on the USB serial console.
+# Debug images: SSH with your key (-k), su, root autologin on the USB serial console (ttyGS0).
+# Output: ext4 image, sized to content (+ headroom); first boot grows it to
+# fill the system partition.
+set -euo pipefail
+
+ALPINE_BRANCH=v3.24
+ALPINE_VER=3.24.4
+MINIROOTFS_SHA256=4b14c18f7e90a063b61462ea1462a5732c154bf6adad594974fe6487cd98a8de
+MIRROR=https://dl-cdn.alpinelinux.org/alpine
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(dirname "$HERE")
+WORK=${WORK:-$ROOT/work/rootfs-build}
+# the built programs and downloads (cargo xtask ui / tdt)
+STAGE=${STAGE:-$ROOT/work/stage}
+OUT=$WORK/taunix.img
+PUBKEY=${PUBKEY:-$HOME/.ssh/id_ed25519.pub}
+BUILD_TYPE=${BUILD_TYPE:-release}
+DEVICE=${DEVICE:-athena}
+while getopts o:k:w: o; do case $o in
+	o) OUT=$OPTARG ;; k) PUBKEY=$OPTARG ;; w) WORK=$OPTARG ;; *) exit 2 ;; esac; done
+case $BUILD_TYPE in release|debug) ;; *) echo "BUILD_TYPE must be release or debug, not '$BUILD_TYPE'" >&2; exit 2 ;; esac
+PROFILE=$ROOT/devices/$DEVICE/device.toml
+[ -f "$PROFILE" ] || { echo "no device profile $PROFILE (DEVICE=$DEVICE)" >&2; exit 2; }
+[ -d "$STAGE" ] || { echo "no built programs in $STAGE (run cargo xtask rootfs)" >&2; exit 2; }
+# the root filesystem's label (the device's fstab mounts it by label)
+ROOT_LABEL=$(sed -n 's/^root_label *= *"\(.*\)".*/\1/p' "$PROFILE")
+[ -n "$ROOT_LABEL" ] || { echo "$PROFILE: no storage.root_label" >&2; exit 2; }
+
+# package list: packages.txt (# comments; a line tagged @debug / @release only goes into that build type)
+mapfile -t PACKAGES < <(sed 's/#.*//' "$HERE/packages.txt" \
+	| awk -v t="$BUILD_TYPE" '{ k = 1; o = ""; for (i = 1; i <= NF; i++) { if ($i == "@debug") k = k && t == "debug"; else if ($i == "@release") k = k && t == "release"; else o = o " " $i } if (k) print o }' \
+	| tr -s ' \t' '\n' | grep .)
+
+mkdir -p "$WORK/dl"
+cd "$WORK"
+
+fetch() { # url file sha256|-
+	if [ ! -f "$2" ]; then
+		curl -fsSL --retry 3 -o "$2.part" "$1"
+		mv "$2.part" "$2"
+	fi
+	[ "$3" = - ] || echo "$3  $2" | sha256sum -c --quiet -
+}
+
+fetch "$MIRROR/$ALPINE_BRANCH/releases/aarch64/alpine-minirootfs-$ALPINE_VER-aarch64.tar.gz" \
+	dl/minirootfs.tar.gz "$MINIROOTFS_SHA256"
+
+# x86_64 apk.static, from the current apk-tools-static package of the same branch
+if [ ! -x dl/apk.static ]; then
+	idx=$(curl -fsSL "$MIRROR/$ALPINE_BRANCH/main/x86_64/APKINDEX.tar.gz" | tar -xzO APKINDEX)
+	ver=$(printf '%s\n' "$idx" | awk -v RS= '/\nP:apk-tools-static\n/' | sed -n 's/^V://p')
+	fetch "$MIRROR/$ALPINE_BRANCH/main/x86_64/apk-tools-static-$ver.apk" dl/apk-tools-static.apk -
+	tar -xzf dl/apk-tools-static.apk -C dl sbin/apk.static 2>/dev/null
+	mv dl/sbin/apk.static dl/apk.static && rmdir dl/sbin
+fi
+
+PUBKEY_TEXT=
+[ "$BUILD_TYPE" = release ] || PUBKEY_TEXT=$(cat "$PUBKEY")
+export WORK OUT HERE ROOT STAGE ALPINE_BRANCH MIRROR PUBKEY_TEXT BUILD_ID BUILD_TYPE DEVICE ROOT_LABEL
+export PKGS="${PACKAGES[*]}"
+
+# Everything below runs as "root" in a user namespace.
+exec unshare --map-auto --map-root-user --mount bash -euo pipefail -c '
+R=$WORK/root
+rm -rf "$R"; mkdir -p "$R"
+tar -xzf "$WORK/dl/minirootfs.tar.gz" -C "$R"
+
+printf "%s\n" "$MIRROR/$ALPINE_BRANCH/main" "$MIRROR/$ALPINE_BRANCH/community" > "$R/etc/apk/repositories"
+mkdir -p "$R/var/cache/apk"
+ln -sfn /var/cache/apk "$R/etc/apk/cache"
+
+"$WORK/dl/apk.static" --root "$R" --arch aarch64 --keys-dir "$R/etc/apk/keys" \
+	--repositories-file "$R/etc/apk/repositories" --cache-dir "$R/var/cache/apk" \
+	--no-progress update
+"$WORK/dl/apk.static" --root "$R" --arch aarch64 --keys-dir "$R/etc/apk/keys" \
+	--repositories-file "$R/etc/apk/repositories" --cache-dir "$R/var/cache/apk" \
+	--no-scripts --no-progress add $PKGS
+
+# rootfs/: our init, OpenRC services, configs; the built programs; then the files of the device (they may replace generic ones) and its
+# profile, the only place the programs learn about the hardware
+cp -a "$HERE/rootfs/." "$R/"
+cp -a "$STAGE/." "$R/"
+[ ! -d "$ROOT/devices/$DEVICE/overlay" ] || cp -a "$ROOT/devices/$DEVICE/overlay/." "$R/"
+install -D -m 644 "$ROOT/devices/$DEVICE/device.toml" "$R/usr/share/taunix/device.toml"
+chown -R 0:0 "$R/init" "$R/etc" "$R/usr/local" 2>/dev/null || true
+chmod 755 "$R/init" "$R/usr/local/sbin/"* "$R/etc/init.d/"* 2>/dev/null || true
+# the browser engine and the WebKit processes it starts: executable but not readable by user programs, so the kernel
+# makes them non-dumpable (no ptrace, no /proc/PID/mem): the saved logins in their memory stay theirs (taunix-keyd)
+chmod 711 "$R/usr/local/bin/taunix-webview" "$R"/usr/libexec/webkitgtk-6.0/WebKit*Process 2>/dev/null || true
+
+# Wi-Fi firmware (athena: MT7663) also on the root, besides the boot ramdisk copy (from cargo xtask kernel)
+if [ -d "$WORK/../kbuild/ramdisk-firmware" ]; then
+	mkdir -p "$R/lib/firmware" && cp -a "$WORK/../kbuild/ramdisk-firmware/." "$R/lib/firmware/"
+fi
+
+if [ "$BUILD_TYPE" = debug ]; then
+	# ssh: key only, for root
+	mkdir -p "$R/root/.ssh"; chmod 700 "$R/root/.ssh"
+	printf "%s\n" "$PUBKEY_TEXT" > "$R/root/.ssh/authorized_keys"; chmod 600 "$R/root/.ssh/authorized_keys"
+	# USB serial console (CDC ACM on the micro-USB port): root shell for recovery
+	echo "ttyGS0::respawn:/sbin/agetty --autologin root -L 115200 ttyGS0 vt100" >> "$R/etc/inittab"
+else
+	# no sshd (not installed), so no config for it
+	rm -rf "$R/etc/ssh"
+	# nothing setuid may hand out root: busybox-suid is not installed (packages.txt)
+	[ ! -e "$R/bin/bbsuid" ] || { echo "release image has /bin/bbsuid" >&2; exit 1; }
+fi
+
+echo "$DEVICE" > "$R/etc/hostname"
+printf "127.0.0.1\tlocalhost %s\n::1\t\tlocalhost %s\n" "$DEVICE" "$DEVICE" > "$R/etc/hosts"
+touch "$R/etc/.firstboot"
+echo "${BUILD_ID:-unknown}" > "$R/etc/taunix-build"
+
+# image: content + 400 MiB headroom (first boot grows it to the partition)
+used=$(du -sm "$R" | cut -f1)
+size=$(( used + 400 ))
+rm -f "$OUT"
+mkfs.ext4 -q -F -L "$ROOT_LABEL" -E root_owner=0:0 -d "$R" "$OUT" "${size}M"
+echo "image: $OUT (${size} MiB, content ${used} MiB)"
+'

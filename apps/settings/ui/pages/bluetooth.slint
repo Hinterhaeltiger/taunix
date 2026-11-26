@@ -1,0 +1,29 @@
+import { Icon, ListGroup, ListRow, Trailing } from "@taunix/index.slint";
+import { Backend } from "../backend.slint";
+import { Page } from "page.slint";
+import { NetListRow } from "rows.slint";
+
+export component BluetoothPage inherits Page {
+    title: "Bluetooth";
+    subtitle: Backend.bt-status;
+    ListGroup {
+        ListRow {
+            divider: false;
+            title: "Bluetooth";
+            icon: Backend.bt-on ? Icon.bluetooth : Icon.bluetooth-disabled;
+            trailing: Trailing.switch;
+            checked: Backend.bt-on;
+            enabled: Backend.bt-available;
+            toggled(on) => { Backend.set-bt(on); }
+        }
+    }
+    if Backend.bt-on && Backend.bt-rows.length > 0: ListGroup {
+        title: "Devices";
+        for d[i] in Backend.bt-rows: NetListRow {
+            divider: i > 0;
+            wifi: false;
+            entry: d;
+            clicked => { Backend.bt-tap(d.id); }
+        }
+    }
+}

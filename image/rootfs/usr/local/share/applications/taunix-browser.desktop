@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Browser
+Comment=Browse the web
+Exec=taunix-browser %u
+Icon=taunix-browser
+Terminal=false
+StartupWMClass=org.taunix.Browser
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;

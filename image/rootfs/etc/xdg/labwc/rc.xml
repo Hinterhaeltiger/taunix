@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!-- labwc config for Taunix (touch-only). A device's overlay may replace it (devices/<id>/overlay: its touch screen) -->
+<labwc_config>
+  <core>
+    <!-- no window decorations anywhere: labwc draws none (serverDecoration="no" below) and tells clients to
+         use server-side ones, so GTK/Qt/browsers draw no title bars, buttons or shadows either -->
+    <decoration>server</decoration>
+    <gap>0</gap>
+  </core>
+
+  <theme>
+    <cornerRadius>0</cornerRadius>
+    <font place="ActiveWindow"><name>DejaVu Sans</name><size>15</size></font>
+    <font place="InactiveWindow"><name>DejaVu Sans</name><size>15</size></font>
+    <font place="MenuItem"><name>DejaVu Sans</name><size>16</size></font>
+  </theme>
+
+  <keyboard>
+    <default />
+    <!-- taunix-shell presses this (its virtual keyboard) at start when no mouse is connected: no cursor in the
+         middle of a touch screen. labwc shows it again as soon as a mouse moves -->
+    <keybind key="XF86Launch9"><action name="HideCursor" /></keybind>
+  </keyboard>
+
+  <windowRules>
+    <!-- touch screen, Android style: every app is full screen without title bar;
+         taunix-shell's gesture pill and pull-down panel float over it -->
+    <windowRule identifier="*" serverDecoration="no">
+      <action name="Maximize" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

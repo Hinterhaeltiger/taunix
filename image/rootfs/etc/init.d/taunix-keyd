@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+# The key service: per-user keys (in /data/keys, root only), given only to the program each belongs to
+# (browser → taunix-webview, for the saved logins).
+description="Taunix key service"
+command=/usr/local/sbin/taunix-keyd
+command_background=true
+pidfile=/run/taunix-keyd.pid
+output_log=/var/log/taunix-keyd.log
+error_log=/var/log/taunix-keyd.log
+
+depend() {
+	need localmount
+	before local
+}

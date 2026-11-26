@@ -1,0 +1,16 @@
+[package]
+name = "taunix-theme"
+version = "0.1.0"
+edition = "2021"
+description = "Global Taunix theming for Slint: the design system (@taunix/index.slint), the Look from the wallpaper, and apply! for every app's Theme"
+license = "GPL-3.0-or-later"
+
+[features]
+# for build.rs of an app: `taunix_theme::build::compile("ui/app.slint")` makes `@taunix/...` imports work
+build = ["dep:slint-build"]
+
+[dependencies]
+slint = { workspace = true }
+taunix-core = { path = "../core" }
+taunix-wallpaper = { path = "../wallpaper" }
+slint-build = { version = "1.19", optional = true }

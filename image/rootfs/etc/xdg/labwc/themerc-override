@@ -1,0 +1,4 @@
+# bigger title bars and buttons for fingers
+padding.height: 10
+window.button.width: 44
+window.button.spacing: 4

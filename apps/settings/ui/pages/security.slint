@@ -1,0 +1,78 @@
+import { Icon, ListGroup, ListRow, Trailing, Theme, PasscodePrompt } from "@taunix/index.slint";
+import { Backend } from "../backend.slint";
+import { Page } from "page.slint";
+
+// Entering a code, like the lock screen. Settings shows it over the whole window; Setup has Cancel/Confirm in its
+// bottom bar (`buttons: false`).
+export component PasscodeEntry inherits PasscodePrompt {
+    in property <bool> buttons: true;
+    title: Backend.pc-title;
+    text: Backend.pc-message != "" ? Backend.pc-message : Backend.pc-prompt;
+    error: Backend.pc-message != "";
+    length: Backend.pc-length;
+    filled: Backend.pc-filled;
+    wrong: Backend.pc-message != "";
+    cancel-text: root.buttons ? "Cancel" : "";
+    confirm: root.buttons && Backend.pc-length == 0;
+    confirm-enabled: Backend.pc-filled >= 4;
+    digit(d) => { Backend.pc-digit(d); }
+    back => { Backend.pc-back(); }
+    cancel => { Backend.pc-cancel(); }
+    confirmed => { Backend.pc-submit(); }
+    Image { source: Icon.lock; width: 30px; height: 30px; colorize: Theme.text; }
+    Rectangle { height: 8px; }
+}
+
+export component SecurityPage inherits Page {
+    title: "Security";
+    subtitle: Backend.pc-status;
+    VerticalLayout {
+        spacing: 24px;
+        ListGroup {
+            footer: "Asked after a restart and whenever the screen turns on. 4 to 32 digits.";
+            ListRow {
+                divider: false;
+                title: "Passcode";
+                icon: Icon.lock;
+                trailing: Trailing.switch;
+                checked: Backend.pc-enabled;
+                toggled(on) => { Backend.pc-start(on ? "on" : "off"); }
+            }
+            if Backend.pc-enabled: ListRow {
+                title: "Change passcode…";
+                trailing: Trailing.chevron;
+                clicked => { Backend.pc-start("change"); }
+            }
+        }
+        ListGroup {
+            title: "Always-on display";
+            footer: Backend.pc-enabled
+                ? "While the always-on display shows, the screen stays unlocked: tapping it goes straight back to what you were doing. When the display ends (schedule or screen off without it), the screen locks."
+                : "Turn on the passcode first.";
+            ListRow {
+                divider: false;
+                title: "Skip passcode after always-on display";
+                icon: Icon.dark-mode;
+                enabled: Backend.pc-enabled;
+                trailing: Trailing.switch;
+                checked: Backend.aod-nolock && Backend.pc-enabled;
+                toggled(on) => { Backend.aod-nolock = on; Backend.set-aod("aod_nolock", on ? 1 : 0); }
+            }
+        }
+        ListGroup {
+            title: "App lock";
+            footer: Backend.pc-enabled
+                ? "These apps ask for the passcode every time they open, also from Recents. Their pictures in Recents are hidden."
+                : "Turn on the passcode to lock apps.";
+            for app[i] in Backend.lock-apps: ListRow {
+                divider: i < Backend.lock-apps.length - 1;
+                title: app.name;
+                icon: Icon.lock;
+                enabled: Backend.pc-enabled;
+                trailing: Trailing.switch;
+                checked: app.on && Backend.pc-enabled;
+                toggled(on) => { Backend.set-app-lock(app.id, on); }
+            }
+        }
+    }
+}

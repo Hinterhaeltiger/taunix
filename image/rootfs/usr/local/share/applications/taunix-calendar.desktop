@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar
+Comment=Your calendars from iCloud, Google, Microsoft and more
+Exec=taunix-calendar
+Icon=taunix-calendar
+Terminal=false
+StartupWMClass=org.taunix.Calendar
+Categories=Office;Calendar;
