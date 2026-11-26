@@ -11,6 +11,7 @@ Alpine Linux (aarch64, musl) for touch devices. Everything on screen and every T
 | `tools/` | [tdt](tools/tdt/README.md) (debug tool), [xtask](tools/xtask/README.md) (build); each its own workspace |
 | `image/` | the root filesystem: `packages.txt`, `rootfs/` (files), build scripts |
 | `devices/<id>/` | one device: `device.toml`, `overlay/`, `kernel/` |
+| `assets/` | files for the image that are no program or configuration: `ringtones/` |
 | `docs/` | [design rules](docs/DESIGN.md), [open work](docs/TODO.md) |
 
 ## Shared crates (`libs/`)
@@ -28,6 +29,7 @@ Alpine Linux (aarch64, musl) for touch devices. Everything on screen and every T
 | `devtools` | layout-bounds overlay and the socket `tdt layout` reads |
 | `llm` | the on-device language model (`llama-server`) |
 | `perf` | frame timing |
+| `ringtones` | the device's ringtones (`assets/ringtones/`): list with name and artist from the files' tags, looping player |
 | `wl` | Slint platform for layer-shell surfaces (shell, OSK) |
 | `theme` | **global theming**: the design system (`theme/slint`: Theme, Icon, controls, lists, surfaces, keypad) imported as `@taunix/index.slint`, `Look` (colours + wallpaper + text size) and `apply!` for every app's `Theme` |
 

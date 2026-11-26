@@ -1,7 +1,7 @@
 # taunix-clockd
 
 User daemon that keeps the alarms, one timer and one stopwatch, and rings when one is due, also with the Clock app
-closed and the device locked or off. It plays the ringtone and asks the shell to wake the screen and show
+closed and the device locked or off. It plays the alarm's or the timer's ringtone ([taunix-ringtones](../../libs/ringtones/README.md)) and asks the shell to wake the screen and show
 Snooze / Stop.
 
 - Socket: `$XDG_RUNTIME_DIR/taunix-clockd.sock`, JSON lines. Each client gets `{"clock":{…},"now":ms}` on connect
@@ -10,7 +10,8 @@ Snooze / Stop.
 
 Requests:
 
-    {"alarm":{…}}                        add or replace (id 0 = new)
+    {"alarm":{…}}                        add or replace (id 0 = new); "ringtone": its sound
+    {"timer_ringtone":id}                what the timer rings with
     {"delete":id}
     {"timer":"start","ms":N}             also "pause", "resume", "cancel", "add"
     {"stopwatch":"start"}                also "pause", "lap", "reset"

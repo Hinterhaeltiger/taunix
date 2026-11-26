@@ -9,6 +9,8 @@ use std::time::Duration;
 use taunix_clockd::{now_ms, Alarm, Clock as Model_};
 use taunix_theme::Look;
 
+mod sounds;
+
 slint::include_modules!();
 
 const APP_ID: &str = "org.taunix.Alarm";
@@ -157,6 +159,7 @@ fn update(ui: &AlarmWindow, m: Model_) {
         })
         .collect();
     c.set_laps(ModelRc::new(VecModel::from(rows)));
+    c.set_timer_ringtone(m.timer_ringtone.as_str().into());
     CLOCK.with(|x| *x.borrow_mut() = m);
     refresh(ui);
 }
@@ -206,6 +209,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         c.set_edit_minute(a.minute as i32);
         c.set_edit_days(days_model(a.days));
         c.set_edit_label(a.label.into());
+        c.set_edit_ringtone(a.ringtone.into());
+        c.set_picking(false);
         c.set_edit_id(if id > 0 { a.id as i32 } else { 0 });
     });
     let weak = ui.as_weak();
@@ -230,6 +235,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             minute: c.get_edit_minute() as u32,
             days,
             label: c.get_edit_label().trim().to_string(),
+            ringtone: c.get_edit_ringtone().into(),
             on: true,
         };
         send(serde_json::json!({ "alarm": a }));
@@ -244,6 +250,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     c.on_timer(|what: SharedString, ms| send(serde_json::json!({ "timer": what.as_str(), "ms": ms })));
     c.on_stopwatch(|what: SharedString| send(serde_json::json!({ "stopwatch": what.as_str() })));
+    c.on_set_timer_ringtone(|id: SharedString| send(serde_json::json!({ "timer_ringtone": id.as_str() })));
+    sounds::connect(&ui);
 
     // ---- the service: state pushed on every change
     let weak = ui.as_weak();

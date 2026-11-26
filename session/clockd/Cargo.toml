@@ -10,3 +10,4 @@ libc = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { workspace = true }
 taunix-core = { path = "../../libs/core" }
+taunix-ringtones = { path = "../../libs/ringtones" }

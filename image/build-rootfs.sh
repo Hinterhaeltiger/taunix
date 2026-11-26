@@ -99,6 +99,11 @@ cp -a "$HERE/rootfs/." "$R/"
 cp -a "$STAGE/." "$R/"
 [ ! -d "$ROOT/devices/$DEVICE/overlay" ] || cp -a "$ROOT/devices/$DEVICE/overlay/." "$R/"
 install -D -m 644 "$ROOT/devices/$DEVICE/device.toml" "$R/usr/share/taunix/device.toml"
+# the ringtones (assets/ringtones): readable by everyone, whatever mode the files have here
+mkdir -p "$R/usr/share/taunix/ringtones"
+cp -R "$ROOT/assets/ringtones/." "$R/usr/share/taunix/ringtones/"
+rm -f "$R/usr/share/taunix/ringtones/.gitignore"
+chmod -R u=rwX,go=rX "$R/usr/share/taunix/ringtones"
 chown -R 0:0 "$R/init" "$R/etc" "$R/usr/local" 2>/dev/null || true
 chmod 755 "$R/init" "$R/usr/local/sbin/"* "$R/etc/init.d/"* 2>/dev/null || true
 # the browser engine and the WebKit processes it starts: executable but not readable by user programs, so the kernel

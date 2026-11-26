@@ -25,6 +25,9 @@ pub struct Alarm {
     pub days: [bool; 7],
     #[serde(default)]
     pub label: String,
+    /// taunix-ringtones id; empty: the built-in one
+    #[serde(default)]
+    pub ringtone: String,
     pub on: bool,
 }
 
@@ -67,6 +70,8 @@ pub struct Ring {
     /// "alarm" | "timer"
     pub kind: String,
     pub label: String,
+    #[serde(default)]
+    pub ringtone: String,
     pub since_ms: i64,
 }
 
@@ -74,6 +79,20 @@ pub struct Ring {
 pub struct Snoozed {
     pub label: String,
     pub at_ms: i64,
+    #[serde(default)]
+    pub ringtone: String,
+}
+
+/// Something that rings at a set time.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Due {
+    pub at_ms: i64,
+    /// "alarm" | "timer"
+    pub kind: &'static str,
+    pub label: String,
+    pub ringtone: String,
+    /// the alarm (None: a snoozed ring or the timer)
+    pub id: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -81,6 +100,9 @@ pub struct Clock {
     #[serde(default)]
     pub alarms: Vec<Alarm>,
     pub timer: Option<Timer>,
+    /// what the timer rings with (kept while there is no timer)
+    #[serde(default)]
+    pub timer_ringtone: String,
     #[serde(default)]
     pub stopwatch: Stopwatch,
     #[serde(default)]
@@ -138,38 +160,34 @@ impl Alarm {
 }
 
 impl Clock {
-    /// The next thing that rings after `now`: (when, kind, label, alarm id).
-    pub fn next_due(&self, now: i64) -> Option<(i64, &'static str, String, Option<u64>)> {
-        let mut best: Option<(i64, &'static str, String, Option<u64>)> = None;
-        let mut take = |t: i64, k: &'static str, l: String, id: Option<u64>| {
-            if best.as_ref().is_none_or(|b| t < b.0) {
-                best = Some((t, k, l, id));
-            }
-        };
-        for a in &self.alarms {
-            if let Some(t) = a.next(now) {
-                take(t, "alarm", a.label.clone(), Some(a.id));
-            }
-        }
+    fn alarm_due(a: &Alarm, at_ms: i64) -> Due {
+        Due { at_ms, kind: "alarm", label: a.label.clone(), ringtone: a.ringtone.clone(), id: Some(a.id) }
+    }
+
+    fn snooze_due(s: &Snoozed) -> Due {
+        Due { at_ms: s.at_ms, kind: "alarm", label: s.label.clone(), ringtone: s.ringtone.clone(), id: None }
+    }
+
+    fn timer_due(&self, at_ms: i64) -> Due {
+        Due { at_ms, kind: "timer", label: "Timer".into(), ringtone: self.timer_ringtone.clone(), id: None }
+    }
+
+    /// The next thing that rings after `now`.
+    pub fn next_due(&self, now: i64) -> Option<Due> {
+        let alarms = self.alarms.iter().filter_map(|a| a.next(now).map(|t| Self::alarm_due(a, t)));
         // snoozes and the timer are removed when they ring: overdue ones (missed while off) ring now
-        for s in &self.snoozed {
-            take(s.at_ms, "alarm", s.label.clone(), None);
-        }
-        if let Some(e) = self.timer.as_ref().and_then(|t| t.end_ms) {
-            take(e, "timer", "Timer".into(), None);
-        }
-        best
+        let snoozed = self.snoozed.iter().map(Self::snooze_due);
+        let timer = self.timer.as_ref().and_then(|t| t.end_ms).map(|e| self.timer_due(e));
+        alarms.chain(snoozed).chain(timer).min_by_key(|d| d.at_ms)
     }
 
     /// Everything that rings now: alarms due after `after` and by `now`, every snooze and the timer once they are
     /// over (also when they ran out while the device was off). Ordered by time.
-    pub fn due(&self, after: i64, now: i64) -> Vec<(i64, &'static str, String, Option<u64>)> {
-        let mut v: Vec<_> = self.alarms.iter().filter_map(|a| a.next(after).filter(|&t| t <= now).map(|t| (t, "alarm", a.label.clone(), Some(a.id)))).collect();
-        v.extend(self.snoozed.iter().filter(|s| s.at_ms <= now).map(|s| (s.at_ms, "alarm", s.label.clone(), None)));
-        if let Some(e) = self.timer.as_ref().and_then(|t| t.end_ms).filter(|&e| e <= now) {
-            v.push((e, "timer", "Timer".into(), None));
-        }
-        v.sort_by_key(|d| d.0);
+    pub fn due(&self, after: i64, now: i64) -> Vec<Due> {
+        let mut v: Vec<_> = self.alarms.iter().filter_map(|a| a.next(after).filter(|&t| t <= now).map(|t| Self::alarm_due(a, t))).collect();
+        v.extend(self.snoozed.iter().filter(|s| s.at_ms <= now).map(Self::snooze_due));
+        v.extend(self.timer.as_ref().and_then(|t| t.end_ms).filter(|&e| e <= now).map(|e| self.timer_due(e)));
+        v.sort_by_key(|d| d.at_ms);
         v
     }
 
@@ -223,10 +241,11 @@ mod tests {
         assert_eq!(t.left(2_000_000), 0);
         let s = Stopwatch { since_ms: Some(1000), acc_ms: 500, laps: vec![] };
         assert_eq!(s.elapsed(3000), 2500);
-        let c = Clock { timer: Some(t), snoozed: vec![Snoozed { label: "x".into(), at_ms: 900_000 }], ..Default::default() };
-        assert_eq!(c.next_due(0).map(|d| (d.0, d.1)), Some((900_000, "alarm")));
+        let c = Clock { timer: Some(t), snoozed: vec![Snoozed { label: "x".into(), at_ms: 900_000, ringtone: "s.ogg".into() }], timer_ringtone: "t.ogg".into(), ..Default::default() };
+        assert_eq!(c.next_due(0).map(|d| (d.at_ms, d.kind)), Some((900_000, "alarm")));
         assert_eq!(c.due(0, 950_000).len(), 1);
-        assert_eq!(c.due(0, 1_000_000).len(), 2);
+        let tones: Vec<_> = c.due(0, 1_000_000).into_iter().map(|d| (d.kind, d.ringtone)).collect();
+        assert_eq!(tones, [("alarm", "s.ogg".to_string()), ("timer", "t.ogg".to_string())]);
     }
 
     #[test]
@@ -236,7 +255,7 @@ mod tests {
         let c = Clock { alarms: vec![a.clone(), Alarm { id: 2, ..a }], ..Default::default() };
         // woken a little late: both are due
         let due = c.due(noon - 20_000, noon + 5);
-        assert_eq!(due.iter().map(|d| d.3).collect::<Vec<_>>(), vec![Some(1), Some(2)]);
+        assert_eq!(due.iter().map(|d| d.id).collect::<Vec<_>>(), vec![Some(1), Some(2)]);
         // and not again
         assert!(c.due(noon + 5, noon + 60_000).is_empty());
         // missed while off (checked from the start): not rung

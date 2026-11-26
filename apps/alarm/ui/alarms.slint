@@ -1,0 +1,123 @@
+// The alarm list and the editor of one alarm.
+import { Theme, Icon, Button, ButtonKind, ListGroup, ListRow, Trailing, Switch, TextField } from "@taunix/index.slint";
+import { Clock, AlarmItem } from "model.slint";
+import { ClockPage, Card, Wheel, Colon } from "widgets.slint";
+
+component AlarmRow inherits Rectangle {
+    in property <AlarmItem> item;
+    in property <bool> divider;
+    min-height: 88px;
+    ta := TouchArea { clicked => { Clock.edit(root.item.id); } }
+    Rectangle { background: ta.pressed ? Theme.pressed : transparent; animate background { duration: Theme.fast; } }
+    if root.divider: Rectangle { x: 20px; y: 0; width: parent.width - 20px; height: 1px; background: Theme.outline; }
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 20px;
+        spacing: 16px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: root.item.time;
+                color: root.item.on ? Theme.text : Theme.text-faint;
+                font-size: Theme.title * 1.5;
+                font-weight: 300;
+                animate color { duration: Theme.normal; }
+            }
+            Text { text: root.item.detail; color: root.item.on ? Theme.text-dim : Theme.text-faint; font-size: Theme.body; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch { checked: root.item.on; toggled(v) => { Clock.toggle(root.item.id, v); } }
+        }
+    }
+}
+
+component DayToggle inherits Rectangle {
+    in property <string> letter;
+    in property <bool> on;
+    callback clicked();
+    width: 52px;
+    height: 52px;
+    border-radius: 26px;
+    background: root.on ? Theme.accent : dt.pressed ? Theme.pressed : Theme.surface-high;
+    animate background { duration: Theme.fast; }
+    Text { text: root.letter; color: root.on ? Theme.on-accent : Theme.text; font-size: Theme.body; font-weight: 600; }
+    dt := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component AlarmsPage inherits ClockPage {
+    title: "Alarms";
+    subtitle: Clock.next;
+    action: "New alarm";
+    action-icon: Icon.add;
+    act => { Clock.edit(0); }
+    if Clock.alarms.length == 0: Card {
+        min-height: 240px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 12px;
+            HorizontalLayout { alignment: center; Image { source: Icon.alarm; width: 56px; height: 56px; colorize: Theme.text-faint; } }
+            Text { text: "No alarms yet"; color: Theme.text-dim; font-size: Theme.headline; horizontal-alignment: center; }
+        }
+    }
+    if Clock.alarms.length > 0: ListGroup {
+        footer: "Alarms ring even when this app is closed or the device is locked.";
+        for a[i] in Clock.alarms: AlarmRow { item: a; divider: i > 0; }
+    }
+}
+
+export component EditPage inherits ClockPage {
+    title: Clock.edit-id == 0 ? "New alarm" : "Edit alarm";
+    back: true;
+    go-back => { Clock.edit-id = -1; }
+    Card {
+        HorizontalLayout {
+            alignment: center;
+            padding: 16px;
+            spacing: 24px;
+            Wheel { value <=> Clock.edit-hour; max: 24; }
+            Colon { }
+            Wheel { value <=> Clock.edit-minute; max: 60; }
+        }
+    }
+    ListGroup {
+        title: "REPEAT";
+        footer: "No day selected: the alarm rings once.";
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 8px;
+            alignment: space-between;
+            for d[i] in ["M", "T", "W", "T", "F", "S", "S"]: DayToggle {
+                letter: d;
+                on: Clock.edit-days[i];
+                clicked => { Clock.toggle-day(i); }
+            }
+        }
+    }
+    ListGroup {
+        title: "SOUND";
+        ListRow {
+            divider: false;
+            title: Clock.ringtone-name(Clock.edit-ringtone);
+            icon: Icon.volume-up;
+            trailing: Trailing.chevron;
+            clicked => { Clock.picking = true; }
+        }
+    }
+    ListGroup {
+        title: "LABEL";
+        HorizontalLayout {
+            padding: 12px;
+            TextField { text <=> Clock.edit-label; placeholder: "Alarm"; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: end;
+        if Clock.edit-id > 0: Button { text: "Delete"; icon: Icon.delete; kind: ButtonKind.danger; clicked => { Clock.delete(); } }
+        Rectangle { horizontal-stretch: 1; }
+        Button { text: "Cancel"; kind: ButtonKind.text; clicked => { Clock.edit-id = -1; } }
+        Button { text: "Save"; icon: Icon.check; clicked => { Clock.save(); } }
+    }
+}

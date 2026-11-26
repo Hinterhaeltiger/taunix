@@ -12,6 +12,7 @@ serde_json = { workspace = true }
 taunix-core = { path = "../../libs/core" }
 taunix-clockd = { path = "../../session/clockd" }
 taunix-devtools = { path = "../../libs/devtools" }
+taunix-ringtones = { path = "../../libs/ringtones" }
 taunix-theme = { path = "../../libs/theme" }
 taunix-wallpaper = { path = "../../libs/wallpaper" }
 

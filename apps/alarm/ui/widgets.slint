@@ -1,0 +1,88 @@
+// Pieces the pages share.
+import { Theme, Icon, Button, ButtonKind, PageHeader, Scroller } from "@taunix/index.slint";
+import { Clock } from "model.slint";
+
+// A round button that repeats while held (time pickers).
+export component Stepper inherits Rectangle {
+    in property <image> icon;
+    callback step();
+    width: 64px;
+    height: 64px;
+    border-radius: 32px;
+    background: ta.pressed ? Theme.pressed : transparent;
+    animate background { duration: Theme.fast; }
+    Image { source: root.icon; width: 32px; height: 32px; colorize: Theme.text-dim; }
+    ta := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { root.step(); }
+        }
+    }
+    Timer {
+        interval: rep.running && ta.pressed ? 90ms : 450ms;
+        running: ta.pressed;
+        triggered => { root.step(); }
+    }
+    rep := Timer { interval: 450ms; running: ta.pressed; triggered => { self.running = false; } }
+}
+
+// One number of a time picker with arrows above and below.
+export component Wheel inherits VerticalLayout {
+    in-out property <int> value;
+    in property <int> max;
+    in property <string> unit;
+    alignment: center;
+    spacing: 4px;
+    HorizontalLayout { alignment: center; Stepper { icon: Icon.keyboard-arrow-up; step => { root.value = mod(root.value + 1, root.max); } } }
+    Text {
+        text: Clock.two(root.value);
+        color: Theme.text;
+        font-size: Theme.display * 1.3;
+        font-weight: 300;
+        horizontal-alignment: center;
+    }
+    if root.unit != "": Text { text: root.unit; color: Theme.text-faint; font-size: Theme.caption; horizontal-alignment: center; }
+    HorizontalLayout { alignment: center; Stepper { icon: Icon.keyboard-arrow-down; step => { root.value = mod(root.value + root.max - 1, root.max); } } }
+}
+
+export component Colon inherits Text {
+    text: ":";
+    color: Theme.text-dim;
+    font-size: Theme.display * 1.3;
+    font-weight: 300;
+    vertical-alignment: center;
+}
+
+// The big surface card that holds a picker or a running time.
+export component Card inherits Rectangle {
+    border-radius: Theme.radius-card;
+    background: Theme.surface;
+    min-height: 280px;
+    @children
+}
+
+// A page with the standard title and an optional action at the top right.
+export component ClockPage inherits Scroller {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <bool> back;
+    in property <string> action;
+    in property <image> action-icon;
+    callback go-back();
+    callback act();
+    content-height: box.preferred-height;
+    box := VerticalLayout {
+        width: root.width;
+        spacing: 24px;
+        alignment: start;
+        padding-right: 8px;
+        padding-bottom: 24px;
+        HorizontalLayout {
+            PageHeader { title: root.title; subtitle: root.subtitle; back: root.back; go-back => { root.go-back(); } horizontal-stretch: 1; }
+            if root.action != "": VerticalLayout {
+                alignment: center;
+                Button { text: root.action; icon: root.action-icon; kind: ButtonKind.tonal; clicked => { root.act(); } }
+            }
+        }
+        @children
+    }
+}
