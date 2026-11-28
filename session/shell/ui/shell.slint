@@ -142,9 +142,9 @@ export component HomeWindow inherits Window {
                 VerticalLayout {
                     padding: 8px;
                     for item[i] in [
-                        { id: "screenoff", name: "Screen off", icon: Icon.dark-mode, danger: false },
-                        { id: "reboot", name: "Restart", icon: Icon.restart-alt, danger: false },
-                        { id: "off", name: "Power off", icon: Icon.power-settings-new, danger: true },
+                        { id: "screenoff", name: @tr("shell.screen-off"), icon: Icon.dark-mode, danger: false },
+                        { id: "reboot", name: @tr("shell.restart"), icon: Icon.restart-alt, danger: false },
+                        { id: "off", name: @tr("shell.power-off"), icon: Icon.power-settings-new, danger: true },
                     ]: Rectangle {
                         height: 64px;
                         border-radius: 16px;
@@ -322,7 +322,7 @@ export component StageWindow inherits Window {
         opacity: root.rec;
         border-radius: 27px;
         background: Theme.surface-high;
-        Text { text: "Clear all"; color: Theme.text; font-size: Theme.body; font-weight: 600; }
+        Text { text: @tr("shell.clear-all");color: Theme.text; font-size: Theme.body; font-weight: 600; }
     }
     // screenshot of the app that was in front (next to "Clear all")
     if root.recents && !root.empty: Rectangle {
@@ -338,7 +338,7 @@ export component StageWindow inherits Window {
     }
     if root.recents && root.empty: Text {
         opacity: root.rec;
-        text: "No recent apps";
+        text: @tr("shell.no-recent");
         color: #ffffff.with-alpha(0.7);
         font-size: Theme.headline;
     }
@@ -625,9 +625,9 @@ export component PrivacyWindow inherits Window {
     background: transparent;
     default-font-family: "Inter";
 
-    m1 := Text { visible: false; text: "Microphone"; font-size: 15px; }
-    m2 := Text { visible: false; text: "Developer mode"; font-size: 15px; }
-    m3 := Text { visible: false; text: "Location"; font-size: 15px; }
+    m1 := Text { visible: false; text: @tr("shell.privacy-microphone"); font-size: 15px; }
+    m2 := Text { visible: false; text: @tr("shell.developer-mode"); font-size: 15px; }
+    m3 := Text { visible: false; text: @tr("shell.privacy-location"); font-size: 15px; }
 
     if root.strip == 1: Rectangle {
         x: root.strip-x;
@@ -743,7 +743,7 @@ export component LockWindow inherits Window {
     if root.debug-build: Text {
         y: parent.height - self.height - 18px;
         x: (parent.width - self.width) / 2;
-        text: "Debug build";
+        text: @tr("shell.debug-build");
         color: #ffffff.with-alpha(0.7);
         font-size: Theme.caption;
         opacity: root.veiled ? 0 : 1;
@@ -752,7 +752,7 @@ export component LockWindow inherits Window {
         opacity: root.veiled ? 0 : 1;
         animate opacity { duration: 350ms; easing: ease-out; }
         ink: #ffffff;
-        text: root.message != "" ? root.message : "Enter passcode";
+        text: root.message != "" ? root.message : @tr("shell.enter-passcode");
         error: root.wrong || root.blocked;
         length: root.length;
         filled: root.filled;
@@ -873,7 +873,7 @@ export component RingWindow inherits Window {
                 width: 220px;
                 height: 72px;
                 radius: 36px;
-                Text { text: "Snooze"; color: #ffffff; font-size: Theme.headline; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                Text { text: @tr("shell.snooze");color: #ffffff; font-size: Theme.headline; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
                 TouchArea { clicked => { root.snooze(); } }
             }
             Rectangle {
@@ -881,7 +881,7 @@ export component RingWindow inherits Window {
                 height: 72px;
                 border-radius: 36px;
                 background: stop-ta.pressed ? Theme.accent.darker(0.15) : Theme.accent;
-                Text { text: "Stop"; color: Theme.on-accent; font-size: Theme.headline; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                Text { text: @tr("shell.stop");color: Theme.on-accent; font-size: Theme.headline; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                 stop-ta := TouchArea { clicked => { root.stop(); } }
             }
         }
@@ -994,14 +994,14 @@ export component AuthWindow inherits Window {
         opacity: root.shown ? 1 : 0;
         animate opacity { duration: Theme.normal; easing: cubic-bezier(0.2, 0, 0, 1); }
         ink: #ffffff;
-        title: root.heading != "" ? root.heading : root.app-name + " is locked";
-        text: root.message != "" ? root.message : root.hint != "" ? root.hint : "Enter your passcode to open it";
+        title: root.heading != "" ? root.heading : @tr("shell.app-locked", root.app-name);
+        text: root.message != "" ? root.message : root.hint != "" ? root.hint : @tr("shell.enter-passcode-open");
         error: root.wrong || root.blocked;
         length: root.length;
         filled: root.filled;
         wrong: root.wrong;
         blocked: root.blocked;
-        cancel-text: "Cancel";
+        cancel-text: @tr("common.cancel");
         digit(d) => { root.digit(d); }
         back => { root.back(); }
         cancel => { root.cancel(); }

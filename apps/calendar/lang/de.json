@@ -1,0 +1,33 @@
+{
+  "calendar.accounts": "Konten",
+  "calendar.add-account": "Konto hinzufügen",
+  "calendar.all-day": "Ganztägig",
+  "calendar.connect-heading": "Kalender verbinden",
+  "calendar.connect-text": "Füge ein iCloud-, Google- oder Microsoft-Konto unter Einstellungen › Konten hinzu. Die Einträge werden hier angezeigt.",
+  "calendar.days-ago": "Vor {} Tagen",
+  "calendar.events": [
+    "{n} Ereignis",
+    "{n} Ereignisse"
+  ],
+  "calendar.in-days": "In {} Tagen",
+  "calendar.next-up": "Als nächstes",
+  "calendar.no-events": "Keine Ereignisse",
+  "calendar.no-upcoming": "Keine nächsten Ereignisse",
+  "calendar.nothing-planned": "Nichts geplant",
+  "calendar.nothing-text": "Keine Ereignisse in den Nächsten vier Wochen.",
+  "calendar.now": "Jetzt",
+  "calendar.now-until": "{} · Jetzt, bis {}",
+  "calendar.past-midnight": "Nach Mitternacht",
+  "calendar.synced-hours": "Vor {}h synchronisiert",
+  "calendar.synced-min": "Vor {}min synchronisiert",
+  "calendar.synced-now": "Gerade eben synchronisiert",
+  "calendar.syncing": "Synchronisiere…",
+  "calendar.title": "Kalender",
+  "calendar.title-when": "{} · {}",
+  "calendar.today": "Heute",
+  "calendar.today-at": "heute{}",
+  "calendar.tomorrow": "Morgen",
+  "calendar.tomorrow-at": "morgen{}",
+  "calendar.until": "bis {}",
+  "calendar.yesterday": "gestern"
+}

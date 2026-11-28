@@ -1,0 +1,23 @@
+{
+  "chat.ask-anything": "Frag etwas",
+  "chat.download": "Herunterladen",
+  "chat.download-failed": "Herunterladen fehlgeschlagen: {}",
+  "chat.download-model": "Ein Sprachmodell herunterladen",
+  "chat.downloading-model": "Das Sprachmodell wird heruntergeladen…",
+  "chat.message": "Nachricht",
+  "chat.model-not-start": "Das Modell konnte nicht gestartet werden.",
+  "chat.model-size": "{} · {}GB",
+  "chat.new-chat": "Neuer Chat",
+  "chat.not-running": "das Modell läuft nicht.",
+  "chat.nothing-leaves": "Das Modell läuft lokal auf diesem Gerät.",
+  "chat.on-device": "{} · auf diesem Gerät",
+  "chat.percent": "{}%",
+  "chat.privacy-download": "Das Modell läuft lokal auf diesem Gerät. Es muss ein mal heruntergeladen werden ({}).",
+  "chat.something-wrong": "Etwas ist schiefgelaufen.",
+  "chat.starting": "Starte {} …",
+  "chat.stopped": "Angehalten",
+  "chat.title": "Chat",
+  "chat.tokens-per-second": "{} Tokens/s",
+  "chat.waiting-model": "Warte auf das Modell…",
+  "common.try-again": "Erneut versuchen"
+}

@@ -153,7 +153,7 @@ component EventRow inherits Rectangle {
                 width: now-label.preferred-width + 20px;
                 border-radius: 14px;
                 background: it.color.with-alpha(0.25);
-                now-label := Text { text: "Now"; color: Theme.text; font-size: Theme.caption; font-weight: 600; }
+                now-label := Text { text: @tr("calendar.now"); color: Theme.text; font-size: Theme.caption; font-weight: 600; }
             }
         }
     }
@@ -189,18 +189,18 @@ component Agenda inherits Scroller {
             PageHeader { title: Cal.day-title; subtitle: Cal.day-sub; horizontal-stretch: 1; }
             if !Cal.showing-today: VerticalLayout {
                 alignment: center;
-                Button { text: "Today"; kind: ButtonKind.tonal; clicked => { Cal.today(); } }
+                Button { text: @tr("calendar.today"); kind: ButtonKind.tonal; clicked => { Cal.today(); } }
             }
         }
         if !Cal.has-accounts: Empty {
-            heading: "Connect your calendars";
-            text: "Add iCloud, Google, Microsoft or any other calendar in Settings › Accounts. Your events show up here and the assistant can tell you what's next.";
-            action: "Add account";
+            heading: @tr("calendar.connect-heading");
+            text: @tr("calendar.connect-text");
+            action: @tr("calendar.add-account");
             act => { Cal.add-account(); }
         }
         if Cal.has-accounts && Cal.agenda.length == 0: Empty {
-            heading: "Nothing planned";
-            text: "No events in the next four weeks.";
+            heading: @tr("calendar.nothing-planned");
+            text: @tr("calendar.nothing-text");
         }
         for it in Cal.agenda: VerticalLayout {
             // a day's heading is a group title (like Settings), with room above it
@@ -216,7 +216,7 @@ component Agenda inherits Scroller {
 }
 
 export component CalendarWindow inherits Window {
-    title: "Calendar";
+    title: @tr("calendar.title");
     preferred-width: 1280px;
     preferred-height: 800px;
     default-font-family: Theme.font;
@@ -230,13 +230,13 @@ export component CalendarWindow inherits Window {
             width: 380px;
             spacing: 20px;
             alignment: start;
-            PageHeader { title: "Calendar"; }
+            PageHeader { title: @tr("calendar.title"); }
             Month { }
             ListGroup {
-                title: "Next up";
+                title: @tr("calendar.next-up");
                 ListRow {
                     divider: false;
-                    title: Cal.next != "" ? Cal.next : "No upcoming events";
+                    title: Cal.next != "" ? Cal.next : @tr("calendar.no-upcoming");
                     subtitle: Cal.status;
                     icon: Icon.event;
                     icon-color: #ff7a8a;
@@ -244,7 +244,7 @@ export component CalendarWindow inherits Window {
                     clicked => { Cal.sync(); }
                 }
                 ListRow {
-                    title: "Accounts";
+                    title: @tr("calendar.accounts");
                     icon: Icon.account-circle;
                     icon-color: #e8a27c;
                     trailing: Trailing.chevron;

@@ -11,7 +11,15 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// Files outside a crate that its tests read (relative to the repository).
-const EXTRA: &[(&str, &str)] = &[("taunix-device", "devices"), ("taunix-device", "image/rootfs")];
+const EXTRA: &[(&str, &str)] = &[
+    ("taunix-device", "devices"),
+    ("taunix-device", "image/rootfs"),
+    // compares every crate's lang/ with its sources
+    ("taunix-i18n", "apps"),
+    ("taunix-i18n", "session"),
+    ("taunix-i18n", "system"),
+    ("taunix-i18n", "libs"),
+];
 
 pub struct Package {
     pub id: String,

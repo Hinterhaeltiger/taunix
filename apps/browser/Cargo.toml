@@ -18,6 +18,7 @@ name = "taunix-webview"
 path = "src/bin/taunix-webview.rs"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 smithay = { version = "0.7", default-features = false, features = ["wayland_frontend"] }
 libc = "0.2"

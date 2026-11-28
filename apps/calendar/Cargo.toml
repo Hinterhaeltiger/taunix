@@ -6,6 +6,7 @@ description = "Taunix Calendar: month and agenda of all connected calendars (dat
 license = "GPL-3.0-or-later"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }

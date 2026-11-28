@@ -5,6 +5,7 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 use taunix_core::{control::send, settings::Settings};
+use taunix_i18n::{t, tn};
 
 const TAPS: u32 = 5;
 /// Taps further apart than this start counting again.
@@ -16,8 +17,9 @@ pub fn row(label: &str, value: &str) -> InfoRow {
 
 fn rows(i: &sysinfo::Info) -> Vec<InfoRow> {
     // BUILD_TYPE of cargo xtask, compiled in
-    let build = if taunix_core::DEBUG_BUILD { "Debug build" } else { "Release build" };
-    vec![row("Device", &i.device), row("Name", &i.name), row("Storage", &i.storage), row("IP address", &i.ip), row("Build", build)]
+    let build = if taunix_core::DEBUG_BUILD { t!("about.debug-build") } else { t!("about.release-build") };
+    // "Name" stays English: about.slint compares the label with it
+    vec![row(&t!("about.device"), &i.device), row("Name", &i.name), row(&t!("about.storage"), &i.storage), row(&t!("about.ip"), &i.ip), row(&t!("about.build"), &build)]
 }
 
 /// Refreshed whenever the page is opened (storage and IP change).
@@ -36,7 +38,7 @@ pub fn connect(ui: &SettingsWindow) {
         let n = if last.elapsed() < WINDOW { n + 1 } else { 1 };
         taps.set((n, Instant::now()));
         let hint = if Settings::load().developer() {
-            "Developer mode is on (Settings > Developer).".to_string()
+            t!("about.dev-on")
         } else if n >= TAPS {
             taps.set((0, Instant::now()));
             worker::spawn(|| {
@@ -44,7 +46,7 @@ pub fn connect(ui: &SettingsWindow) {
             });
             String::new()
         } else if n >= 2 {
-            format!("{} more tap{} to turn on developer mode", TAPS - n, if TAPS - n > 1 { "s" } else { "" })
+            tn!("about.taps-more", TAPS - n)
         } else {
             String::new()
         };

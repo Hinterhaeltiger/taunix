@@ -1,6 +1,7 @@
 import { Theme, Icon, ListGroup, ListRow, ControlRow, Slider, StepSlider, Trailing, PushStack, PushPage, Hero, TimeStepper, Wallpaper } from "@taunix/index.slint";
 import { Backend } from "../backend.slint";
 import { Page } from "page.slint";
+import { LanguageGroup } from "language.slint";
 
 global Fmt {
     public pure function hhmm(m: int) -> string {
@@ -21,10 +22,10 @@ component DisplayMain inherits Page {
     in property <float> aod-icon-opacity: 1;
     out property <length> aod-icon-x: aod-row.icon-x;
     out property <length> aod-icon-y: aod-row.icon-y;
-    title: "Display";
-    subtitle: "Brightness, text size and wallpaper";
+    title: @tr("settings.display");
+    subtitle: @tr("display.subtitle");
     ListGroup {
-        title: "Brightness";
+        title: @tr("display.brightness");
         ControlRow {
             divider: false;
             Slider {
@@ -35,19 +36,19 @@ component DisplayMain inherits Page {
             }
         }
         ListRow {
-            title: "Adaptive brightness";
-            subtitle: "Follows the light around the device";
+            title: @tr("display.adaptive");
+            subtitle: @tr("display.adaptive-sub");
             trailing: Trailing.switch;
             checked: Backend.adaptive-brightness;
             toggled(on) => { Backend.adaptive-brightness = on; Backend.set-setting("adaptive_brightness", on ? 1 : 0); }
         }
     }
     ListGroup {
-        title: "Text";
-        footer: "Applies to Taunix, apps and the terminal.";
+        title: @tr("display.text");
+        footer: @tr("display.text-footer");
         ControlRow {
             divider: false;
-            title: "Text size";
+            title: @tr("display.text-size");
             value: Backend.text-step-names[Backend.text-step];
             StepSlider {
                 steps: 5;
@@ -57,26 +58,27 @@ component DisplayMain inherits Page {
             }
         }
     }
+    LanguageGroup { }
     ListGroup {
-        title: "Wallpaper";
+        title: @tr("display.wallpaper");
         ListRow {
             divider: false;
-            title: "New wallpaper";
-            subtitle: "Colours of the system follow it";
+            title: @tr("display.new-wallpaper");
+            subtitle: @tr("display.wallpaper-sub");
             icon: Icon.wallpaper;
             trailing: Backend.wallpaper-busy ? Trailing.busy : Trailing.chevron;
             clicked => { Backend.new-wallpaper(); }
         }
     }
     ListGroup {
-        title: "Screen off";
+        title: @tr("display.screen-off");
         aod-row := ListRow {
             divider: false;
-            title: "Always-on display";
-            subtitle: !Backend.aod-on ? "Clock while the screen is off"
-                : Backend.aod-sched ? "From " + Fmt.hhmm(Backend.aod-from) + " to " + Fmt.hhmm(Backend.aod-until)
-                : "Clock while the screen is off";
-            value: Backend.aod-on ? "On" : "Off";
+            title: @tr("display.aod");
+            subtitle: !Backend.aod-on ? @tr("display.aod-clock-off")
+                : Backend.aod-sched ? @tr("display.schedule-range", Fmt.hhmm(Backend.aod-from), Fmt.hhmm(Backend.aod-until))
+                : @tr("display.aod-clock-off");
+            value: Backend.aod-on ? @tr("common.on") : @tr("common.off");
             icon: Icon.schedule;
             icon-color: AodLook.tint;
             icon-opacity: root.aod-icon-opacity;
@@ -84,18 +86,18 @@ component DisplayMain inherits Page {
             clicked => { Backend.aod-tick(); Backend.display-view = "aod"; }
         }
         ListRow {
-            title: "Turn screen off";
+            title: @tr("display.turn-screen-off");
             icon: Icon.power-settings-new;
             icon-color: #6fd49a;
             clicked => { Backend.screen-off(); }
         }
     }
     ListGroup {
-        title: "System";
-        footer: "The info banner appears when the volume buttons are used, the microphone or camera is muted, or the camera cover moves.";
+        title: @tr("display.system");
+        footer: @tr("display.system-footer");
         ControlRow {
             divider: false;
-            title: "Info banner";
+            title: @tr("display.info-banner");
             value: Backend.hud-step-names[Backend.hud-step];
             StepSlider {
                 steps: 6;
@@ -173,8 +175,7 @@ component AodSettings inherits Page {
     out property <length> clock-x: preview.clock-x;
     out property <length> clock-y: preview.clock-y;
     out property <length> clock-size: preview.clock-size;
-    title: "Always-on display";
-    subtitle: "A dim clock while the screen is off";
+    title: @tr("display.aod");
     back: true;
     go-back => { Backend.display-view = ""; }
 
@@ -183,20 +184,20 @@ component AodSettings inherits Page {
         preview := AodPreview { clock-opacity: root.clock-opacity; }
     }
     ListGroup {
-        footer: "Tap the screen to wake it.";
+        footer: @tr("display.tap-wake");
         ListRow {
             divider: false;
-            title: "Always-on display";
+            title: @tr("display.aod");
             trailing: Trailing.switch;
             checked: Backend.aod-on;
             toggled(on) => { Backend.aod-on = on; Backend.set-aod("aod", on ? 1 : 0); }
         }
     }
     ListGroup {
-        title: "Look";
+        title: @tr("display.look");
         ControlRow {
             divider: false;
-            title: "Clock size";
+            title: @tr("display.clock-size");
             value: Backend.aod-clock-names[Backend.aod-clock];
             StepSlider {
                 steps: 3;
@@ -205,7 +206,7 @@ component AodSettings inherits Page {
             }
         }
         ControlRow {
-            title: "Brightness";
+            title: @tr("display.brightness");
             value: Backend.aod-light-names[Backend.aod-light];
             StepSlider {
                 steps: 3;
@@ -214,38 +215,38 @@ component AodSettings inherits Page {
             }
         }
         ListRow {
-            title: "Show date";
+            title: @tr("display.show-date");
             trailing: Trailing.switch;
             checked: Backend.aod-date;
             toggled(on) => { Backend.aod-date = on; Backend.set-aod("aod_date", on ? 1 : 0); }
         }
         ListRow {
-            title: "Show wallpaper";
-            subtitle: "Dimmed behind the clock, instead of black";
+            title: @tr("display.show-wallpaper");
+            subtitle: @tr("display.wallpaper-dimmed");
             trailing: Trailing.switch;
             checked: Backend.aod-wallpaper;
             toggled(on) => { Backend.aod-wallpaper = on; Backend.set-aod("aod_wallpaper", on ? 1 : 0); }
         }
     }
     ListGroup {
-        title: "Schedule";
+        title: @tr("display.schedule");
         footer: Backend.aod-sched
-            ? "Outside these hours the screen goes fully dark when it is off. It switches by itself while the screen is off."
-            : "Shows whenever the screen is off.";
+            ? @tr("display.schedule-footer-on")
+            : @tr("display.schedule-footer-off");
         ListRow {
             divider: false;
-            title: "On a schedule";
+            title: @tr("display.on-schedule");
             trailing: Trailing.switch;
             checked: Backend.aod-sched;
             toggled(on) => { Backend.aod-sched = on; Backend.set-aod("aod_sched", on ? 1 : 0); }
         }
         if Backend.aod-sched: TimeRow {
-            title: "From";
+            title: @tr("display.from");
             minutes: Backend.aod-from;
             changed(m) => { Backend.aod-from = m; Backend.set-aod("aod_from", m); }
         }
         if Backend.aod-sched: TimeRow {
-            title: "Until";
+            title: @tr("display.until");
             minutes: Backend.aod-until;
             changed(m) => { Backend.aod-until = m; Backend.set-aod("aod_until", m); }
         }
@@ -253,8 +254,8 @@ component AodSettings inherits Page {
     ListGroup {
         ListRow {
             divider: false;
-            title: "Try it";
-            subtitle: "Turns the screen off now";
+            title: @tr("display.try");
+            subtitle: @tr("display.try-sub");
             enabled: Backend.aod-on;
             trailing: Trailing.chevron;
             clicked => { Backend.screen-off(); }

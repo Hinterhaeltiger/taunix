@@ -15,6 +15,7 @@
 //!
 //! Stored in $XDG_CONFIG_HOME/taunix/accounts.json (mode 600). Secrets never leave the daemon:
 //! clients only get [`Account::public`].
+taunix_i18n::load!();
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -208,21 +209,21 @@ pub fn agent() -> ureq::Agent {
 /// HTTP failure in words a person can act on.
 pub fn status_text(code: u16) -> String {
     match code {
-        401 | 403 => "Sign-in was refused. Check the password or token.".into(),
-        404 => "Address not found. Check the URL.".into(),
-        429 => "The service is busy. Trying again later.".into(),
-        500..=599 => format!("The service has a problem ({code})."),
-        _ => format!("Unexpected answer ({code})."),
+        401 | 403 => taunix_i18n::t!("accounts.refused"),
+        404 => taunix_i18n::t!("accounts.not-found"),
+        429 => taunix_i18n::t!("accounts.busy"),
+        500..=599 => taunix_i18n::t!("accounts.server-problem", code),
+        _ => taunix_i18n::t!("accounts.unexpected", code),
     }
 }
 
 pub fn net_text(e: &ureq::Error) -> String {
     match e {
-        ureq::Error::Timeout(_) => "No answer from the server.".into(),
-        ureq::Error::HostNotFound => "Server not found. Check the address and the Wi-Fi.".into(),
-        ureq::Error::Io(_) | ureq::Error::ConnectionFailed => "Can't reach the server.".into(),
-        ureq::Error::Tls(_) | ureq::Error::Rustls(_) => "Secure connection failed.".into(),
-        other => format!("Network error: {other}"),
+        ureq::Error::Timeout(_) => taunix_i18n::t!("accounts.no-answer"),
+        ureq::Error::HostNotFound => taunix_i18n::t!("accounts.host-not-found"),
+        ureq::Error::Io(_) | ureq::Error::ConnectionFailed => taunix_i18n::t!("accounts.unreachable"),
+        ureq::Error::Tls(_) | ureq::Error::Rustls(_) => taunix_i18n::t!("accounts.tls-failed"),
+        other => taunix_i18n::t!("accounts.network-error", other),
     }
 }
 
@@ -336,7 +337,7 @@ pub fn sync(a: &mut Account, clients: &Clients, from: i64, to: i64) -> Result<Fe
         0 => String::new(),
         _ => {
             let names: Vec<&str> = failed.iter().filter_map(|(id, _)| a.calendars.iter().find(|c| c.id == *id)).map(|c| c.name.as_str()).collect();
-            format!("Could not load {}", names.join(", "))
+            taunix_i18n::t!("accounts.could-not-load", names.join(", "))
         }
     };
     a.synced_ms = now_ms();

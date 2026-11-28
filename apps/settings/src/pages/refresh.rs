@@ -4,6 +4,7 @@ use crate::{worker, Backend, SettingsWindow};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use taunix_device::Refresh;
+use taunix_i18n::t;
 use taunix_system::refresh;
 
 /// Requests on their way: until they are through, the slider shows what was picked.
@@ -19,7 +20,7 @@ fn profile() -> Option<&'static Refresh> {
 fn fill(b: &Backend, rates: &[u32]) -> bool {
     let new = b.get_dev_refresh_names().row_count() != rates.len();
     if new {
-        let names: Vec<SharedString> = rates.iter().map(|hz| format!("{hz} Hz").into()).collect();
+        let names: Vec<SharedString> = rates.iter().map(|hz| t!("refresh.hz", hz).into()).collect();
         b.set_dev_refresh_names(ModelRc::new(VecModel::from(names)));
     }
     new

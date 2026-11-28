@@ -1,0 +1,23 @@
+{
+  "chat.ask-anything": "Ask anything",
+  "chat.download": "Download",
+  "chat.download-failed": "Download failed: {}",
+  "chat.download-model": "Download a language model",
+  "chat.downloading-model": "Downloading the language model…",
+  "chat.message": "Message",
+  "chat.model-not-start": "The model could not start",
+  "chat.model-size": "{} · {} GB",
+  "chat.new-chat": "New chat",
+  "chat.not-running": "the model is not running",
+  "chat.nothing-leaves": "The model runs locally on this device.",
+  "chat.on-device": "{} · on this device",
+  "chat.percent": "{}%",
+  "chat.privacy-download": "Chat runs the model on this device: what you type stays here. It needs a one-time download ({}).",
+  "chat.something-wrong": "Something went wrong",
+  "chat.starting": "Starting {} …",
+  "chat.stopped": "Stopped",
+  "chat.title": "Chat",
+  "chat.tokens-per-second": "{} tokens/s",
+  "chat.waiting-model": "Waiting for the model …",
+  "common.try-again": "Try again"
+}

@@ -18,6 +18,7 @@
 //! From clients: `{"llm":"loading"|"ready"}` (Chat), `{"cancel":true}` (shell: panel dismissed or
 //! the device is locked), and for tests `{"feed":"/path/16k-s16le-mono.raw"}`: that audio goes into the
 //! pipeline in place of the microphones (`taunix-voice --feed FILE` sends it).
+taunix_i18n::load!();
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
@@ -114,11 +115,11 @@ fn online_assistant() -> bool {
 fn ask_online(q: &str) -> Result<String, String> {
     use std::io::{BufRead, BufReader, Write};
     let path = taunix_core::paths::runtime_dir().join("taunix-accountsd.sock");
-    let mut s = UnixStream::connect(path).map_err(|_| "The accounts service is not running.".to_string())?;
+    let mut s = UnixStream::connect(path).map_err(|_| taunix_i18n::t!("voice.accounts-not-running"))?;
     s.set_read_timeout(Some(Duration::from_secs(150))).ok();
     s.write_all(format!("{}\n", serde_json::json!({"ask": q, "rid": 7})).as_bytes()).map_err(|e| e.to_string())?;
     for line in BufReader::new(s).lines() {
-        let line = line.map_err(|_| "No answer from the assistant.".to_string())?;
+        let line = line.map_err(|_| taunix_i18n::t!("voice.no-answer"))?;
         let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
         if v["reply"] != 7 {
             continue;
@@ -126,9 +127,9 @@ fn ask_online(q: &str) -> Result<String, String> {
         if let Some(a) = v["answer"].as_str() {
             return Ok(a.to_string());
         }
-        return Err(v["error"].as_str().unwrap_or("The assistant failed.").to_string());
+        return Err(v["error"].as_str().map_or_else(|| taunix_i18n::t!("voice.assistant-failed"), str::to_string));
     }
-    Err("No answer from the assistant.".into())
+    Err(taunix_i18n::t!("voice.no-answer"))
 }
 
 fn main() {
@@ -314,7 +315,7 @@ fn main() {
                         eprintln!("taunix-voice: heard {text:?}");
                         send(&mut clients, serde_json::json!({ "heard": text }));
                         if !turn.online && server.is_none() && llm_loading.is_none() && llm::installed().is_none() {
-                            send(&mut clients, serde_json::json!({ "error": "No language model installed yet: open Chat to download it." }));
+                            send(&mut clients, serde_json::json!({ "error": taunix_i18n::t!("voice.no-model") }));
                             set_state!("idle");
                         } else {
                             turn.question = Some(text);
@@ -339,7 +340,7 @@ fn main() {
                     Err(e) => {
                         eprintln!("taunix-voice: language model: {e}");
                         if turn.question.is_some() {
-                            send(&mut clients, serde_json::json!({ "error": format!("The language model could not start: {e}") }));
+                            send(&mut clients, serde_json::json!({ "error": taunix_i18n::t!("voice.model-not-started", e) }));
                             turn.question = None;
                             set_state!("idle");
                         }

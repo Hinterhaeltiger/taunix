@@ -3,19 +3,19 @@ import { Backend } from "../backend.slint";
 import { Page } from "page.slint";
 
 component DeveloperMain inherits Page {
-    title: "Developer";
+    title: @tr("settings.developer");
     ListGroup {
         footer: Backend.dev-root-footer;
         ListRow {
             divider: false;
-            title: "Developer mode";
+            title: @tr("developer.mode");
             icon: Icon.code;
             trailing: Trailing.switch;
             checked: Backend.dev-on;
             toggled(on) => { if !on { Backend.set-developer-off(); } }
         }
         ListRow {
-            title: "Rooted debugging";
+            title: @tr("developer.rooted");
             subtitle: Backend.dev-root-info;
             icon: Icon.terminal;
             trailing: Trailing.switch;
@@ -23,26 +23,26 @@ component DeveloperMain inherits Page {
             // the switch follows the stored state: the shell asks on the device first
             toggled(on) => { Backend.set-dev-root(on); }
         }
-        ListRow { title: "tdt (USB debugging)"; value: "USB 172.16.42.1"; trailing: Trailing.value; }
+        ListRow { title: @tr("developer.tdt"); value: @tr("developer.usb-address"); trailing: Trailing.value; }
     }
     ListGroup {
-        title: "Launcher";
-        footer: "The launcher shows Taunix apps. Other installed apps appear there only when you turn them on.";
+        title: @tr("developer.launcher");
+        footer: @tr("developer.launcher-footer");
         ListRow {
             divider: false;
-            title: "Launcher apps";
-            subtitle: "Other apps on the launcher";
+            title: @tr("developer.launcher-apps");
+            subtitle: @tr("developer.launcher-apps-sub");
             icon: Icon.grid-view;
             trailing: Trailing.chevron;
             clicked => { Backend.dev-view = "launcher"; }
         }
     }
     ListGroup {
-        title: "Debugging";
-        footer: "Outlines every element of the screen: red for elements, blue for touch areas. `tdt layout` on the computer prints the elements of the screen as Slint markup.";
+        title: @tr("developer.debugging");
+        footer: @tr("developer.debugging-footer");
         ListRow {
             divider: false;
-            title: "Show layout bounds";
+            title: @tr("developer.layout-bounds");
             icon: Icon.grid-view;
             trailing: Trailing.switch;
             checked: Backend.dev-bounds;
@@ -50,18 +50,18 @@ component DeveloperMain inherits Page {
         }
     }
     ListGroup {
-        title: "Experimental features";
-        footer: "The system bar reserves a strip along the screen edge and keeps the privacy indicator on it. Without it, the indicator sits in the top right corner: always on the home screen, over apps for a few seconds when the microphone, camera or location starts being used.";
+        title: @tr("developer.experimental");
+        footer: @tr("developer.system-bar-footer");
         ListRow {
             divider: false;
-            title: "System bar";
+            title: @tr("developer.system-bar");
             icon: Icon.swap-horiz;
             trailing: Trailing.switch;
             checked: Backend.sys-bar;
             toggled(on) => { Backend.sys-bar = on; Backend.set-sys-bar(on); }
         }
         if Backend.sys-bar: ListRow {
-            title: "System bar on the right";
+            title: @tr("developer.system-bar-right");
             trailing: Trailing.switch;
             checked: Backend.bar-right;
             toggled(on) => { Backend.bar-right = on; Backend.set-bar-right(on); }
@@ -69,13 +69,13 @@ component DeveloperMain inherits Page {
     }
     ListGroup {
         footer: Backend.dev-refresh-supported
-            ? "Experimental: how often the display is redrawn. Low rates can flicker, shift colours or blank the picture, and everything on screen reacts slower. A restart brings back the normal rate."
-            : "The device cannot change its refresh rate.";
+            ? @tr("developer.refresh-footer")
+            : @tr("developer.refresh-unsupported");
         ControlRow {
             divider: false;
             opacity: Backend.dev-refresh-supported ? 1 : 0.4;
-            title: "Refresh rate";
-            value: Backend.dev-refresh-supported && Backend.dev-refresh-names.length > 0 ? Backend.dev-refresh-names[Backend.dev-refresh-step] : "Not supported";
+            title: @tr("developer.refresh-rate");
+            value: Backend.dev-refresh-supported && Backend.dev-refresh-names.length > 0 ? Backend.dev-refresh-names[Backend.dev-refresh-step] : @tr("developer.not-supported");
             StepSlider {
                 enabled: Backend.dev-refresh-supported;
                 steps: Backend.dev-refresh-names.length;
@@ -85,16 +85,16 @@ component DeveloperMain inherits Page {
         }
     }
     ListGroup {
-        title: "System information";
+        title: @tr("developer.system-info");
         for r[i] in Backend.dev-info: ListRow { divider: i > 0; title: r.label; value: r.value; trailing: Trailing.value; }
     }
     ListGroup {
-        title: "Allowed computers";
-        if Backend.dev-keys.length == 0: ListRow { divider: false; title: "No computers yet"; }
+        title: @tr("developer.allowed");
+        if Backend.dev-keys.length == 0: ListRow { divider: false; title: @tr("developer.no-computers"); }
         for k[i] in Backend.dev-keys: ListRow {
             divider: i > 0;
             title: k.name;
-            subtitle: k.fingerprint + " · tap to remove";
+            subtitle: @tr("developer.tap-remove", k.fingerprint);
             trailing: Trailing.chevron;
             clicked => { Backend.remove-key(k.id); }
         }
@@ -102,13 +102,13 @@ component DeveloperMain inherits Page {
 }
 
 component LauncherApps inherits Page {
-    title: "Launcher apps";
-    subtitle: "Apps that are not part of Taunix";
+    title: @tr("developer.launcher-apps");
+    subtitle: @tr("developer.launcher-not-taunix");
     back: true;
     go-back => { Backend.dev-view = ""; }
     ListGroup {
-        footer: Backend.launcher-apps.length == 0 ? "" : "Turned-on apps appear on the launcher.";
-        if Backend.launcher-apps.length == 0: ListRow { divider: false; title: "No other apps installed"; }
+        footer: Backend.launcher-apps.length == 0 ? "" : @tr("developer.turned-on-footer");
+        if Backend.launcher-apps.length == 0: ListRow { divider: false; title: @tr("developer.no-other-apps"); }
         for a[i] in Backend.launcher-apps: ListRow {
             divider: i > 0;
             title: a.name;

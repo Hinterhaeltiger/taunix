@@ -7,6 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
+use taunix_i18n::{t, tn};
 
 thread_local! {
     static CONN: RefCell<Option<UnixStream>> = const { RefCell::new(None) };
@@ -31,7 +32,7 @@ fn start_web(ui: &SettingsWindow, url: &str) {
         Err(e) => {
             let b = ui.global::<Backend>();
             b.set_acc_login_stage("error".into());
-            b.set_acc_error(format!("The sign-in page can't be shown: {e}").into());
+            b.set_acc_error(t!("accounts.page-error", e).into());
         }
     }
 }
@@ -101,21 +102,17 @@ fn dial() -> Option<UnixStream> {
     None
 }
 
-pub fn kind_title(k: &str) -> &str {
+pub fn kind_title(k: &str) -> String {
     match k {
-        "icloud" => "iCloud",
-        "google" => "Google",
-        "microsoft" => "Microsoft",
-        "caldav" => "Calendar server",
-        "ics" => "Calendar link",
-        "homeassistant" => "Home Assistant",
-        "claude" => "Claude",
-        other => other,
+        "icloud" => "iCloud".into(),
+        "google" => "Google".into(),
+        "microsoft" => "Microsoft".into(),
+        "caldav" => t!("accounts.calendar-server"),
+        "ics" => t!("accounts.calendar-link"),
+        "homeassistant" => "Home Assistant".into(),
+        "claude" => "Claude".into(),
+        other => other.into(),
     }
-}
-
-fn plural(n: usize, one: &str) -> String {
-    format!("{n} {one}{}", if n == 1 { "" } else { "s" })
 }
 
 fn color(s: &str) -> slint::Color {
@@ -133,9 +130,9 @@ fn row(a: &Value) -> AccountRow {
     let sub = if !status.is_empty() {
         status.to_string()
     } else if a["services"].as_array().map(|s| s.iter().any(|x| x == "calendar")).unwrap_or(false) {
-        format!("{} · {}", kind_title(kind), plural(cals, "calendar"))
+        format!("{} · {}", kind_title(kind), tn!("accounts.calendar-count", cals))
     } else {
-        kind_title(kind).to_string()
+        kind_title(kind)
     };
     AccountRow { id: a["id"].as_i64().unwrap_or(0) as i32, title: a["name"].as_str().unwrap_or("").into(), subtitle: sub.into(), kind: kind.into(), error: !status.is_empty() }
 }
@@ -144,10 +141,10 @@ fn ago(ms: i64) -> String {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
     let m = (now - ms) / 60_000;
     match m {
-        _ if ms <= 0 => "Not synced yet".into(),
-        0 => "Synced just now".into(),
-        1..=59 => format!("Synced {m} min ago"),
-        _ => format!("Synced {} h ago", m / 60),
+        _ if ms <= 0 => t!("accounts.synced-never"),
+        0 => t!("accounts.synced-now"),
+        1..=59 => t!("accounts.synced-min", m),
+        _ => t!("accounts.synced-hours", m / 60),
     }
 }
 
@@ -169,8 +166,8 @@ fn show_detail(ui: &SettingsWindow) {
         ago(a["synced_ms"].as_i64().unwrap_or(0))
     } else {
         match a["kind"].as_str() {
-            Some("homeassistant") => format!("Connected to {}", a["url"].as_str().unwrap_or("")),
-            Some("claude") => "Answers questions and can use your calendar, timers, alarms and smart home.".into(),
+            Some("homeassistant") => t!("accounts.connected-to", a["url"].as_str().unwrap_or("")),
+            Some("claude") => t!("accounts.claude-answers"),
             _ => String::new(),
         }
     };
@@ -202,7 +199,7 @@ fn apply_state(ui: &SettingsWindow, st: Value) {
             "browser" if kind == "google" => start_web(ui, login["url"].as_str().unwrap_or("")),
             "error" => {
                 stop_web(ui);
-                b.set_acc_error(login["error"].as_str().unwrap_or("Sign-in failed.").into());
+                b.set_acc_error(login["error"].as_str().map_or_else(|| t!("accounts.sign-in-failed"), str::to_string).into());
             }
             "done" => {
                 stop_web(ui);

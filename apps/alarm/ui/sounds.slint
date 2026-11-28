@@ -9,7 +9,7 @@ export component SoundPage inherits ClockPage {
     back: true;
     go-back => { Clock.picking = false; }
     ListGroup {
-        footer: Clock.ringtones.length > 1 ? "" : "There are no other ringtones on the device.";
+        footer: Clock.ringtones.length > 1 ? "" : @tr("alarm.no-ringtones");
         for r[i] in Clock.ringtones: ListRow {
             divider: i > 0;
             title: r.name;

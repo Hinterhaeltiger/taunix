@@ -8,8 +8,8 @@ export { WebPage }
 
 export global Kinds {
     public pure function title(k: string) -> string {
-        k == "icloud" ? "iCloud" : k == "google" ? "Google" : k == "microsoft" ? "Microsoft" : k == "caldav" ? "Other calendar server"
-        : k == "ics" ? "Calendar link" : k == "homeassistant" ? "Home Assistant" : k == "claude" ? "Claude" : k
+        k == "icloud" ? "iCloud" : k == "google" ? "Google" : k == "microsoft" ? "Microsoft" : k == "caldav" ? @tr("accounts.other-server")
+        : k == "ics" ? @tr("accounts.calendar-link") : k == "homeassistant" ? "Home Assistant" : k == "claude" ? "Claude" : k
     }
     public pure function icon(k: string) -> image {
         k == "homeassistant" ? Icon.home : k == "claude" ? Icon.chat : k == "ics" || k == "google" ? Icon.calendar-month : Icon.cloud
@@ -19,12 +19,12 @@ export global Kinds {
         : k == "claude" ? #e8a27c : #a8b0bd
     }
     public pure function help(k: string) -> string {
-        k == "icloud" ? "Use an app-specific password, not your Apple ID password. Create one at account.apple.com › Sign-In and Security › App-Specific Passwords."
-        : k == "google" ? "Sign in with your Google account to show your Google calendars here. The Show can only read them."
-        : k == "caldav" ? "Works with Nextcloud, Fastmail, mailbox.org, Synology and other CalDAV servers. Enter the server address; the calendars are found automatically."
-        : k == "ics" ? "Subscribe to any calendar published as a link (.ics or webcal://): holidays, school terms, sports fixtures. Read-only."
-        : k == "homeassistant" ? "Lets the assistant switch lights, set the heating and read sensors. In Home Assistant, open your profile › Security › Long-lived access tokens › Create token."
-        : k == "claude" ? "Claude answers questions the built-in assistant can't, and can use your calendar, timers and smart home. Create an API key at platform.claude.com › API keys. Usage is billed to that account."
+        k == "icloud" ? @tr("accounts.help-icloud")
+        : k == "google" ? @tr("accounts.help-google")
+        : k == "caldav" ? @tr("accounts.help-caldav")
+        : k == "ics" ? @tr("accounts.help-ics")
+        : k == "homeassistant" ? @tr("accounts.help-homeassistant")
+        : k == "claude" ? @tr("accounts.help-claude")
         : ""
     }
 }
@@ -33,7 +33,7 @@ export global Kinds {
 component AccountList inherits VerticalLayout {
     spacing: 24px;
     ListGroup {
-        title: "Accounts";
+        title: @tr("settings.accounts");
         for a[i] in Backend.acc-rows: ListRow {
             divider: i > 0;
             title: a.title;
@@ -45,15 +45,15 @@ component AccountList inherits VerticalLayout {
         }
         ListRow {
             divider: Backend.acc-rows.length > 0;
-            title: "Add account";
+            title: @tr("accounts.add");
             icon: Icon.add;
             enabled: Backend.acc-online;
             clicked => { Backend.acc-view = "add"; }
         }
     }
     Text {
-        text: !Backend.acc-online ? "The accounts service is not running. It starts with the device; try again in a moment."
-            : "Passwords and keys stay on this device and are only sent to their own service.";
+        text: !Backend.acc-online ? @tr("accounts.service-down")
+            : @tr("accounts.stay-on-device");
         color: !Backend.acc-online ? Theme.danger : Theme.text-faint;
         font-size: Theme.caption;
         wrap: word-wrap;
@@ -61,10 +61,10 @@ component AccountList inherits VerticalLayout {
 }
 
 component BackButton inherits HorizontalLayout {
-    in property <string> text: "Accounts";
+    in property <string> text: @tr("settings.accounts");
     callback clicked;
     alignment: start;
-    Button { text: "‹  " + root.text; kind: ButtonKind.text; clicked => { root.clicked(); } }
+    Button { text: "‹  " + root.text;kind: ButtonKind.text; clicked => { root.clicked(); } }
 }
 
 // Every kind of account, in one list.
@@ -86,14 +86,14 @@ component ChooseKind inherits VerticalLayout {
             divider: false;
             kind: "google";
             enabled: Backend.acc-google;
-            hint: Backend.acc-google ? "Google Calendar · sign in with Google" : "Not available in this build";
+            hint: Backend.acc-google ? @tr("accounts.hint-google") : @tr("accounts.hint-unavailable");
         }
-        KindRow { kind: "microsoft"; hint: "Outlook.com, Microsoft 365 and Exchange · sign in with a code"; }
-        KindRow { kind: "icloud"; hint: "Apple calendars · app-specific password"; }
-        KindRow { kind: "caldav"; hint: "Nextcloud, Fastmail, mailbox.org … (CalDAV)"; }
-        KindRow { kind: "ics"; hint: "Holidays, school terms, fixtures (.ics)"; }
-        KindRow { kind: "homeassistant"; hint: "Lights, heating and sensors by voice"; }
-        KindRow { kind: "claude"; hint: "Smarter answers · Anthropic API key"; }
+        KindRow { kind: "microsoft"; hint: @tr("accounts.hint-microsoft"); }
+        KindRow { kind: "icloud"; hint: @tr("accounts.hint-icloud"); }
+        KindRow { kind: "caldav"; hint: @tr("accounts.hint-caldav"); }
+        KindRow { kind: "ics"; hint: @tr("accounts.hint-ics"); }
+        KindRow { kind: "homeassistant"; hint: @tr("accounts.hint-homeassistant"); }
+        KindRow { kind: "claude"; hint: @tr("accounts.hint-claude"); }
     }
 }
 
@@ -110,27 +110,27 @@ component FormFields inherits VerticalLayout {
 
     if root.kind == "icloud": VerticalLayout {
         spacing: 14px;
-        TextField { placeholder: "Apple ID (e-mail)"; text <=> root.user; init => { self.grab-focus(); } accepted => { icloud-pw.grab-focus(); } }
-        icloud-pw := TextField { placeholder: "App-specific password"; password: true; text <=> root.secret; accepted => { root.submit(); } }
+        TextField { placeholder: @tr("accounts.apple-id"); text <=> root.user; init => { self.grab-focus(); } accepted => { icloud-pw.grab-focus(); } }
+        icloud-pw := TextField { placeholder: @tr("accounts.app-password");password: true; text <=> root.secret; accepted => { root.submit(); } }
     }
     if root.kind == "caldav": VerticalLayout {
         spacing: 14px;
-        TextField { placeholder: "Server address"; text <=> root.url; init => { self.grab-focus(); } accepted => { caldav-user.grab-focus(); } }
-        caldav-user := TextField { placeholder: "User name"; text <=> root.user; accepted => { caldav-pw.grab-focus(); } }
-        caldav-pw := TextField { placeholder: "Password"; password: true; text <=> root.secret; accepted => { root.submit(); } }
+        TextField { placeholder: @tr("accounts.server-address"); text <=> root.url; init => { self.grab-focus(); } accepted => { caldav-user.grab-focus(); } }
+        caldav-user := TextField { placeholder: @tr("accounts.user-name"); text <=> root.user; accepted => { caldav-pw.grab-focus(); } }
+        caldav-pw := TextField { placeholder: @tr("wifi.password");password: true; text <=> root.secret; accepted => { root.submit(); } }
     }
     if root.kind == "ics": VerticalLayout {
         spacing: 14px;
-        TextField { placeholder: "Calendar link (https:// or webcal://)"; text <=> root.url; init => { self.grab-focus(); } accepted => { ics-name.grab-focus(); } }
-        ics-name := TextField { placeholder: "Name (optional)"; text <=> root.name; accepted => { root.submit(); } }
+        TextField { placeholder: @tr("accounts.ics-link"); text <=> root.url; init => { self.grab-focus(); } accepted => { ics-name.grab-focus(); } }
+        ics-name := TextField { placeholder: @tr("accounts.name-optional");text <=> root.name; accepted => { root.submit(); } }
     }
     if root.kind == "homeassistant": VerticalLayout {
         spacing: 14px;
-        TextField { placeholder: "Address, e.g. http://homeassistant.local:8123"; text <=> root.url; init => { self.grab-focus(); } accepted => { ha-token.grab-focus(); } }
-        ha-token := TextField { placeholder: "Long-lived access token"; password: true; text <=> root.secret; accepted => { root.submit(); } }
+        TextField { placeholder: @tr("accounts.ha-address"); text <=> root.url; init => { self.grab-focus(); } accepted => { ha-token.grab-focus(); } }
+        ha-token := TextField { placeholder: @tr("accounts.ha-token"); password: true; multiline: true; text <=> root.secret; accepted => { root.submit(); } }
     }
     if root.kind == "claude": TextField {
-        placeholder: "API key";
+        placeholder: @tr("accounts.api-key");
         password: true;
         text <=> root.secret;
         init => { self.grab-focus(); }
@@ -168,14 +168,14 @@ export component AccountPopup inherits Popup {
 
     // Microsoft: a code to enter on the phone
     if root.code && !Backend.acc-ms-ready: Text {
-        text: "Microsoft sign-in needs an app registration for this device (Azure app ID with public client flows). Add “microsoft_client_id” to ~/.config/taunix/accounts.json.";
+        text: @tr("accounts.ms-needs-registration");
         color: Theme.text-dim; font-size: Theme.body; wrap: word-wrap;
     }
     if root.code && Backend.acc-ms-ready && Backend.acc-login-stage == "code": VerticalLayout {
         spacing: 12px;
-        Text { text: "On your phone or computer, open"; color: Theme.text-dim; font-size: Theme.body; }
+        Text { text: @tr("accounts.ms-open"); color: Theme.text-dim; font-size: Theme.body; }
         Text { text: Backend.acc-ms-url; color: Theme.text; font-size: Theme.headline; }
-        Text { text: "and enter this code:"; color: Theme.text-dim; font-size: Theme.body; }
+        Text { text: @tr("accounts.ms-enter-code");color: Theme.text-dim; font-size: Theme.body; }
         Rectangle {
             height: 100px;
             border-radius: Theme.radius-group;
@@ -186,7 +186,7 @@ export component AccountPopup inherits Popup {
     if root.code && Backend.acc-ms-ready && Backend.acc-login-stage != "error" && Backend.acc-login-stage != "": HorizontalLayout {
         spacing: 12px;
         Spinner { width: 24px; height: 24px; }
-        Text { text: Backend.acc-login-stage == "code" ? "Waiting for you to sign in…" : "Getting a code…"; color: Theme.text-dim; font-size: Theme.body; vertical-alignment: center; }
+        Text { text: Backend.acc-login-stage == "code" ? @tr("accounts.waiting-sign-in") : @tr("accounts.getting-code");color: Theme.text-dim; font-size: Theme.body; vertical-alignment: center; }
     }
 
     if Backend.acc-error != "" && !(root.code && Backend.acc-login-stage != "error"): Text { text: Backend.acc-error; color: Theme.danger; font-size: Theme.body; wrap: word-wrap; }
@@ -195,10 +195,10 @@ export component AccountPopup inherits Popup {
         spacing: 12px;
         padding-top: 6px;
         if Backend.acc-busy: Spinner { width: 28px; height: 28px; y: (parent.height - self.height) / 2; }
-        if Backend.acc-busy: Text { text: "Checking…"; color: Theme.text-dim; font-size: Theme.body; vertical-alignment: center; }
-        Button { text: "Cancel"; kind: ButtonKind.text; clicked => { Backend.acc-back(); } }
-        if !root.code: Button { text: "Add"; enabled: root.ready && !Backend.acc-busy; clicked => { root.submit(); } }
-        if root.code && Backend.acc-login-stage == "error": Button { text: "Try again"; clicked => { Backend.acc-choose("microsoft"); } }
+        if Backend.acc-busy: Text { text: @tr("accounts.checking");color: Theme.text-dim; font-size: Theme.body; vertical-alignment: center; }
+        Button { text: @tr("common.cancel"); kind: ButtonKind.text; clicked => { Backend.acc-back(); } }
+        if !root.code: Button { text: @tr("accounts.add-button"); enabled: root.ready && !Backend.acc-busy; clicked => { root.submit(); } }
+        if root.code && Backend.acc-login-stage == "error": Button { text: @tr("common.try-again");clicked => { Backend.acc-choose("microsoft"); } }
     }
 }
 
@@ -211,9 +211,9 @@ export component GoogleSheet inherits Rectangle {
         HorizontalLayout {
             spacing: 12px;
             height: 56px;
-            Button { text: "‹  Cancel"; kind: ButtonKind.text; clicked => { Backend.acc-back(); } }
+            Button { text: "‹  " + @tr("common.cancel"); kind: ButtonKind.text; clicked => { Backend.acc-back(); } }
             Text {
-                text: "Sign in with Google";
+                text: @tr("accounts.sign-in-google");
                 color: Theme.text;
                 font-size: Theme.headline;
                 font-weight: 700;
@@ -227,7 +227,7 @@ export component GoogleSheet inherits Rectangle {
             alignment: center;
             spacing: 16px;
             Text { text: Backend.acc-error; color: Theme.danger; font-size: Theme.body; wrap: word-wrap; horizontal-alignment: center; }
-            HorizontalLayout { alignment: center; Button { text: "Try again"; clicked => { Backend.acc-choose("google"); } } }
+            HorizontalLayout { alignment: center; Button { text: @tr("common.try-again");clicked => { Backend.acc-choose("google"); } } }
         }
         if Backend.acc-login-stage != "error": Rectangle {
             vertical-stretch: 1;
@@ -250,7 +250,7 @@ component AccountDetail inherits VerticalLayout {
         wrap: word-wrap;
     }
     if Backend.acc-cals.length > 0: ListGroup {
-        title: "Calendars";
+        title: @tr("accounts.calendars");
         for c[i] in Backend.acc-cals: ListRow {
             divider: i > 0;
             title: c.name;
@@ -264,9 +264,9 @@ component AccountDetail inherits VerticalLayout {
     HorizontalLayout {
         alignment: start;
         spacing: 12px;
-        if Backend.acc-cals.length > 0: Button { text: Backend.acc-syncing ? "Syncing…" : "Sync now"; icon: Icon.sync; kind: ButtonKind.tonal; enabled: !Backend.acc-syncing; clicked => { Backend.acc-sync(); } }
+        if Backend.acc-cals.length > 0: Button { text: Backend.acc-syncing ? @tr("accounts.syncing") : @tr("accounts.sync-now");icon: Icon.sync; kind: ButtonKind.tonal; enabled: !Backend.acc-syncing; clicked => { Backend.acc-sync(); } }
         Button {
-            text: root.confirm-remove ? "Tap again to remove" : "Remove account";
+            text: root.confirm-remove ? @tr("accounts.tap-again-remove") : @tr("accounts.remove");
             kind: ButtonKind.danger;
             clicked => {
                 if root.confirm-remove { Backend.acc-remove(Backend.acc-detail.id); } else { root.confirm-remove = true; }
@@ -276,11 +276,11 @@ component AccountDetail inherits VerticalLayout {
 }
 
 export component AccountsPage inherits Page {
-    title: Backend.acc-view == "" ? "Accounts"
-         : Backend.acc-view == "add" ? "Add account"
+    title: Backend.acc-view == "" ? @tr("settings.accounts")
+         : Backend.acc-view == "add" ? @tr("accounts.add")
          : Backend.acc-view == "detail" ? Backend.acc-detail.title
-         : "Add account";
-    subtitle: Backend.acc-view == "" && Backend.acc-syncing ? "Syncing…"
+         : @tr("accounts.add");
+    subtitle: Backend.acc-view == "" && Backend.acc-syncing ? @tr("accounts.syncing")
             : Backend.acc-view == "detail" ? Kinds.title(Backend.acc-detail.kind) : "";
     if Backend.acc-view != "": BackButton { clicked => { Backend.acc-back(); } }
     if Backend.acc-view == "": AccountList { }

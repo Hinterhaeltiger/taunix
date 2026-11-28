@@ -1,6 +1,7 @@
 //! taunix-gallery [--seed N]: every widget, arranged like the real screens, with the colours of a
 //! freshly rendered wallpaper. The toolbar switches pages, renders a new wallpaper and cycles the
 //! text size. Does not touch settings.json. On the device it is an app of debug builds only (xtask).
+taunix_i18n::load!();
 use slint::ComponentHandle;
 use taunix_theme::Look;
 use taunix_core::settings::TEXT_STEPS;
@@ -28,9 +29,9 @@ fn apply(ui: &Gallery, seed: u64, res: Loaded) {
             let scale = ui.global::<Theme>().get_text_scale(); // the toolbar's text size, not settings.json
             taunix_theme::apply!(ui.global::<Theme>(), &look);
             ui.global::<Theme>().set_text_scale(scale);
-            ui.set_info(format!("seed {seed} · {ms} ms · accent {}", wp::hex(look.scheme.accent)).into());
+            ui.set_info(taunix_i18n::t!("gallery.info", seed, ms, wp::hex(look.scheme.accent)).into());
         }
-        Err(e) => ui.set_info(format!("wallpaper: {e}").into()),
+        Err(e) => ui.set_info(taunix_i18n::t!("gallery.wallpaper-error", e).into()),
     }
 }
 
@@ -59,6 +60,7 @@ fn shots(dir: &std::path::Path, seed: u64, step: usize) -> Result<(), Box<dyn st
     slint::platform::set_platform(Box::new(P(win.clone()))).map_err(|e| format!("{e:?}"))?;
     win.set_size(slint::PhysicalSize::new(w, h));
     let ui = Gallery::new()?;
+    taunix_theme::follow_language();
     ui.global::<Theme>().set_text_scale(TEXT_STEPS[step.min(4)].1);
     ui.set_text_step(step.min(4) as i32);
     apply(&ui, seed, render(seed));
@@ -101,6 +103,7 @@ fn main() -> Result<(), slint::PlatformError> {
         return Ok(());
     }
     let ui = Gallery::new()?;
+    taunix_theme::follow_language();
     slint::set_xdg_app_id("org.taunix.Gallery")?;
     taunix_theme::watch_keyboard!(ui);
     taunix_devtools::register("main", &ui);

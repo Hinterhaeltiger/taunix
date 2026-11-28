@@ -13,7 +13,7 @@ export { Theme, Clock, AlarmItem, Lap, RingtoneItem }
 // ---------------------------------------------------------------- window
 
 export component AlarmWindow inherits Window {
-    title: "Clock";
+    title: @tr("alarm.clock");
     preferred-width: 1280px;
     preferred-height: 800px;
     default-font-family: Theme.font;
@@ -29,11 +29,11 @@ export component AlarmWindow inherits Window {
             width: 380px;
             spacing: 20px;
             alignment: start;
-            PageHeader { title: "Clock"; }
+            PageHeader { title: @tr("alarm.clock"); }
             ListGroup {
-                ListRow { divider: false; title: "Alarms"; subtitle: Clock.next; icon: Icon.alarm; icon-color: #ffa25c; trailing: Trailing.chevron; selected: Clock.page == 0; clicked => { go(0); } }
-                ListRow { title: "Timer"; subtitle: Clock.timer-summary; icon: Icon.hourglass; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Clock.page == 1; clicked => { go(1); } }
-                ListRow { title: "Stopwatch"; subtitle: Clock.sw-summary; icon: Icon.timer; icon-color: #6fd49a; trailing: Trailing.chevron; selected: Clock.page == 2; clicked => { go(2); } }
+                ListRow { divider: false; title: @tr("alarm.alarms");subtitle: Clock.next; icon: Icon.alarm; icon-color: #ffa25c; trailing: Trailing.chevron; selected: Clock.page == 0; clicked => { go(0); } }
+                ListRow { title: @tr("alarm.timer");subtitle: Clock.timer-summary; icon: Icon.hourglass; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Clock.page == 1; clicked => { go(1); } }
+                ListRow { title: @tr("alarm.stopwatch");subtitle: Clock.sw-summary; icon: Icon.timer; icon-color: #6fd49a; trailing: Trailing.chevron; selected: Clock.page == 2; clicked => { go(2); } }
             }
         }
         VerticalLayout {
@@ -41,13 +41,13 @@ export component AlarmWindow inherits Window {
             if Clock.page == 0 && Clock.edit-id < 0: AlarmsPage { }
             if Clock.page == 0 && Clock.edit-id >= 0 && !Clock.picking: EditPage { }
             if Clock.page == 0 && Clock.edit-id >= 0 && Clock.picking: SoundPage {
-                title: "Alarm sound";
+                title: @tr("alarm.sound-alarm");
                 selected: Clock.edit-ringtone;
                 pick(id) => { Clock.edit-ringtone = id; }
             }
             if Clock.page == 1 && !Clock.picking: TimerPage { }
             if Clock.page == 1 && Clock.picking: SoundPage {
-                title: "Timer sound";
+                title: @tr("alarm.sound-timer");
                 selected: Clock.timer-ringtone;
                 pick(id) => {
                     Clock.timer-ringtone = id;

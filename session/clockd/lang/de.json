@@ -1,0 +1,12 @@
+{
+  "clock.every-day": "Every day",
+  "clock.once": "Once",
+  "clock.timer": "Timer",
+  "clock.until-d-h": "in {} d {} h",
+  "clock.until-h": "in {} h",
+  "clock.until-h-min": "in {} h {} min",
+  "clock.until-min": "in {} min",
+  "clock.until-minute": "in less than a minute",
+  "clock.weekdays": "Weekdays",
+  "clock.weekends": "Weekends"
+}

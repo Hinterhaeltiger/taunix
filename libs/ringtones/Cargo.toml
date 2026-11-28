@@ -6,8 +6,12 @@ description = "The device's ringtones: list them with name and artist from the f
 license = "GPL-3.0-or-later"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 lofty = "0.25"
 taunix-core = { path = "../core" }
 
 [dev-dependencies]
 tempfile = "3"
+
+[build-dependencies]
+taunix-i18n = { path = "../../libs/i18n" }

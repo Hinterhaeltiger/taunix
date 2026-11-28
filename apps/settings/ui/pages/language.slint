@@ -1,0 +1,14 @@
+// Settings > Display > Language: one language for the whole system.
+import { ListGroup, ListRow, Trailing } from "@taunix/index.slint";
+import { Backend } from "../backend.slint";
+
+export component LanguageGroup inherits ListGroup {
+    title: @tr("language.title");
+    for name[i] in Backend.language-names: ListRow {
+        divider: i > 0;
+        title: name;
+        trailing: Trailing.radio;
+        checked: i == Backend.language;
+        clicked => { Backend.language = i; Backend.set-language(i); }
+    }
+}

@@ -1,5 +1,6 @@
 //! The device's ringtones: the built-in Chime and the sound files in DIR, with name and artist from their tags.
 //! Apps keep a ringtone by its id; `Player` plays one.
+taunix_i18n::load!();
 mod chime;
 mod player;
 
@@ -33,7 +34,7 @@ pub struct Ringtone {
 
 impl Ringtone {
     pub fn builtin() -> Ringtone {
-        Ringtone { id: BUILTIN.into(), name: "Chime".into(), artist: "Taunix".into(), path: None }
+        Ringtone { id: BUILTIN.into(), name: taunix_i18n::t!("ringtones.chime"), artist: "Taunix".into(), path: None }
     }
 }
 

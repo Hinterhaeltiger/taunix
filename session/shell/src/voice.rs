@@ -3,6 +3,7 @@
 //! Recents) and shows what happens. Dismissing the panel or a locked device cancels the question.
 use crate::{later, with, Shell};
 use slint::ComponentHandle;
+use taunix_i18n::t;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
@@ -75,11 +76,11 @@ impl Shell {
                     self.end_all();
                     home.set_voice_heard("".into());
                     home.set_voice_answer("".into());
-                    home.set_voice_status("Listening…".into());
+                    home.set_voice_status(t!("voice.listening").into());
                     self.voice_show(true);
                 }
-                "transcribing" if self.voice.shown => home.set_voice_status("Listening…".into()),
-                "thinking" if self.voice.shown => home.set_voice_status("Thinking…".into()),
+                "transcribing" if self.voice.shown => home.set_voice_status(t!("voice.listening").into()),
+                "thinking" if self.voice.shown => home.set_voice_status(t!("voice.thinking").into()),
                 "answering" if self.voice.shown => home.set_voice_status("".into()),
                 "done" if self.voice.shown => self.voice_linger(),
                 "idle" if self.voice.shown => {

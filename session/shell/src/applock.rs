@@ -10,6 +10,7 @@ use crate::{with, Shell};
 use slint::ComponentHandle;
 use std::time::{Duration, Instant};
 use taunix_core::settings::{Settings, APP_LOCK_APPS};
+use taunix_i18n::t;
 use wayland_client::backend::ObjectId;
 
 /// What to do once the passcode is right.
@@ -206,7 +207,7 @@ impl Shell {
     }
 
     fn auth_show(&mut self, key: String, then: Pending) {
-        let name = APP_LOCK_APPS.iter().find(|(k, _)| *k == key).map(|(_, n)| n.to_string()).unwrap_or_else(|| key.clone());
+        let name = APP_LOCK_APPS.iter().find(|(k, _)| *k == key).map(|(_, n)| match *n { "Browser" => t!("applock.browser"), n => n.to_string() }).unwrap_or_else(|| key.clone());
         let reset = matches!(then, Pending::Reset);
         let attest = if let Pending::Attest(a) = &then { Some(a.clone()) } else { None };
         let root = if let Pending::Root(k, n) = &then { Some((k.clone(), n.clone())) } else { None };
@@ -220,16 +221,16 @@ impl Shell {
             self.app_look(&key).0
         };
         let name = attest.as_ref().map(|a| a.who.clone()).unwrap_or(name);
-        let name = root.as_ref().map(|(_, n)| if n.is_empty() { "Computer".to_string() } else { n.clone() }).unwrap_or(name);
+        let name = root.as_ref().map(|(_, n)| if n.is_empty() { t!("applock.computer") } else { n.clone() }).unwrap_or(name);
         self.applock.pending = Some((key, then));
         self.applock.code.clear();
         self.kbd_hide();
         let ui = &self.w.auth;
         ui.set_app_name(name.into());
-        ui.set_heading(if reset { "Factory reset" } else if root.is_some() { "Rooted debugging" } else if attest.is_some() { "Confirm it’s you" } else { "" }.into());
+        ui.set_heading(if reset { t!("applock.factory-reset") } else if root.is_some() { t!("applock.rooted-debugging") } else if attest.is_some() { t!("applock.confirm-you") } else { String::new() }.into());
         let hint = match &root {
-            Some((k, _)) => format!("Enter your passcode to give this computer root access: {}", taunix_core::rootdebug::fingerprint(k)),
-            None if reset || attest.is_some() => "Enter your passcode to continue".into(),
+            Some((k, _)) => t!("applock.root-hint", taunix_core::rootdebug::fingerprint(k)),
+            None if reset || attest.is_some() => t!("applock.enter-continue"),
             None => String::new(),
         };
         ui.set_hint(hint.into());
@@ -291,7 +292,7 @@ impl Shell {
         let wait = self.lock.until.map(|u| u.saturating_duration_since(Instant::now())).unwrap_or_default();
         if !wait.is_zero() {
             ui.set_blocked(true);
-            ui.set_message(format!("Too many tries. Wait {} s", wait.as_secs() + 1).into());
+            ui.set_message(t!("applock.too-many", wait.as_secs() + 1).into());
         } else if ui.get_blocked() {
             ui.set_blocked(false);
             ui.set_message("".into());

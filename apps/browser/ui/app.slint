@@ -37,7 +37,7 @@ component Address inherits Rectangle {
             if !typing: Text {
                 x: 0;
                 width: parent.width;
-                text: WebPage.url == "" || WebPage.url == "about:blank" ? "Search or type an address" : WebPage.url;
+                text: WebPage.url == "" || WebPage.url == "about:blank" ? @tr("browser.search-placeholder") : WebPage.url;
                 color: WebPage.url == "" || WebPage.url == "about:blank" ? Theme.text-faint : Theme.text;
                 font-size: Theme.body;
                 vertical-alignment: center;
@@ -71,7 +71,7 @@ component Address inherits Rectangle {
 }
 
 export component BrowserWindow inherits Window {
-    title: WebPage.title != "" ? WebPage.title : "Browser";
+    title: WebPage.title != "" ? WebPage.title : @tr("browser.title");
     preferred-width: 1280px;
     preferred-height: 800px;
     default-font-family: Theme.font;

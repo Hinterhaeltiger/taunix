@@ -11,6 +11,7 @@ build = ["dep:slint-build"]
 
 [dependencies]
 slint = { workspace = true }
+taunix-i18n = { path = "../i18n" }
 taunix-core = { path = "../core" }
 taunix-wallpaper = { path = "../wallpaper" }
 slint-build = { version = "1.19", optional = true }

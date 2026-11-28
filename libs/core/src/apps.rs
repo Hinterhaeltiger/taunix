@@ -77,7 +77,7 @@ impl App {
 pub fn settings_app() -> App {
     App {
         id: crate::SETTINGS_APP_ID.into(),
-        name: "Settings".into(),
+        name: taunix_i18n::t!("apps.settings").into(),
         icon: None,
         exec: "taunix-settings".into(),
         wm_class: Some(crate::SETTINGS_APP_ID.into()),

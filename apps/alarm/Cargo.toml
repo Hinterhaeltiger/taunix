@@ -6,6 +6,7 @@ description = "Taunix Clock: alarms, timer and stopwatch (the model lives in tau
 license = "GPL-3.0-or-later"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 libc = "0.2"
 serde_json = { workspace = true }

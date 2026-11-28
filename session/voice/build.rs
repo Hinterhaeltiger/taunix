@@ -1,6 +1,7 @@
 // On the device target, compile csrc/stt.c and link libwhisper from the sysroot (see ../../.cargo/config.toml);
 // host builds (tests of the wake word and the endpointing) go without speech recognition.
 fn main() {
+    taunix_i18n::generate::rust();
     println!("cargo:rerun-if-changed=csrc");
     println!("cargo::rustc-check-cfg=cfg(stt)");
     let target = std::env::var("TARGET").unwrap_or_default();

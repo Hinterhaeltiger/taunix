@@ -10,6 +10,7 @@
 //! mirrored and blurred), or is glass for system apps.
 use crate::{clamp01, with, Mark, Shell};
 use slint::{Color, ComponentHandle, VecModel};
+use taunix_i18n::t;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use taunix_core::motion::Spring;
@@ -36,8 +37,18 @@ pub fn corner_height() -> u32 {
     (TOPM + 16.0 + ROW_H * 4.0 + SHADOW).ceil() as u32
 }
 
-const ASPECTS: [(&str, &str, u32); 3] = [("mic", "Microphone", 0xff9f0a), ("camera", "Camera", 0x30d158), ("location", "Location", 0x4da8ff)];
-const DEV: (&str, &str, u32) = ("dev", "Developer mode", 0xd4d6dc);
+const ASPECTS: [(&str, u32); 3] = [("mic", 0xff9f0a), ("camera", 0x30d158), ("location", 0x4da8ff)];
+const DEV: (&str, u32) = ("dev", 0xd4d6dc);
+
+/// The name of a privacy entry (a key of ASPECTS or DEV).
+fn label(key: &str) -> String {
+    match key {
+        "mic" => t!("shell.privacy-microphone"),
+        "camera" => t!("shell.privacy-camera"),
+        "location" => t!("shell.privacy-location"),
+        _ => t!("shell.developer-mode"),
+    }
+}
 
 pub fn window_width(label_w: f32) -> u32 {
     (EDGE + 70.0 + label_w + SHADOW).ceil() as u32
@@ -106,10 +117,10 @@ impl Privacy {
         }
     }
 
-    fn entries(&self) -> Vec<(&'static str, &'static str, u32)> {
-        let mut v = ASPECTS.to_vec();
+    fn entries(&self) -> Vec<(&'static str, String, u32)> {
+        let mut v: Vec<_> = ASPECTS.iter().map(|&(k, c)| (k, label(k), c)).collect();
         if self.dev {
-            v.push(DEV);
+            v.push((DEV.0, label(DEV.0), DEV.1));
         }
         v
     }
@@ -120,7 +131,7 @@ impl Privacy {
     }
 
     /// Collapsed pill: only what matters right now. Nothing -> no pill.
-    fn shown(&self) -> Vec<(&'static str, &'static str, u32)> {
+    fn shown(&self) -> Vec<(&'static str, String, u32)> {
         if !self.visible() {
             return Vec::new();
         }
@@ -405,7 +416,7 @@ impl Shell {
                     color: col(*c, on),
                     on,
                     dev: *k == "dev",
-                    label: (*n).into(),
+                    label: n.as_str().into(),
                     label_color: if on { text } else { text.with_alpha(0.62) },
                 }
             })

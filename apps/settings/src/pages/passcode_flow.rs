@@ -1,6 +1,7 @@
 //! The steps of turning the passcode on or off and changing it, without any GUI or file access
 //! (the caller passes in how to check a code), so the logic is testable.
 use taunix_core::passcode::{MAX, MIN};
+use taunix_i18n::t;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {
@@ -42,19 +43,19 @@ impl Flow {
         Flow { kind, step, entry: String::new(), first: String::new(), current: None, message: String::new() }
     }
 
-    pub fn title(&self) -> &'static str {
+    pub fn title(&self) -> String {
         match self.kind {
-            Kind::On => "New passcode",
-            Kind::Off => "Turn off passcode",
-            Kind::Change => "Change passcode",
+            Kind::On => t!("passcode.title-new"),
+            Kind::Off => t!("passcode.title-off"),
+            Kind::Change => t!("passcode.title-change"),
         }
     }
 
-    pub fn prompt(&self) -> &'static str {
+    pub fn prompt(&self) -> String {
         match self.step {
-            Step::Current => "Enter your current passcode",
-            Step::New => "Choose a passcode of 4 to 32 digits",
-            Step::Confirm => "Enter it again",
+            Step::Current => t!("passcode.enter-current"),
+            Step::New => t!("passcode.choose"),
+            Step::Confirm => t!("passcode.enter-again"),
         }
     }
 
@@ -96,7 +97,7 @@ impl Flow {
         self.message.clear();
         match self.step {
             Step::Current if !check(code) => {
-                self.message = "Wrong passcode".into();
+                self.message = t!("passcode.wrong");
                 Outcome::Next
             }
             Step::Current if self.kind == Kind::Off => {
@@ -115,7 +116,7 @@ impl Flow {
             }
             Step::Confirm if code == self.first => Outcome::Finished(Some(code.to_string()), "Passcode set"),
             Step::Confirm => {
-                self.message = "The passcodes did not match. Try again.".into();
+                self.message = t!("passcode.mismatch");
                 self.step = Step::New;
                 Outcome::Next
             }

@@ -11,6 +11,7 @@
 //! `{"login":"microsoft"|"google"|"cancel"}` (Microsoft: device code; Google: the page to show in `login.url`
 //! while `login.stage` is "browser"; progress in the state's `login`),
 //! `{"ask":"question"}` → `{"answer":".."}` | `{"error":..}`, `{"forget":true}` (new conversation).
+taunix_i18n::load!();
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};

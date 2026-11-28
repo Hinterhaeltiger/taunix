@@ -1,7 +1,9 @@
 //! Taunix Calendar: a month with the busy days marked, and the agenda from the chosen day on.
 //! Events come from taunix-accountsd (which syncs the accounts set up in Settings › Accounts);
 //! this app only shows them.
+taunix_i18n::load!();
 use chrono::{Datelike, Duration as Days, Local, NaiveDate, TimeZone};
+use taunix_i18n::{t, tn};
 use serde::Deserialize;
 use slint::{Color, ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
@@ -118,9 +120,9 @@ fn dial() -> Option<UnixStream> {
 fn day_name(d: NaiveDate) -> String {
     let t = today();
     match (d - t).num_days() {
-        0 => "Today".into(),
-        1 => "Tomorrow".into(),
-        -1 => "Yesterday".into(),
+        0 => t!("calendar.today"),
+        1 => t!("calendar.tomorrow"),
+        -1 => t!("calendar.yesterday"),
         _ if d.year() == t.year() => d.format("%A, %-d %B").to_string(),
         _ => d.format("%A, %-d %B %Y").to_string(),
     }
@@ -134,11 +136,11 @@ fn on_day(e: &Ev, d: NaiveDate) -> bool {
 fn item(e: &Ev, d: NaiveDate, now: i64) -> Item {
     let (a, b) = (midnight(d), midnight(d + Days::days(1)));
     let (time, end) = if e.all_day || (e.start_ms <= a && e.end_ms >= b) {
-        ("All day".to_string(), String::new())
+        (t!("calendar.all-day"), String::new())
     } else if e.start_ms < a {
-        (format!("until {}", hm(e.end_ms)), String::new())
+        (t!("calendar.until", hm(e.end_ms)), String::new())
     } else if e.end_ms > b {
-        (hm(e.start_ms), "past midnight".into())
+        (hm(e.start_ms), t!("calendar.past-midnight"))
     } else {
         (hm(e.start_ms), hm(e.end_ms))
     };
@@ -163,17 +165,17 @@ fn next_text(events: &[Ev], now: i64) -> String {
     // all-day events only once their day has not begun (today's would always be "now")
     let Some(e) = events.iter().filter(|e| e.end_ms > now && (!e.all_day || e.start_ms > now)).min_by_key(|e| e.start_ms) else { return String::new() };
     if e.start_ms <= now {
-        return format!("{} · now, until {}", e.title, hm(e.end_ms));
+        return t!("calendar.now-until", e.title, hm(e.end_ms));
     }
     let d = Local.timestamp_millis_opt(e.start_ms).single().map(|t| t.date_naive()).unwrap_or(today());
     let at = if e.all_day { String::new() } else { format!(" {}", hm(e.start_ms)) };
     let when = match (d - today()).num_days() {
-        0 => format!("today{at}"),
-        1 => format!("tomorrow{at}"),
+        0 => t!("calendar.today-at", at),
+        1 => t!("calendar.tomorrow-at", at),
         2..=6 => format!("{}{at}", d.format("%A")),
         _ => d.format("%-d %b").to_string(),
     };
-    format!("{} · {when}", e.title)
+    t!("calendar.title-when", e.title, when)
 }
 
 fn render(ui: &CalendarWindow) {
@@ -203,13 +205,14 @@ fn render(ui: &CalendarWindow) {
         c.set_day_title(if sel == t { sel.format("%A, %-d %B").to_string().into() } else { day_name(sel).into() });
         let n = st.events.iter().filter(|e| on_day(e, sel)).count();
         let rel = match (sel - t).num_days() {
-            0 => "Today".to_string(),
-            1 => "Tomorrow".into(),
-            -1 => "Yesterday".into(),
-            k if k > 1 => format!("In {k} days"),
-            k => format!("{} days ago", -k),
+            0 => t!("calendar.today"),
+            1 => t!("calendar.tomorrow"),
+            -1 => t!("calendar.yesterday"),
+            k if k > 1 => t!("calendar.in-days", k),
+            k => t!("calendar.days-ago", -k),
         };
-        c.set_day_sub(format!("{rel} · {}", if n == 0 { "no events".into() } else if n == 1 { "1 event".to_string() } else { format!("{n} events") }).into());
+        let count = if n == 0 { t!("calendar.no-events") } else { tn!("calendar.events", n) };
+        c.set_day_sub(format!("{rel} · {count}").into());
         c.set_showing_today(sel == t);
 
         let mut agenda = vec![];
@@ -245,9 +248,9 @@ fn ago(ms: i64) -> String {
     let m = (now_ms() - ms) / 60_000;
     match m {
         _ if ms <= 0 => String::new(),
-        0 => "Synced just now".into(),
-        1..=59 => format!("Synced {m} min ago"),
-        _ => format!("Synced {} h ago", m / 60),
+        0 => t!("calendar.synced-now"),
+        1..=59 => t!("calendar.synced-min", m),
+        _ => t!("calendar.synced-hours", m / 60),
     }
 }
 
@@ -259,7 +262,7 @@ fn message(ui: &CalendarWindow, v: serde_json::Value) {
         ST.with(|st| {
             let mut st = st.borrow_mut();
             st.has_accounts = !cal.is_empty();
-            st.status = if v["syncing"] == true { "Syncing…".into() } else { problem.unwrap_or_else(|| ago(synced)) };
+            st.status = if v["syncing"] == true { t!("calendar.syncing") } else { problem.unwrap_or_else(|| ago(synced)) };
         });
         render(ui);
     } else if v.get("events_changed").is_some() {
@@ -300,6 +303,7 @@ fn shot(events: &str, out: &str) -> Result<(), Box<dyn std::error::Error>> {
     slint::platform::set_platform(Box::new(P(win.clone()))).map_err(|e| format!("{e:?}"))?;
     win.set_size(slint::PhysicalSize::new(w, h));
     let ui = CalendarWindow::new()?;
+    taunix_theme::follow_language();
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(events)?)?;
     message(&ui, serde_json::json!({"accounts": v["accounts"], "syncing": false}));
     message(&ui, serde_json::json!({"events": v["events"]}));
@@ -326,6 +330,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let ui = CalendarWindow::new()?;
+    taunix_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
     taunix_theme::watch_keyboard!(ui);
     // back on the day it showed (also after being ended in the background)

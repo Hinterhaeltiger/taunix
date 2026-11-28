@@ -5,6 +5,7 @@
 //!   taunix-settings [page]          open Settings (on a page: wifi bt display sound keyboard security power about developer)
 //!   taunix-setup --if-needed        only the Setup steps this user has not seen yet; exits at once if there are none
 //!   taunix-setup --all              every step again (Settings > About > Set up again)
+taunix_i18n::load!();
 use slint::ComponentHandle;
 use taunix_core::{settings::Settings, SETTINGS_APP_ID, SETUP_APP_ID};
 use taunix_theme::Look;
@@ -31,6 +32,7 @@ fn shot_setup(dir: &str) -> Result<(), Box<dyn std::error::Error>> {
     slint::platform::set_platform(Box::new(P(win.clone()))).map_err(|e| format!("{e:?}"))?;
     win.set_size(slint::PhysicalSize::new(w, h));
     let ui = SettingsWindow::new()?;
+    taunix_theme::follow_language();
     let b = ui.global::<Backend>();
     b.set_setup(true);
     b.set_setup_count(3);
@@ -128,6 +130,7 @@ fn run_settings(page: &str) -> Result<(), Box<dyn std::error::Error>> {
     let restored = saved.as_ref().and_then(|v| v["page"].as_str()).unwrap_or("").to_string();
     let page = if page.is_empty() && taunix_core::lifecycle::restoring() { restored.as_str() } else { page };
     let ui = SettingsWindow::new()?;
+    taunix_theme::follow_language();
     // needs the platform context, which the first window creates; must come before the window is shown
     slint::set_xdg_app_id(SETTINGS_APP_ID)?;
     taunix_theme::watch_keyboard!(ui);
@@ -200,6 +203,7 @@ fn run_setup(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
     let ui = SettingsWindow::new()?;
+    taunix_theme::follow_language();
     slint::set_xdg_app_id(SETUP_APP_ID)?;
     taunix_theme::watch_keyboard!(ui);
     pages::connect(&ui);
@@ -282,6 +286,7 @@ mod uitest {
     pub fn rig() -> Rig {
         let win = WIN.with(|w| w.clone());
         let ui = SettingsWindow::new().unwrap();
+        taunix_theme::follow_language();
         ui.show().unwrap();
         Rig { win, ui }
     }

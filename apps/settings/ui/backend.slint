@@ -50,11 +50,14 @@ export global Backend {
     in-out property <float> brightness: 0.6;
     callback set-brightness(float);
     in-out property <int> text-step: 1;
-    in property <[string]> text-step-names: ["Small", "Default", "Large", "Larger", "Largest"];
+    in property <[string]> text-step-names: [@tr("display.size-small"), @tr("display.size-default"), @tr("display.size-large"), @tr("display.size-larger"), @tr("display.size-largest")];
     callback preview-text-step(int);
     callback set-text-step(int);
+    in property <[string]> language-names;
+    in-out property <int> language;
+    callback set-language(int);
     in-out property <int> hud-step: 2;
-    in property <[string]> hud-step-names: ["1 s", "2 s", "3 s", "5 s", "8 s", "10 s"];
+    in property <[string]> hud-step-names: [@tr("display.seconds", 1), @tr("display.seconds", 2), @tr("display.seconds", 3), @tr("display.seconds", 5), @tr("display.seconds", 8), @tr("display.seconds", 10)];
     callback set-hud-step(int);
     in-out property <bool> bar-right: false;
     callback set-bar-right(bool);
@@ -74,8 +77,8 @@ export global Backend {
     in-out property <bool> aod-date: true;
     in-out property <bool> aod-wallpaper;
     in-out property <int> aod-light: 1;
-    in property <[string]> aod-clock-names: ["Small", "Medium", "Large"];
-    in property <[string]> aod-light-names: ["Dim", "Medium", "Bright"];
+    in property <[string]> aod-clock-names: [@tr("display.size-small"), @tr("display.size-medium"), @tr("display.size-large")];
+    in property <[string]> aod-light-names: [@tr("display.light-dim"), @tr("display.size-medium"), @tr("display.light-bright")];
     in-out property <bool> aod-nolock;
     in property <bool> aod-sched;
     in property <int> aod-from: 420;      // minutes of the day

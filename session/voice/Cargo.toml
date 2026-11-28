@@ -10,6 +10,7 @@ name = "taunix-voice"
 path = "src/main.rs"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 tract-onnx = "0.21"
 libc = "0.2"
 serde_json = { workspace = true }
@@ -17,4 +18,5 @@ taunix-core = { path = "../../libs/core" }
 taunix-llm = { path = "../../libs/llm" }
 
 [build-dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 cc = "1"

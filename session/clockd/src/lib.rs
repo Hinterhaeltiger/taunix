@@ -1,5 +1,6 @@
 //! The clock model shared by taunix-clockd (which owns and persists it) and the Alarm app (which
 //! shows it): alarms, one timer, one stopwatch, and what is ringing.
+taunix_i18n::load!();
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -150,10 +151,10 @@ impl Alarm {
     pub fn days_text(&self) -> String {
         const N: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
         match self.days {
-            [false, false, false, false, false, false, false] => "Once".into(),
-            [true, true, true, true, true, true, true] => "Every day".into(),
-            [true, true, true, true, true, false, false] => "Weekdays".into(),
-            [false, false, false, false, false, true, true] => "Weekends".into(),
+            [false, false, false, false, false, false, false] => taunix_i18n::t!("clock.once"),
+            [true, true, true, true, true, true, true] => taunix_i18n::t!("clock.every-day"),
+            [true, true, true, true, true, false, false] => taunix_i18n::t!("clock.weekdays"),
+            [false, false, false, false, false, true, true] => taunix_i18n::t!("clock.weekends"),
             d => N.iter().zip(d).filter(|(_, on)| *on).map(|(n, _)| *n).collect::<Vec<_>>().join(", "),
         }
     }
@@ -169,7 +170,7 @@ impl Clock {
     }
 
     fn timer_due(&self, at_ms: i64) -> Due {
-        Due { at_ms, kind: "timer", label: "Timer".into(), ringtone: self.timer_ringtone.clone(), id: None }
+        Due { at_ms, kind: "timer", label: taunix_i18n::t!("clock.timer"), ringtone: self.timer_ringtone.clone(), id: None }
     }
 
     /// The next thing that rings after `now`.
@@ -201,11 +202,11 @@ impl Clock {
 pub fn until_text(ms: i64) -> String {
     let mins = (ms + 59_999) / 60_000;
     match (mins / 1440, mins % 1440 / 60, mins % 60) {
-        (0, 0, 0) | (0, 0, 1) if ms < 60_000 => "in less than a minute".into(),
-        (0, 0, m) => format!("in {m} min"),
-        (0, h, 0) => format!("in {h} h"),
-        (0, h, m) => format!("in {h} h {m} min"),
-        (d, h, _) => format!("in {d} d {h} h"),
+        (0, 0, 0) | (0, 0, 1) if ms < 60_000 => taunix_i18n::t!("clock.until-minute"),
+        (0, 0, m) => taunix_i18n::t!("clock.until-min", m),
+        (0, h, 0) => taunix_i18n::t!("clock.until-h", h),
+        (0, h, m) => taunix_i18n::t!("clock.until-h-min", h, m),
+        (d, h, _) => taunix_i18n::t!("clock.until-d-h", d, h),
     }
 }
 

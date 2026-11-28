@@ -6,20 +6,14 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::time::Duration;
 use taunix_core::rootdebug::{self, fingerprint};
 use taunix_core::{control::send, settings::Settings, tdt};
+use taunix_i18n::t;
 
 /// What rooted debugging needs in this build (decided when it was built: BUILD_TYPE).
 fn root_footer() -> String {
     if taunix_core::DEBUG_BUILD {
-        "Debug build: rooted debugging lets every allowed computer run commands as root (tdt --root), over USB and \
-         Wi-Fi. After a restart you are asked again whether to keep it on."
-            .into()
+        t!("developer.root-debug-footer")
     } else {
-        format!(
-            "Rooted debugging lets one allowed computer run commands as root (tdt --root), over the USB cable only. It \
-             needs your passcode, at least {} digits (Settings › Security), and ends after a restart or after {} hours.",
-            rootdebug::MIN_PASSCODE,
-            rootdebug::LIFETIME / 3600
-        )
+        t!("developer.root-footer", rootdebug::MIN_PASSCODE, rootdebug::LIFETIME / 3600)
     }
 }
 
@@ -27,13 +21,13 @@ fn root_footer() -> String {
 fn root_info(keys: &[(String, String)]) -> String {
     let Some(a) = rootdebug::state() else { return String::new() };
     let who = match &a.keys[..] {
-        [k] => keys.iter().find(|(x, _)| x == k).map(|(_, n)| n.clone()).filter(|n| !n.is_empty()).map(|n| format!("{n} · {}", fingerprint(k))).unwrap_or_else(|| fingerprint(k)),
-        ks => format!("{} computers", ks.len()),
+        [k] => keys.iter().find(|(x, _)| x == k).map(|(_, n)| n.clone()).filter(|n| !n.is_empty()).map(|n| t!("developer.named-computer", n, fingerprint(k))).unwrap_or_else(|| fingerprint(k)),
+        ks => t!("developer.computers", ks.len()),
     };
     if a.expires == 0 {
         who
     } else {
-        format!("{who} · until {}", taunix_core::time::strftime_at("%H:%M", rootdebug::expiry_wall(a.expires)))
+        t!("developer.until", who, taunix_core::time::strftime_at("%H:%M", rootdebug::expiry_wall(a.expires)))
     }
 }
 
@@ -48,10 +42,10 @@ pub fn refresh(ui: &SettingsWindow) {
     b.set_dev_root_footer(root_footer().into());
     b.set_dev_bounds(s.layout_bounds());
     let i = sysinfo::gather();
-    b.set_dev_info(ModelRc::new(VecModel::from(vec![row("System", &i.system), row("Kernel", &i.kernel), row("Memory", &i.memory), row("Uptime", &i.uptime)])));
+    b.set_dev_info(ModelRc::new(VecModel::from(vec![row(&t!("developer.system"), &i.system), row(&t!("developer.kernel"), &i.kernel), row(&t!("developer.memory"), &i.memory), row(&t!("developer.uptime"), &i.uptime)])));
     let keys: Vec<KeyRow> = keys
         .into_iter()
-        .map(|(key, name)| KeyRow { name: if name.is_empty() { "Computer".into() } else { name.into() }, fingerprint: fingerprint(&key).into(), id: key.into() })
+        .map(|(key, name)| KeyRow { name: if name.is_empty() { t!("developer.computer") } else { name }.into(), fingerprint: fingerprint(&key).into(), id: key.into() })
         .collect();
     b.set_dev_keys(ModelRc::new(VecModel::from(keys)));
     rate::show(ui);

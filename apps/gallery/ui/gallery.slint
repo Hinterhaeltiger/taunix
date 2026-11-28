@@ -42,8 +42,8 @@ component SettingsPage {
     callback text-step-changed(int);
     property <int> hud: 2;
     property <int> sel: 2;
-    property <[string]> steps: ["Small", "Default", "Large", "Larger", "Largest"];
-    property <[string]> huds: ["1 s", "2 s", "3 s", "5 s", "8 s", "10 s"];
+    property <[string]> steps: [@tr("gallery.size-small"), @tr("gallery.size-default"), @tr("gallery.size-large"), @tr("gallery.size-larger"), @tr("gallery.size-largest")];
+    property <[string]> huds: [@tr("gallery.seconds", 1), @tr("gallery.seconds", 2), @tr("gallery.seconds", 3), @tr("gallery.seconds", 5), @tr("gallery.seconds", 8), @tr("gallery.seconds", 10)];
     Rectangle { background: Theme.background; }
     HorizontalLayout {
         padding: 24px;
@@ -56,21 +56,21 @@ component SettingsPage {
                 width: parent.width;
                 spacing: 20px;
                 alignment: start;
-                PageHeader { title: "Settings"; }
+                PageHeader { title: @tr("gallery.settings"); }
                 ListGroup {
-                    ListRow { divider: false; title: "Wi-Fi"; icon: Icon.wifi; icon-color: #6aa7ff; trailing: chevron; value: "TV"; selected: sel == 0; clicked => { sel = 0; } }
-                    ListRow { title: "Bluetooth"; icon: Icon.bluetooth; icon-color: #6aa7ff; trailing: chevron; value: "Off"; selected: sel == 1; clicked => { sel = 1; } }
+                    ListRow { divider: false; title: @tr("gallery.wifi"); icon: Icon.wifi; icon-color: #6aa7ff; trailing: chevron; value: "TV"; selected: sel == 0; clicked => { sel = 0; } }
+                    ListRow { title: @tr("gallery.bluetooth"); icon: Icon.bluetooth; icon-color: #6aa7ff; trailing: chevron; value: @tr("common.off"); selected: sel == 1; clicked => { sel = 1; } }
                 }
                 ListGroup {
-                    ListRow { divider: false; title: "Display"; icon: Icon.light-mode; icon-color: #ffb35c; trailing: chevron; selected: sel == 2; clicked => { sel = 2; } }
-                    ListRow { title: "Sound"; icon: Icon.volume-up; icon-color: #ff7a8a; trailing: chevron; selected: sel == 3; clicked => { sel = 3; } }
-                    ListRow { title: "Keyboard"; icon: Icon.keyboard; icon-color: #a8b0bd; trailing: chevron; selected: sel == 4; clicked => { sel = 4; } }
+                    ListRow { divider: false; title: @tr("gallery.display"); icon: Icon.light-mode; icon-color: #ffb35c; trailing: chevron; selected: sel == 2; clicked => { sel = 2; } }
+                    ListRow { title: @tr("gallery.sound"); icon: Icon.volume-up; icon-color: #ff7a8a; trailing: chevron; selected: sel == 3; clicked => { sel = 3; } }
+                    ListRow { title: @tr("gallery.keyboard"); icon: Icon.keyboard; icon-color: #a8b0bd; trailing: chevron; selected: sel == 4; clicked => { sel = 4; } }
                 }
                 ListGroup {
-                    ListRow { divider: false; title: "Security"; icon: Icon.lock; icon-color: #6aa7ff; trailing: chevron; selected: sel == 5; clicked => { sel = 5; } }
-                    ListRow { title: "Power"; icon: Icon.power-settings-new; icon-color: #6fd49a; trailing: chevron; selected: sel == 6; clicked => { sel = 6; } }
-                    ListRow { title: "About"; icon: Icon.info; icon-color: #c39bff; trailing: chevron; selected: sel == 7; clicked => { sel = 7; } }
-                    ListRow { title: "Developer"; icon: Icon.code; icon-color: #a8b0bd; trailing: chevron; selected: sel == 8; clicked => { sel = 8; } }
+                    ListRow { divider: false; title: @tr("gallery.security"); icon: Icon.lock; icon-color: #6aa7ff; trailing: chevron; selected: sel == 5; clicked => { sel = 5; } }
+                    ListRow { title: @tr("gallery.power"); icon: Icon.power-settings-new; icon-color: #6fd49a; trailing: chevron; selected: sel == 6; clicked => { sel = 6; } }
+                    ListRow { title: @tr("gallery.about"); icon: Icon.info; icon-color: #c39bff; trailing: chevron; selected: sel == 7; clicked => { sel = 7; } }
+                    ListRow { title: @tr("gallery.developer");icon: Icon.code; icon-color: #a8b0bd; trailing: chevron; selected: sel == 8; clicked => { sel = 8; } }
                 }
             }
         }
@@ -81,17 +81,17 @@ component SettingsPage {
                 spacing: 24px;
                 alignment: start;
                 padding-right: 8px;
-                PageHeader { title: "Display"; subtitle: "Brightness, text size and wallpaper"; }
+                PageHeader { title: @tr("gallery.display"); subtitle: @tr("gallery.display-sub"); }
                 ListGroup {
-                    title: "Brightness";
+                    title: @tr("gallery.brightness");
                     ControlRow { divider: false; Slider { value: 0.6; minimum: 0.03; icon: Icon.light-mode; } }
                 }
                 ListGroup {
-                    title: "Text";
-                    footer: "Applies to Taunix, apps and the terminal.";
+                    title: @tr("gallery.text");
+                    footer: @tr("gallery.text-footer");
                     ControlRow {
                         divider: false;
-                        title: "Text size";
+                        title: @tr("gallery.text-size");
                         value: steps[root.text-step];
                         StepSlider {
                             steps: 5;
@@ -102,23 +102,23 @@ component SettingsPage {
                     }
                 }
                 ListGroup {
-                    title: "Wallpaper";
-                    ListRow { divider: false; title: "New wallpaper"; subtitle: "Colours of the system follow it"; icon: Icon.wallpaper; trailing: chevron; clicked => { root.new-wallpaper(); } }
+                    title: @tr("gallery.wallpaper");
+                    ListRow { divider: false; title: @tr("gallery.new-wallpaper"); subtitle: @tr("gallery.wallpaper-sub"); icon: Icon.wallpaper; trailing: chevron; clicked => { root.new-wallpaper(); } }
                     ControlRow {
-                        title: "Info banner";
+                        title: @tr("gallery.info-banner");
                         value: huds[root.hud];
                         StepSlider { steps: 6; step <=> root.hud; }
                     }
-                    ListRow { title: "System bar on the right"; icon: Icon.swap-horiz; trailing: switch; }
-                    ListRow { title: "Turn screen off"; icon: Icon.power-settings-new; icon-color: #6fd49a; }
+                    ListRow { title: @tr("gallery.system-bar-right"); icon: Icon.swap-horiz; trailing: switch; }
+                    ListRow { title: @tr("gallery.turn-screen-off");icon: Icon.power-settings-new; icon-color: #6fd49a; }
                 }
                 ListGroup {
-                    title: "Wi-Fi";
-                    ListRow { divider: false; title: "Wi-Fi"; trailing: switch; checked: true; }
-                    ListRow { title: "TV"; subtitle: "Connected"; icon: Icon.signal-wifi-4-bar; trailing: check; checked: true; }
-                    ListRow { title: "Elefant"; subtitle: "Secured"; icon: Icon.network-wifi-3-bar; icon-color: Theme.text-dim; trailing: chevron; }
-                    ListRow { title: "MagentaWLAN-ZPZI"; subtitle: "Connecting…"; icon: Icon.network-wifi-2-bar; icon-color: Theme.text-dim; trailing: busy; }
-                    ListRow { title: "Forget this network"; danger: true; }
+                    title: @tr("gallery.wifi");
+                    ListRow { divider: false; title: @tr("gallery.wifi"); trailing: switch; checked: true; }
+                    ListRow { title: "TV"; subtitle: @tr("gallery.connected"); icon: Icon.signal-wifi-4-bar; trailing: check; checked: true; }
+                    ListRow { title: "Elefant"; subtitle: @tr("gallery.secured"); icon: Icon.network-wifi-3-bar; icon-color: Theme.text-dim; trailing: chevron; }
+                    ListRow { title: "MagentaWLAN-ZPZI"; subtitle: @tr("gallery.connecting"); icon: Icon.network-wifi-2-bar; icon-color: Theme.text-dim; trailing: busy; }
+                    ListRow { title: @tr("gallery.forget-network"); danger: true; }
                 }
             }
         }
@@ -133,7 +133,7 @@ component LockPage {
     Wallpaper { blurred: true; dim: 0.35; }
     PasscodePrompt {
         ink: #ffffff;
-        text: root.wrong ? "Wrong passcode" : "Enter passcode";
+        text: root.wrong ? @tr("gallery.wrong-passcode") : @tr("gallery.enter-passcode");
         error: root.wrong;
         length: 4;
         filled: root.typed;
@@ -166,23 +166,23 @@ component ControlsPage {
                 padding: 28px;
                 spacing: 18px;
                 alignment: start;
-                Text { text: "Opaque (over apps)"; color: Theme.text-dim; font-size: Theme.caption; font-weight: 600; }
+                Text { text: @tr("gallery.opaque");color: Theme.text-dim; font-size: Theme.caption; font-weight: 600; }
                 HorizontalLayout {
                     spacing: 10px;
                     alignment: start;
-                    Button { text: "Connect"; }
-                    Button { text: "Cancel"; kind: tonal; }
-                    Button { text: "Details"; kind: text; }
-                    Button { text: "Forget"; kind: danger; icon: Icon.delete; }
+                    Button { text: @tr("gallery.connect"); }
+                    Button { text: @tr("common.cancel"); kind: tonal; }
+                    Button { text: @tr("gallery.details"); kind: text; }
+                    Button { text: @tr("gallery.forget"); kind: danger; icon: Icon.delete; }
                 }
                 HorizontalLayout {
                     spacing: 10px;
                     alignment: start;
-                    Button { text: "Add"; icon: Icon.add; kind: tonal; }
+                    Button { text: @tr("gallery.add"); icon: Icon.add; kind: tonal; }
                     IconButton { icon: Icon.arrow-back; filled: true; }
                     IconButton { icon: Icon.search; }
                     IconButton { icon: Icon.more-vert; }
-                    Button { text: "Disabled"; enabled: false; }
+                    Button { text: @tr("gallery.disabled"); enabled: false; }
                 }
                 HorizontalLayout {
                     spacing: 16px;
@@ -190,12 +190,12 @@ component ControlsPage {
                     Switch { checked: true; }
                     Switch { checked: false; }
                     Spinner { y: (parent.height - self.height) / 2; }
-                    Chip { text: "Connected"; y: (parent.height - self.height) / 2; }
-                    Chip { text: "Root"; color: Theme.danger; y: (parent.height - self.height) / 2; }
+                    Chip { text: @tr("gallery.connected"); y: (parent.height - self.height) / 2; }
+                    Chip { text: @tr("gallery.root"); color: Theme.danger; y: (parent.height - self.height) / 2; }
                 }
-                Segmented { options: ["Left", "Right"]; selected <=> root.seg; }
-                TextField { placeholder: "Network name"; }
-                TextField { placeholder: "Password"; password: true; }
+                Segmented { options: [@tr("gallery.left"), @tr("gallery.right")]; selected <=> root.seg; }
+                TextField { placeholder: @tr("gallery.network-name"); }
+                TextField { placeholder: @tr("gallery.password"); password: true; }
                 HorizontalLayout { alignment: start; TimeStepper { minutes <=> root.alarm; } }
             }
         }
@@ -204,28 +204,28 @@ component ControlsPage {
                 padding: 28px;
                 spacing: 18px;
                 alignment: start;
-                Text { text: "Glass (over the wallpaper)"; color: Theme.text-dim; font-size: Theme.caption; font-weight: 600; }
+                Text { text: @tr("gallery.glass");color: Theme.text-dim; font-size: Theme.caption; font-weight: 600; }
                 Slider { value: 0.7; icon: Icon.volume-up; }
                 Slider { value: 0.3; icon: Icon.light-mode; minimum: 0.03; }
                 StepSlider { steps: 6; step: 2; }
-                Segmented { options: ["Small", "Default", "Large"]; selected: 1; }
+                Segmented { options: [@tr("gallery.size-small"), @tr("gallery.size-default"), @tr("gallery.size-large")]; selected: 1; }
                 HorizontalLayout {
                     spacing: 10px;
                     alignment: start;
-                    Button { text: "Restart"; icon: Icon.restart-alt; kind: tonal; }
-                    Button { text: "Power off"; icon: Icon.power-settings-new; }
+                    Button { text: @tr("gallery.restart"); icon: Icon.restart-alt; kind: tonal; }
+                    Button { text: @tr("gallery.power-off");icon: Icon.power-settings-new; }
                 }
                 // the type scale (DESIGN.md)
                 Text { text: "14:42"; color: Theme.text; font-size: Theme.display; font-weight: 300; }
-                Text { text: "Title"; color: Theme.text; font-size: Theme.title; font-weight: 700; }
-                Text { text: "Headline"; color: Theme.text; font-size: Theme.headline; font-weight: 600; }
+                Text { text: @tr("gallery.title-sample"); color: Theme.text; font-size: Theme.title; font-weight: 700; }
+                Text { text: @tr("gallery.headline-sample");color: Theme.text; font-size: Theme.headline; font-weight: 600; }
                 Text {
                     text: "Body: the quick brown fox jumps over the lazy dog. 0123456789";
                     color: Theme.text;
                     font-size: Theme.body;
                     wrap: word-wrap;
                 }
-                Text { text: "Caption text, secondary information"; color: Theme.text-dim; font-size: Theme.caption; }
+                Text { text: @tr("gallery.caption-sample");color: Theme.text-dim; font-size: Theme.caption; }
             }
         }
     }
@@ -245,7 +245,7 @@ component CameraPage {
         VerticalLayout {
             spacing: 16px;
             for st in [CameraState.idle, CameraState.starting, CameraState.covered, CameraState.disabled, CameraState.error]:
-                CameraView { state: st; message: "the camera sends no pictures"; radius: Theme.radius-group; }
+                CameraView { state: st; message: @tr("gallery.camera-message"); radius: Theme.radius-group; }
         }
     }
 }
@@ -278,7 +278,7 @@ component OverlaysPage {
         x: (parent.width - self.width) / 2;
         y: parent.height - 96px;
         icon: Icon.wifi;
-        text: "Connected to TV";
+        text: @tr("gallery.connected-to-tv");
         opaque: !root.over-wallpaper;
     }
     HorizontalLayout {
@@ -288,24 +288,24 @@ component OverlaysPage {
         height: 48px;
         spacing: 12px;
         Switch { checked <=> root.over-wallpaper; }
-        Text { text: "Over the wallpaper"; color: root.over-wallpaper ? #ffffff : #202124; font-size: Theme.body; vertical-alignment: center; }
-        Button { text: "Dialog"; kind: tonal; clicked => { root.dialog = true; } }
+        Text { text: @tr("gallery.over-wallpaper"); color: root.over-wallpaper ? #ffffff : #202124; font-size: Theme.body; vertical-alignment: center; }
+        Button { text: @tr("gallery.dialog");kind: tonal; clicked => { root.dialog = true; } }
     }
     if root.dialog: Dialog {
         width: 100%;
         height: 100%;
         icon: Icon.wifi-lock;
-        title: "Password for “Elefant”";
-        text: "The network is secured with WPA2.";
+        title: @tr("gallery.password-for", "Elefant");
+        text: @tr("gallery.secured-text");
         opaque: !root.over-wallpaper;
         dismissed => { root.dialog = false; }
-        Button { text: "Cancel"; kind: text; clicked => { root.dialog = false; } }
-        Button { text: "Connect"; clicked => { root.dialog = false; } }
+        Button { text: @tr("common.cancel"); kind: text; clicked => { root.dialog = false; } }
+        Button { text: @tr("gallery.connect"); clicked => { root.dialog = false; } }
     }
 }
 
 export component Gallery inherits Window {
-    title: "Taunix gallery";
+    title: @tr("gallery.window-title");
     preferred-width: 1280px;
     preferred-height: 800px;
     default-font-family: Theme.font;
@@ -360,7 +360,7 @@ export component Gallery inherits Window {
             spacing: 8px;
             Segmented {
                 width: 580px;
-                options: ["Home", "Settings", "Lock", "Controls", "Overlays", "Camera"];
+                options: [@tr("gallery.home"), @tr("gallery.settings"), @tr("gallery.lock"), @tr("gallery.controls"), @tr("gallery.overlays"), @tr("gallery.camera")];
                 selected <=> root.page;
             }
             IconButton {

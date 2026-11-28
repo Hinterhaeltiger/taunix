@@ -6,6 +6,7 @@ description = "Taunix shell/settings logic without GUI: settings, passcode, tdt 
 license = "GPL-3.0-or-later"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 serde_json = { workspace = true }
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
 sha2 = "0.10"
@@ -22,3 +23,6 @@ debug-build = []
 
 [dev-dependencies]
 tempfile = "3"
+
+[build-dependencies]
+taunix-i18n = { path = "../../libs/i18n" }

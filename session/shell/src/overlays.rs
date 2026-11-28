@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 use taunix_core::motion::Spring;
 use taunix_core::{rootdebug, settings::Settings, tdt};
+use taunix_i18n::t;
 use taunix_nav::State;
 use taunix_wl::Touch;
 
@@ -144,7 +145,7 @@ impl Shell {
         } else {
             ic.get_volume_up()
         };
-        self.hud_show(icon, "Volume", &format!("{}%", (v * 100.0).round()), Some(v));
+        self.hud_show(icon, &t!("overlays.volume"), &format!("{}%", (v * 100.0).round()), Some(v));
     }
 
     fn hw_event(&mut self, ev: HwEvent) {
@@ -174,14 +175,14 @@ impl Shell {
                 }
             }
             HwEvent::Mute(on) => {
-                let t = if on { "Microphone and camera off" } else { "Microphone and camera on" };
-                self.hud_show(if on { ic.get_visibility_off() } else { ic.get_mic() }, t, "", None);
+                let t = if on { t!("overlays.mic-camera-off") } else { t!("overlays.mic-camera-on") };
+                self.hud_show(if on { ic.get_visibility_off() } else { ic.get_mic() }, &t, "", None);
             }
             HwEvent::MuteState(_) => {}
             HwEvent::Screenshot => self.screenshot(false),
             HwEvent::Cover(closed) => {
-                let t = if closed { "Camera cover closed" } else { "Camera cover open" };
-                self.hud_show(if closed { ic.get_visibility_off() } else { ic.get_videocam() }, t, "", None);
+                let t = if closed { t!("overlays.cover-closed") } else { t!("overlays.cover-open") };
+                self.hud_show(if closed { ic.get_visibility_off() } else { ic.get_videocam() }, &t, "", None);
             }
         }
     }
@@ -201,7 +202,7 @@ impl Shell {
                 .and_then(|h| self.tops.get(&h))
                 .and_then(|t| self.proto.as_ref().and_then(|p| p.ident_for(&t.app_id, &t.title)));
             if ident.is_none() {
-                self.hud_show(ic.get_screenshot(), "Nothing to capture", "Open an app first", None);
+                self.hud_show(ic.get_screenshot(), &t!("overlays.nothing-capture"), &t!("overlays.open-app-first"), None);
                 return;
             }
             ident
@@ -228,9 +229,9 @@ impl Shell {
                 with(|sh| {
                     let ic = sh.w.hud.global::<crate::Icon>();
                     if ok {
-                        sh.hud_show(ic.get_screenshot(), "Screenshot saved", &name, None);
+                        sh.hud_show(ic.get_screenshot(), &t!("overlays.screenshot-saved"), &name, None);
                     } else {
-                        sh.hud_show(ic.get_screenshot(), "Screenshot failed", "", None);
+                        sh.hud_show(ic.get_screenshot(), &t!("overlays.screenshot-failed"), "", None);
                     }
                 });
             });
@@ -287,7 +288,7 @@ impl Shell {
         let wait = self.lock.until.map(|u| u.saturating_duration_since(Instant::now())).unwrap_or_default();
         if !wait.is_zero() {
             ui.set_blocked(true);
-            ui.set_message(format!("Too many tries. Wait {} s", wait.as_secs() + 1).into());
+            ui.set_message(t!("overlays.too-many", wait.as_secs() + 1).into());
         } else if ui.get_blocked() {
             ui.set_blocked(false);
             ui.set_message("".into());
@@ -338,7 +339,7 @@ impl Shell {
             }
             Verdict::Refused(r) => {
                 eprintln!("taunix-shell: lock: auth service: {r}");
-                "Could not check the passcode. Try again.".to_string()
+                t!("overlays.check-failed")
             }
         };
         let ui = &self.w.lock;
@@ -373,54 +374,44 @@ impl Shell {
         let btn = |t: &str, kind: i32| DialogButton { text: t.into(), kind };
         let (title, body, buttons, values, timeout): (String, String, Vec<DialogButton>, Vec<Option<bool>>, Option<u64>) = match &a {
             Ask::Developer => (
-                "Turn on developer mode?".into(),
-                "A computer connected over USB will be able to use this device through tdt: open a shell, take \
-                 screenshots and send touch input. Each computer has to be allowed here first. Only turn this on if \
-                 you know what it does."
-                    .into(),
-                vec![btn("Cancel", 0), btn("Turn on", 1)],
+                t!("dialog.dev-title"),
+                t!("dialog.dev-body"),
+                vec![btn(&t!("common.cancel"), 0), btn(&t!("dialog.turn-on"), 1)],
                 vec![None, Some(true)],
                 None,
             ),
             Ask::DeveloperRoot => (
-                "Turn on rooted debugging?".into(),
-                "A computer you have allowed for USB debugging will be able to run commands as root: it can read and \
-                 change everything on this device, including the passcode, and install software. After every restart \
-                 you will be asked whether to keep it on. Only turn this on while you are developing."
-                    .into(),
-                vec![btn("Cancel", 0), btn("Turn on", 1)],
+                t!("dialog.root-title"),
+                t!("dialog.root-body"),
+                vec![btn(&t!("common.cancel"), 0), btn(&t!("dialog.turn-on"), 1)],
                 vec![None, Some(true)],
                 None,
             ),
             Ask::RootBoot => (
-                "Rooted debugging is on".into(),
-                "A computer you have allowed for USB debugging can run commands as root: it can read and change \
-                 everything on this device and install software. Keep it on only while you are developing. Until you \
-                 answer it stays off."
-                    .into(),
-                vec![btn("Disable", 0), btn("Keep", 1)],
+                t!("dialog.root-on-title"),
+                t!("dialog.root-on-body"),
+                vec![btn(&t!("dialog.disable"), 0), btn(&t!("dialog.keep"), 1)],
                 vec![Some(false), Some(true)],
                 None,
             ),
             Ask::RootPick { keys, at } => {
                 let (key, name) = &keys[*at % keys.len()];
-                let name = if name.is_empty() { "Computer" } else { name.as_str() };
-                let mut b = vec![btn("Cancel", 0)];
+                let name = if name.is_empty() { t!("dialog.computer") } else { name.clone() };
+                let mut b = vec![btn(&t!("common.cancel"), 0)];
                 let mut v = vec![None];
                 if keys.len() > 1 {
-                    b.push(btn("Next computer", 0));
+                    b.push(btn(&t!("dialog.next-computer"), 0));
                     v.push(Some(false));
                 }
-                b.push(btn("Use this computer", 1));
+                b.push(btn(&t!("dialog.use-computer"), 1));
                 v.push(Some(true));
                 (
-                    "Turn on rooted debugging?".into(),
-                    format!(
-                        "This computer will be able to run commands as root over the USB cable: it can read and change \
-                         everything on this device, including the passcode, and install software. It ends after a \
-                         restart or after {} hours.\n\n{name}{}\nKey fingerprint {}\n\nCheck it against `tdt key` on the computer.",
+                    t!("dialog.root-title"),
+                    t!(
+                        "dialog.root-pick-body",
                         rootdebug::LIFETIME / 3600,
-                        if keys.len() > 1 { format!(" ({} of {})", at % keys.len() + 1, keys.len()) } else { String::new() },
+                        name,
+                        if keys.len() > 1 { t!("dialog.of", at % keys.len() + 1, keys.len()) } else { String::new() },
                         rootdebug::fingerprint(key)
                     ),
                     b,
@@ -429,45 +420,38 @@ impl Shell {
                 )
             }
             Ask::RootInfo(why) => (
-                "Rooted debugging stays off".into(),
+                t!("dialog.root-off-title"),
                 match why {
-                    RootInfo::Passcode => format!(
-                        "Rooted debugging needs a passcode of at least {} digits. Set a longer one in Settings › Security, then try again.",
-                        rootdebug::MIN_PASSCODE
-                    ),
-                    RootInfo::PasscodeAgain => "Your passcode has to be set once more for rooted debugging: Settings › Security › \
-                                                Change passcode (you may keep the same one)."
-                        .into(),
-                    RootInfo::NoComputer => "No computer is allowed yet. Connect one over USB with `tdt` and allow it here first.".into(),
-                    RootInfo::Failed => "The auth service did not turn it on. Try again after a restart.".into(),
+                    RootInfo::Passcode => t!("dialog.root-passcode", rootdebug::MIN_PASSCODE),
+                    RootInfo::PasscodeAgain => t!("dialog.root-passcode-again"),
+                    RootInfo::NoComputer => t!("dialog.root-no-computer"),
+                    RootInfo::Failed => t!("dialog.root-failed"),
                 },
-                vec![btn("OK", 1)],
+                vec![btn(&t!("dialog.ok"), 1)],
                 vec![None],
                 None,
             ),
             Ask::Update { wipe } => (
-                "Installing software update".into(),
+                t!("dialog.update-title"),
                 format!(
-                    "The device restarts by itself in a few minutes. Do not unplug it or switch it off.{}",
-                    if *wipe { " All data on the user partition is erased and Setup starts again." } else { "" }
+                    "{}{}",
+                    t!("dialog.update-body"),
+                    if *wipe { t!("dialog.update-wipe") } else { String::new() }
                 ),
                 vec![],
                 vec![],
                 None,
             ),
             Ask::FactoryReset => (
-                "Erase everything?".into(),
-                "Everything on this device is deleted: accounts and their passwords, Wi-Fi networks, paired \
-                 Bluetooth devices, the passcode, settings, and the files and data of all apps. Taunix then \
-                 restarts and Setup begins again.\n\nThis cannot be undone."
-                    .into(),
-                vec![btn("Cancel", 0), btn("Erase everything", 2)],
+                t!("dialog.erase-title"),
+                t!("dialog.erase-body"),
+                vec![btn(&t!("common.cancel"), 0), btn(&t!("dialog.erase-button"), 2)],
                 vec![None, Some(true)],
                 None,
             ),
             Ask::Erasing => (
-                "Erasing…".into(),
-                "The device restarts in a moment. Do not unplug it or switch it off.".into(),
+                t!("dialog.erasing-title"),
+                t!("dialog.erasing-body"),
                 vec![],
                 vec![],
                 None,
@@ -475,12 +459,9 @@ impl Shell {
             Ask::TdtAuth { key, peer } => {
                 let fp: Vec<&str> = (0..16).step_by(4).map(|i| &key[i..i + 4]).collect();
                 (
-                    "Allow USB debugging?".into(),
-                    format!(
-                        "The computer {peer} wants to control this device: shell, screenshots, touch input.\n\nKey fingerprint\n{}",
-                        fp.join(":")
-                    ),
-                    vec![btn("Deny", 0), btn("Allow", 1)],
+                    t!("dialog.tdt-title"),
+                    t!("dialog.tdt-body", peer, fp.join(":")),
+                    vec![btn(&t!("dialog.deny"), 0), btn(&t!("dialog.allow"), 1)],
                     vec![None, Some(true)],
                     Some(60),
                 )
@@ -496,14 +477,14 @@ impl Shell {
         ui.set_progress(-1.0);
         if matches!(a, Ask::Update { .. }) {
             ui.set_progress(0.0);
-            ui.set_progress_text("Checking the update…".into());
+            ui.set_progress_text(t!("dialog.checking-update").into());
             let t = slint::Timer::default();
             t.start(slint::TimerMode::Repeated, Duration::from_millis(700), || {
                 with(|sh| {
                     let ui = &sh.w.dialog;
                     if let Some(p) = update_progress() {
                         ui.set_progress(p);
-                        ui.set_progress_text(format!("Checking the update… {} %", (p * 100.0).round() as i32).into());
+                        ui.set_progress_text(t!("dialog.checking-update-percent", (p * 100.0).round() as i32).into());
                     }
                 });
             });

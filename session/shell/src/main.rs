@@ -23,6 +23,7 @@
 //!
 //! Navigation is the state machine in taunix-nav: every action asks it first and is dropped if the
 //! current state does not allow it.
+taunix_i18n::load!();
 mod aod;
 mod boot;
 mod applock;
@@ -47,6 +48,7 @@ use taunix_theme::Look;
 use taunix_core::{apps, control, hw, rootdebug, settings::Settings, tdt};
 use taunix_nav::{Event as Ev, Nav, State};
 use taunix_wallpaper as wp;
+use taunix_i18n::t;
 pub use taunix_wl::{Anchor, KeyboardInteractivity, LayerKind, LayerSpec};
 use wayland_client::{backend::ObjectId, Proxy};
 
@@ -533,13 +535,13 @@ impl Shell {
     pub fn app_look(&mut self, app_id: &str) -> (slint::Image, String) {
         let ic = self.w.stage.global::<Icon>();
         if app_id == taunix_core::SETTINGS_APP_ID {
-            return (ic.get_settings(), "Settings".into());
+            return (ic.get_settings(), t!("shell.settings"));
         }
         if app_id == taunix_core::SETUP_APP_ID {
-            return (ic.get_tune(), "Setup".into());
+            return (ic.get_tune(), t!("shell.setup"));
         }
         let app = self.app_for(app_id).cloned();
-        let name = app.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| if app_id.is_empty() { "App".into() } else { app_id.into() });
+        let name = app.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| if app_id.is_empty() { t!("shell.app") } else { app_id.into() });
         let img = app.and_then(|a| {
             let icon = a.icon.clone()?;
             self.icons
@@ -808,7 +810,7 @@ impl Shell {
         let v: serde_json::Value = serde_json::from_str(arg).unwrap_or_default();
         let timer = v["kind"] == "timer";
         let label = v["label"].as_str().unwrap_or("");
-        let title = if timer { "Time is up".to_string() } else if label.is_empty() { "Alarm".to_string() } else { label.to_string() };
+        let title = if timer { t!("shell.time-up") } else if label.is_empty() { t!("shell.alarm") } else { label.to_string() };
         eprintln!("taunix-shell: ringing: {title}");
         self.w.ring.set_heading(title.into());
         self.w.ring.set_can_snooze(!timer);
@@ -1001,13 +1003,13 @@ impl Shell {
     pub fn root_done(&mut self) {
         let ic = self.w.hud.global::<Icon>().get_terminal();
         let sub = if !usb_link_up() {
-            "Connect the USB cable to the computer".to_string()
+            t!("shell.connect-usb")
         } else if taunix_core::DEBUG_BUILD {
             "tdt --root".to_string()
         } else {
-            format!("tdt --root, for {} hours", rootdebug::LIFETIME / 3600)
+            t!("shell.root-hours", rootdebug::LIFETIME / 3600)
         };
-        self.hud_show(ic, "Rooted debugging is on", &sub, None);
+        self.hud_show(ic, &t!("shell.root-on"), &sub, None);
     }
 
     /// Settings › Developer › Rooted debugging: the question (debug), or computer, then passcode (release).
@@ -1117,16 +1119,16 @@ impl Shell {
             "hud" => {
                 let ic = self.w.hud.global::<Icon>();
                 match arg {
-                    "volume" => self.hud_show(ic.get_volume_up(), "Volume", "54%", Some(0.54)),
+                    "volume" => self.hud_show(ic.get_volume_up(), &t!("overlays.volume"), "54%", Some(0.54)),
                     "long" => self.hud_show(
                         ic.get_visibility_off(),
-                        "Microphone and camera are switched off",
-                        "Nothing can hear or see you until you switch them on again.",
+                        &t!("shell.mic-camera-off"),
+                        &t!("shell.nothing-hear"),
                         None,
                     ),
                     _ => {
-                        let s = format!("Stays for {} s", Settings::load().hud_seconds());
-                        self.hud_show(ic.get_info(), "Info banner", &s, None)
+                        let s = t!("shell.stays-for", Settings::load().hud_seconds());
+                        self.hud_show(ic.get_info(), &t!("shell.info-banner"), &s, None)
                     }
                 }
             }
@@ -1373,9 +1375,9 @@ fn peer_name(s: &std::os::unix::net::UnixStream) -> String {
     let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
     let r = unsafe { libc::getsockopt(s.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, &mut cr as *mut _ as *mut _, &mut len) };
     if r != 0 {
-        return "An app".into();
+        return t!("shell.an-app");
     }
-    std::fs::read_to_string(format!("/proc/{}/comm", cr.pid)).map(|s| s.trim().to_string()).ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "An app".into())
+    std::fs::read_to_string(format!("/proc/{}/comm", cr.pid)).map(|s| s.trim().to_string()).ok().filter(|s| !s.is_empty()).unwrap_or_else(|| t!("shell.an-app"))
 }
 
 /// CLI: send one command to the running shell and print the answer.
@@ -1434,6 +1436,7 @@ fn main() {
     // the boot screen's copy first: the screen is black from labwc's start until a surface is drawn
     let boot = boot::first_frame();
     let w = create_windows(boot);
+    taunix_theme::follow_language();
     let s = Settings::load();
     let size = taunix_wl::screen_size().map(|(w, h)| (w as f32, h as f32)).unwrap_or((1280.0, 800.0));
 

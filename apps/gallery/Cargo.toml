@@ -7,6 +7,7 @@ description = "Every Taunix widget on one screen, to review the look (PC, and on
 publish = false
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 taunix-theme = { path = "../../libs/theme" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "software-renderer-path", "software-renderer-systemfonts"] }
 taunix-core = { path = "../../libs/core" }

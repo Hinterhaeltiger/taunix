@@ -10,6 +10,7 @@ name = "taunix-shell"
 path = "src/main.rs"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 taunix-theme = { path = "../../libs/theme" }
 slint = { workspace = true }
 libc = "0.2"

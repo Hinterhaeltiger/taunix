@@ -9,6 +9,7 @@ use crate::{Backend, SettingsWindow};
 use serde_json::{Map, Value};
 use slint::ComponentHandle;
 use std::cell::RefCell;
+use taunix_i18n::t;
 use std::rc::Rc;
 use taunix_core::{control::send, settings::Settings};
 
@@ -63,13 +64,13 @@ impl Flow {
         self.steps.len() as i32
     }
 
-    fn welcome(&self) -> (&'static str, String, &'static str) {
+    fn welcome(&self) -> (String, String, String) {
         if self.first_run {
-            ("Welcome to Taunix", "Let’s get your device ready: Wi-Fi, the screen and a passcode. It only takes a minute. All of it can be changed later in Settings.".into(), "Set Up")
+            (t!("setup.welcome-title"), t!("setup.welcome-sub"), t!("setup.set-up"))
         } else {
             let news: Vec<&str> = self.steps.iter().filter_map(|s| CHANGES.iter().find(|c| c.0 == s.id && c.1 == s.revision).map(|c| c.2)).collect();
-            let sub = if news.is_empty() { "This update brought new settings. Take a moment to look at them.".to_string() } else { news.join(" ") };
-            ("New settings", sub, "Continue")
+            let sub = if news.is_empty() { t!("setup.update-sub") } else { news.join(" ") };
+            (t!("setup.new-settings"), sub, t!("common.continue"))
         }
     }
 
@@ -86,9 +87,9 @@ impl Flow {
             b.set_setup_next_label(label.into());
         } else if self.pos >= self.count() {
             let (title, sub, label) = if self.first_run {
-                ("You’re all set", "Swipe up from the bottom edge to go home. Settings are behind the gear on the home screen.", "Let’s go")
+                (t!("setup.all-set"), t!("setup.all-set-sub"), t!("setup.lets-go"))
             } else {
-                ("Done", "Your settings are saved.", "Close")
+                (t!("setup.done"), t!("setup.saved"), t!("common.close"))
             };
             b.set_setup_title(title.into());
             b.set_setup_sub(sub.into());

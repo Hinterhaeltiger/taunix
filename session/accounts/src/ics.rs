@@ -11,7 +11,7 @@ pub fn fetch(ag: &ureq::Agent, url: &str) -> Result<String, String> {
     }
     let text = r.body_mut().with_config().limit(32 << 20).read_to_string().map_err(|e| crate::net_text(&e))?;
     if !text.contains("BEGIN:VCALENDAR") {
-        return Err("That link is not a calendar.".into());
+        return Err(taunix_i18n::t!("accounts.not-a-calendar"));
     }
     Ok(text)
 }
@@ -79,7 +79,7 @@ pub fn events(text: &str, from: i64, to: i64) -> Vec<Event> {
         let uid = ev.get_uid().unwrap_or("").to_string();
         let base = Event {
             uid: uid.clone(),
-            title: unescape(ev.get_summary().unwrap_or("Event")),
+            title: unescape(&ev.get_summary().map_or_else(|| taunix_i18n::t!("accounts.event"), str::to_string)),
             location: unescape(ev.get_location().unwrap_or("")),
             all_day,
             start_ms: start,

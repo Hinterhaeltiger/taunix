@@ -4,6 +4,7 @@
 //! commands through the returned `Net` handle and gets `Event`s back on the worker thread (the
 //! caller forwards them to its UI thread, e.g. with `slint::invoke_from_event_loop`).
 //! Any signal from iwd/BlueZ triggers a refresh (150 ms debounce), like the Python version did.
+taunix_i18n::load!();
 use std::collections::HashMap;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};

@@ -17,7 +17,7 @@ export { Backend, Theme, NetRow, InfoRow, KeyRow, AccountRow, CalRow, WebPage }
 // Page numbers (Backend.page): the order of the sidebar rows.
 //  0 Wi-Fi  1 Bluetooth  2 Display  3 Sound  4 Keyboard  5 Security  6 Power  7 About  8 Developer  9 Accounts
 export component SettingsWindow inherits Window {
-    title: Backend.setup ? "Setup" : "Settings";
+    title: Backend.setup ? @tr("settings.setup") : @tr("settings.title");
     preferred-width: 1280px;
     preferred-height: 800px;
     default-font-family: Theme.font;
@@ -38,24 +38,24 @@ export component SettingsWindow inherits Window {
                 width: parent.width;
                 spacing: 20px;
                 alignment: start;
-                PageHeader { title: "Settings"; }
+                PageHeader { title: @tr("settings.title"); }
                 ListGroup {
-                    ListRow { divider: false; title: "Wi-Fi"; icon: Icon.wifi; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 0; clicked => { go(0); } }
-                    ListRow { title: "Bluetooth"; icon: Icon.bluetooth; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 1; clicked => { go(1); } }
+                    ListRow { divider: false; title: @tr("settings.wifi");icon: Icon.wifi; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 0; clicked => { go(0); } }
+                    ListRow { title: @tr("settings.bluetooth");icon: Icon.bluetooth; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 1; clicked => { go(1); } }
                 }
                 ListGroup {
-                    ListRow { divider: false; title: "Accounts"; icon: Icon.account-circle; icon-color: #e8a27c; trailing: Trailing.chevron; selected: Backend.page == 9; clicked => { go(9); } }
+                    ListRow { divider: false; title: @tr("settings.accounts");icon: Icon.account-circle; icon-color: #e8a27c; trailing: Trailing.chevron; selected: Backend.page == 9; clicked => { go(9); } }
                 }
                 ListGroup {
-                    ListRow { divider: false; title: "Display"; icon: Icon.light-mode; icon-color: #ffb35c; trailing: Trailing.chevron; selected: Backend.page == 2; clicked => { go(2); } }
-                    ListRow { title: "Sound"; icon: Icon.volume-up; icon-color: #ff7a8a; trailing: Trailing.chevron; selected: Backend.page == 3; clicked => { go(3); } }
-                    ListRow { title: "Keyboard"; icon: Icon.keyboard; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 4; clicked => { go(4); } }
+                    ListRow { divider: false; title: @tr("settings.display");icon: Icon.light-mode; icon-color: #ffb35c; trailing: Trailing.chevron; selected: Backend.page == 2; clicked => { go(2); } }
+                    ListRow { title: @tr("settings.sound");icon: Icon.volume-up; icon-color: #ff7a8a; trailing: Trailing.chevron; selected: Backend.page == 3; clicked => { go(3); } }
+                    ListRow { title: @tr("settings.keyboard");icon: Icon.keyboard; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 4; clicked => { go(4); } }
                 }
                 ListGroup {
-                    ListRow { divider: false; title: "Security"; icon: Icon.lock; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 5; clicked => { go(5); } }
-                    ListRow { title: "Power"; icon: Icon.power-settings-new; icon-color: #6fd49a; trailing: Trailing.chevron; selected: Backend.page == 6; clicked => { go(6); } }
-                    ListRow { title: "About"; icon: Icon.info; icon-color: #c39bff; trailing: Trailing.chevron; selected: Backend.page == 7; clicked => { go(7); } }
-                    if Backend.developer: ListRow { title: "Developer"; icon: Icon.code; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 8; clicked => { go(8); } }
+                    ListRow { divider: false; title: @tr("settings.security");icon: Icon.lock; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 5; clicked => { go(5); } }
+                    ListRow { title: @tr("settings.power");icon: Icon.power-settings-new; icon-color: #6fd49a; trailing: Trailing.chevron; selected: Backend.page == 6; clicked => { go(6); } }
+                    ListRow { title: @tr("settings.about");icon: Icon.info; icon-color: #c39bff; trailing: Trailing.chevron; selected: Backend.page == 7; clicked => { go(7); } }
+                    if Backend.developer: ListRow { title: @tr("settings.developer");icon: Icon.code; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 8; clicked => { go(8); } }
                 }
             }
         }

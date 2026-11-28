@@ -1,0 +1,33 @@
+{
+  "calendar.accounts": "calendar.accounts",
+  "calendar.add-account": "calendar.add-account",
+  "calendar.all-day": "calendar.all-day",
+  "calendar.connect-heading": "calendar.connect-heading",
+  "calendar.connect-text": "calendar.connect-text",
+  "calendar.days-ago": "calendar.days-ago",
+  "calendar.events": [
+    "calendar.events",
+    "calendar.events"
+  ],
+  "calendar.in-days": "calendar.in-days",
+  "calendar.next-up": "calendar.next-up",
+  "calendar.no-events": "calendar.no-events",
+  "calendar.no-upcoming": "calendar.no-upcoming",
+  "calendar.nothing-planned": "calendar.nothing-planned",
+  "calendar.nothing-text": "calendar.nothing-text",
+  "calendar.now": "calendar.now",
+  "calendar.now-until": "calendar.now-until",
+  "calendar.past-midnight": "calendar.past-midnight",
+  "calendar.synced-hours": "calendar.synced-hours",
+  "calendar.synced-min": "calendar.synced-min",
+  "calendar.synced-now": "calendar.synced-now",
+  "calendar.syncing": "calendar.syncing",
+  "calendar.title": "calendar.title",
+  "calendar.title-when": "calendar.title-when",
+  "calendar.today": "calendar.today",
+  "calendar.today-at": "calendar.today-at",
+  "calendar.tomorrow": "calendar.tomorrow",
+  "calendar.tomorrow-at": "calendar.tomorrow-at",
+  "calendar.until": "calendar.until",
+  "calendar.yesterday": "calendar.yesterday"
+}

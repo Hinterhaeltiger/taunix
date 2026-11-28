@@ -30,6 +30,7 @@ Alpine Linux (aarch64, musl) for touch devices. Everything on screen and every T
 | `llm` | the on-device language model (`llama-server`) |
 | `perf` | frame timing |
 | `ringtones` | the device's ringtones (`assets/ringtones/`): list with name and artist from the files' tags, looping player |
+| `i18n` | translations: `lang/` files per program, `@tr` / `t!`, one language for the whole system |
 | `wl` | Slint platform for layer-shell surfaces (shell, OSK) |
 | `theme` | **global theming**: the design system (`theme/slint`: Theme, Icon, controls, lists, surfaces, keypad) imported as `@taunix/index.slint`, `Look` (colours + wallpaper + text size) and `apply!` for every app's `Theme` |
 

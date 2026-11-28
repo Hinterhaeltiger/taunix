@@ -2,6 +2,7 @@
 //! with events; they are turned into list rows on the UI thread.
 use crate::{Backend, NetRow, SettingsWindow};
 use slint::{ComponentHandle, ModelRc, VecModel};
+use taunix_i18n::t;
 use taunix_net::{self as net, Event, Status};
 
 /// 0..3 bars from dBm (the same thresholds the Python Settings used).
@@ -22,9 +23,9 @@ fn wifi_rows(w: &net::Wifi) -> Vec<NetRow> {
             title: n.name.as_str().into(),
             subtitle: match n.status {
                 Some(s) => status_line(s),
-                None if n.known => "Saved",
-                None if n.kind == "open" => "Open",
-                None => "",
+                None if n.known => t!("network.saved"),
+                None if n.kind == "open" => t!("network.open"),
+                None => String::new(),
             }
             .into(),
             level: signal_level(n.dbm),
@@ -37,12 +38,12 @@ fn wifi_rows(w: &net::Wifi) -> Vec<NetRow> {
         .collect()
 }
 
-fn status_line(s: Status) -> &'static str {
+fn status_line(s: Status) -> String {
     match s {
-        Status::Connecting => "Connecting…",
-        Status::Connected => "Connected",
-        Status::WrongPassword => "Wrong password",
-        Status::Failed => "Could not connect",
+        Status::Connecting => t!("network.connecting"),
+        Status::Connected => t!("network.connected"),
+        Status::WrongPassword => t!("network.wrong-password"),
+        Status::Failed => t!("network.failed"),
     }
 }
 
@@ -52,7 +53,7 @@ fn bt_rows(b: &net::Bluetooth) -> Vec<NetRow> {
         .map(|d| NetRow {
             id: d.path.as_str().into(),
             title: d.name.as_str().into(),
-            subtitle: if d.busy { "Working…" } else if d.connected { "Connected" } else if d.paired { "Paired" } else { "" }.into(),
+            subtitle: if d.busy { t!("network.working") } else if d.connected { t!("network.connected") } else if d.paired { t!("network.paired") } else { String::new() }.into(),
             level: 0,
             secured: false,
             connected: d.connected,
@@ -63,31 +64,32 @@ fn bt_rows(b: &net::Bluetooth) -> Vec<NetRow> {
         .collect()
 }
 
-fn wifi_status(w: &net::Wifi) -> &'static str {
+// "Connected" stays English: setup.slint compares the Wi-Fi status with it.
+fn wifi_status(w: &net::Wifi) -> String {
     if !w.available {
-        "No Wi-Fi device"
+        t!("network.no-wifi")
     } else if !w.powered {
-        "Wi-Fi is off"
+        t!("network.wifi-off")
     } else if w.scanning && w.networks.is_empty() {
-        "Searching…"
+        t!("network.searching")
     } else if w.connecting {
-        "Connecting…"
+        t!("network.connecting")
     } else if w.connected.is_some() {
-        "Connected"
+        "Connected".into()
     } else {
-        "Not connected"
+        t!("network.not-connected")
     }
 }
 
-fn bt_status(b: &net::Bluetooth) -> &'static str {
+fn bt_status(b: &net::Bluetooth) -> String {
     if !b.available {
-        "No Bluetooth adapter"
+        t!("network.no-bt")
     } else if !b.powered {
-        "Bluetooth is off"
+        t!("network.bt-off")
     } else if b.discovering {
-        "Searching for devices…"
+        t!("network.searching-devices")
     } else {
-        ""
+        String::new()
     }
 }
 
@@ -139,7 +141,7 @@ pub fn connect(ui: &SettingsWindow) -> net::Net {
             let b = ui.global::<Backend>();
             b.set_ask_password("".into());
             if ok {
-                b.set_wifi_status("Connecting…".into());
+                b.set_wifi_status(t!("network.connecting").into());
             }
         }
     });

@@ -13,6 +13,7 @@ name = "taunix-accountsd"
 path = "src/main.rs"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { workspace = true }
@@ -27,3 +28,6 @@ sha2 = "0.10"
 getrandom = "0.2"
 
 [dev-dependencies]
+
+[build-dependencies]
+taunix-i18n = { path = "../../libs/i18n" }

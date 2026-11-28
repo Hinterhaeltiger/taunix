@@ -10,6 +10,7 @@
 //! `{"timer_ringtone":id}`, `{"stopwatch":"start"|"pause"|"lap"|"reset"}`, `{"ring":"stop"|"snooze"}`.
 //! Ringtones (`"ringtone"` of an alarm, the timer's) are taunix-ringtones ids.
 //! State: $XDG_DATA_HOME/taunix/clock.json (alarms survive a restart).
+taunix_i18n::load!();
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::mpsc::{channel, RecvTimeoutError};

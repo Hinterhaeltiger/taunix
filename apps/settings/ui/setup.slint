@@ -8,10 +8,10 @@ import { Page } from "pages/page.slint";
 
 // Brightness and wallpaper. (Sound, the info banner and "turn screen off" are not part of Setup.)
 component SetupDisplay inherits Page {
-    title: "Display";
-    subtitle: "Brightness and wallpaper";
+    title: @tr("settings.display");
+    subtitle: @tr("setup.display-sub");
     ListGroup {
-        title: "Brightness";
+        title: @tr("display.brightness");
         ControlRow {
             Slider {
                 value: Backend.brightness;
@@ -22,19 +22,19 @@ component SetupDisplay inherits Page {
         }
         ListRow {
             divider: false;
-            title: "Adaptive brightness";
-            subtitle: "Follows the light around the device";
+            title: @tr("display.adaptive");
+            subtitle: @tr("display.adaptive-sub");
             trailing: Trailing.switch;
             checked: Backend.adaptive-brightness;
             toggled(on) => { Backend.adaptive-brightness = on; Backend.set-setting("adaptive_brightness", on ? 1 : 0); }
         }
     }
     ListGroup {
-        title: "Wallpaper";
+        title: @tr("display.wallpaper");
         ListRow {
             divider: false;
-            title: "Random shape";
-            subtitle: "A new shape and colours of its own";
+            title: @tr("setup.random-shape");
+            subtitle: @tr("setup.random-shape-sub");
             icon: Icon.wallpaper;
             icon-color: #6aa7ff;
             trailing: Trailing.radio;
@@ -42,8 +42,8 @@ component SetupDisplay inherits Page {
             clicked => { Backend.wallpaper-mode = 1; Backend.set-setting("wallpaper_mode", 1); }
         }
         ListRow {
-            title: "Solid colour";
-            subtitle: "One plain colour";
+            title: @tr("setup.solid");
+            subtitle: @tr("setup.solid-sub");
             icon: Icon.palette;
             icon-color: #ffb35c;
             trailing: Trailing.radio;
@@ -51,8 +51,8 @@ component SetupDisplay inherits Page {
             clicked => { Backend.wallpaper-mode = 0; Backend.set-setting("wallpaper_mode", 0); }
         }
         ListRow {
-            title: "Pictures";
-            subtitle: "From the Backgrounds folder";
+            title: @tr("setup.pictures");
+            subtitle: @tr("setup.pictures-sub");
             icon: Icon.grid-view;
             icon-color: #6fd49a;
             trailing: Trailing.radio;
@@ -60,8 +60,8 @@ component SetupDisplay inherits Page {
             clicked => { Backend.wallpaper-mode = 2; Backend.set-setting("wallpaper_mode", 2); }
         }
         if Backend.wallpaper-mode == 1: ListRow {
-            title: "New wallpaper";
-            subtitle: "Colours of the system follow it";
+            title: @tr("display.new-wallpaper");
+            subtitle: @tr("display.wallpaper-sub");
             trailing: Backend.wallpaper-busy ? Trailing.busy : Trailing.chevron;
             clicked => { Backend.new-wallpaper(); }
         }
@@ -88,7 +88,7 @@ component SetupSecurity inherits Rectangle {
         }
         Text {
             horizontal-alignment: center;
-            text: Backend.pc-enabled ? "Passcode set" : "Choose a passcode";
+            text: Backend.pc-enabled ? @tr("setup.passcode-set") : @tr("setup.choose-passcode");
             color: Theme.text;
             font-size: Theme.title;
             font-weight: 700;
@@ -96,8 +96,8 @@ component SetupSecurity inherits Rectangle {
         Text {
             horizontal-alignment: center;
             text: Backend.pc-enabled
-                ? "It is asked after a restart and whenever the screen turns on."
-                : "It protects your device: it is asked after a restart and whenever the screen turns on. 4 to 32 digits.";
+                ? @tr("setup.passcode-asked")
+                : @tr("setup.passcode-protects");
             color: Theme.text-dim;
             font-size: Theme.body;
             wrap: word-wrap;
@@ -106,7 +106,7 @@ component SetupSecurity inherits Rectangle {
             alignment: center;
             padding-top: 8px;
             Button {
-                text: Backend.pc-enabled ? "Change passcode" : "Choose passcode";
+                text: Backend.pc-enabled ? @tr("setup.change-passcode") : @tr("setup.choose-passcode-button");
                 kind: Backend.pc-enabled ? ButtonKind.tonal : ButtonKind.filled;
                 clicked => { Backend.pc-start(Backend.pc-enabled ? "change" : "on"); }
             }
@@ -128,7 +128,7 @@ export component SetupFlow inherits Rectangle {
     property <float> leave: root.finishing ? 1 : 0;
     animate leave { duration: 700ms; easing: cubic-bezier(0.2, 0, 0, 1); }
     // steps that may be skipped say so until they are done
-    property <string> next-label: Backend.setup-page == 0 && Backend.wifi-status != "Connected" ? "Skip" : "Next";
+    property <string> next-label: Backend.setup-page == 0 && Backend.wifi-status != "Connected" ? @tr("common.skip") : @tr("common.next");
     property <bool> can-next: !root.busy && (Backend.setup-page != 5 || (Backend.pc-enabled && Backend.pc-step == ""));
     background: Theme.background;
 
@@ -163,7 +163,7 @@ export component SetupFlow inherits Rectangle {
                 height: 56px;
                 alignment: space-between;
                 if root.welcome: Button {
-                    text: "Accessibility";
+                    text: @tr("setup.accessibility");
                     icon: Icon.accessibility;
                     kind: ButtonKind.tonal;
                     clicked => { Backend.setup-a11y = true; }
@@ -195,7 +195,7 @@ export component SetupFlow inherits Rectangle {
                 Rectangle {
                     width: 180px;
                     Button {
-                        text: "Back";
+                        text: @tr("common.back");
                         kind: ButtonKind.text;
                         enabled: !root.busy;
                         width: parent.width;
@@ -220,12 +220,12 @@ export component SetupFlow inherits Rectangle {
                 }
                 if !root.entering-code: Rectangle {
                     width: 180px;
-                    Button { text: root.next-label; enabled: root.can-next; width: parent.width; clicked => { Backend.setup-next(); } }
+                    Button { text: root.next-label;enabled: root.can-next; width: parent.width; clicked => { Backend.setup-next(); } }
                 }
                 if root.entering-code: Rectangle {
                     width: 180px;
                     Button {
-                        text: "Confirm";
+                        text: @tr("common.confirm");
                         width: parent.width;
                         // choosing: 4 to 32 digits; repeating: the code completes by itself at its length
                         enabled: Backend.pc-length == 0 ? Backend.pc-filled >= 4 : false;
@@ -257,9 +257,9 @@ export component SetupFlow inherits Rectangle {
             a11y-col := VerticalLayout {
                 padding: 28px;
                 spacing: 8px;
-                Text { text: "Accessibility"; color: Theme.text; font-size: Theme.headline; font-weight: 700; }
+                Text { text: @tr("setup.accessibility"); color: Theme.text; font-size: Theme.headline; font-weight: 700; }
                 ControlRow {
-                    title: "Text size";
+                    title: @tr("display.text-size");
                     value: Backend.text-step-names[Backend.text-step];
                     divider: false;
                     StepSlider {
@@ -270,8 +270,8 @@ export component SetupFlow inherits Rectangle {
                     }
                 }
                 ListRow {
-                    title: "High contrast";
-                    subtitle: "Stronger colours and outlines";
+                    title: @tr("setup.high-contrast");
+                    subtitle: @tr("setup.high-contrast-sub");
                     divider: false;
                     trailing: Trailing.switch;
                     checked: Backend.high-contrast;
@@ -280,7 +280,7 @@ export component SetupFlow inherits Rectangle {
                 HorizontalLayout {
                     alignment: end;
                     padding-top: 12px;
-                    Button { text: "Done"; clicked => { Backend.setup-a11y = false; } }
+                    Button { text: @tr("common.done");clicked => { Backend.setup-a11y = false; } }
                 }
             }
         }

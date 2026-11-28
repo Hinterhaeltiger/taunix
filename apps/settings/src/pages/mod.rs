@@ -8,6 +8,7 @@ mod accounts;
 mod developer;
 mod display;
 mod keyboard;
+mod language;
 mod network;
 mod passcode_flow;
 mod power;
@@ -20,6 +21,7 @@ pub fn connect(ui: &SettingsWindow) {
     display::connect(ui);
     sound::connect(ui);
     keyboard::connect(ui);
+    language::connect(ui);
     power::connect(ui);
     security::connect(ui);
     about::connect(ui);
@@ -33,7 +35,10 @@ pub fn connect(ui: &SettingsWindow) {
         network::opened(&net, page);
         let Some(ui) = weak.upgrade() else { return };
         match page {
-            2 => display::refresh(&ui),
+            2 => {
+                display::refresh(&ui);
+                language::refresh(&ui);
+            }
             3 => sound::refresh(&ui),
             5 => security::refresh(&ui),
             7 => about::refresh(&ui),

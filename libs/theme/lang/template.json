@@ -1,0 +1,10 @@
+{
+  "theme.camera-covered": "theme.camera-covered",
+  "theme.camera-covered-hint": "theme.camera-covered-hint",
+  "theme.camera-error": "theme.camera-error",
+  "theme.camera-missing": "theme.camera-missing",
+  "theme.camera-missing-hint": "theme.camera-missing-hint",
+  "theme.camera-off": "theme.camera-off",
+  "theme.camera-off-hint": "theme.camera-off-hint",
+  "theme.confirm": "theme.confirm"
+}

@@ -10,11 +10,13 @@
 //! Changing a token (colour, radius, type scale) is therefore one edit in `slint/theme.slint`; changing
 //! how colours are derived from the wallpaper is one edit in `taunix-wallpaper`.
 pub mod fade;
+mod language;
 mod look;
 
 #[cfg(feature = "build")]
 pub mod build;
 
+pub use language::follow_language;
 pub use look::Look;
 
 /// Folder with the `.slint` files of the design system.

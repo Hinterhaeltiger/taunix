@@ -43,7 +43,7 @@ export component PasscodePrompt inherits HorizontalLayout {
             alignment: start;
             spacing: 12px;
             if root.cancel-text != "": Button { text: root.cancel-text; kind: ButtonKind.text; clicked => { root.cancel(); } }
-            if root.confirm: Button { text: "Confirm"; enabled: root.confirm-enabled; clicked => { root.confirmed(); } }
+            if root.confirm: Button { text: @tr("theme.confirm");enabled: root.confirm-enabled; clicked => { root.confirmed(); } }
         }
     }
     VerticalLayout {

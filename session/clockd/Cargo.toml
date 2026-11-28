@@ -6,8 +6,12 @@ description = "Taunix clock service: alarms, timer and stopwatch, rings even whe
 license = "GPL-3.0-or-later"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { workspace = true }
 taunix-core = { path = "../../libs/core" }
 taunix-ringtones = { path = "../../libs/ringtones" }
+
+[build-dependencies]
+taunix-i18n = { path = "../../libs/i18n" }

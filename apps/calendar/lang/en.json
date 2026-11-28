@@ -1,0 +1,33 @@
+{
+  "calendar.accounts": "Accounts",
+  "calendar.add-account": "Add account",
+  "calendar.all-day": "All day",
+  "calendar.connect-heading": "Connect your calendars",
+  "calendar.connect-text": "Add iCloud, Google, Microsoft or any other calendar in Settings › Accounts. Your events show up here.",
+  "calendar.days-ago": "{} days ago",
+  "calendar.events": [
+    "{n} event",
+    "{n} events"
+  ],
+  "calendar.in-days": "In {} days",
+  "calendar.next-up": "Next up",
+  "calendar.no-events": "no events",
+  "calendar.no-upcoming": "No upcoming events",
+  "calendar.nothing-planned": "Nothing planned",
+  "calendar.nothing-text": "No events in the next four weeks.",
+  "calendar.now": "Now",
+  "calendar.now-until": "{} · now, until {}",
+  "calendar.past-midnight": "past midnight",
+  "calendar.synced-hours": "Synced {} h ago",
+  "calendar.synced-min": "Synced {} min ago",
+  "calendar.synced-now": "Synced just now",
+  "calendar.syncing": "Syncing…",
+  "calendar.title": "Calendar",
+  "calendar.title-when": "{} · {}",
+  "calendar.today": "Today",
+  "calendar.today-at": "today{}",
+  "calendar.tomorrow": "Tomorrow",
+  "calendar.tomorrow-at": "tomorrow{}",
+  "calendar.until": "until {}",
+  "calendar.yesterday": "Yesterday"
+}

@@ -5,6 +5,7 @@
 //! The conversation is kept in ~/.local/share/taunix/chat.json and comes back when Chat is opened again;
 //! the unsent text of the input field is kept in the lifecycle state file (`taunix_core::lifecycle`), so
 //! Chat can be ended in the background at any time.
+taunix_i18n::load!();
 use slint::{ComponentHandle, Model as _, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -14,6 +15,7 @@ use taunix_theme::Look;
 
 use taunix_llm as llm;
 use taunix_llm::text;
+use taunix_i18n::t;
 mod voice;
 
 slint::include_modules!();
@@ -91,6 +93,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
     let ui = ChatWindow::new()?;
+    taunix_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
     taunix_theme::watch_keyboard!(ui);
     let history = load_history();
@@ -184,7 +187,7 @@ fn set_model_state(ui: &ChatWindow, state: &str, detail: &str) {
 fn start_model(ui: &ChatWindow) {
     let Some(model) = llm::installed() else {
         let m = &llm::MODELS[0];
-        set_model_state(ui, "missing", &format!("{} · {:.1} GB", m.name, m.size as f64 / 1e9));
+        set_model_state(ui, "missing", &t!("chat.model-size", m.name, format!("{:.1}", m.size as f64 / 1e9)));
         return;
     };
     ui.global::<Chat>().set_model_name(model.name.into());
@@ -231,7 +234,7 @@ fn download(ui: &ChatWindow) {
         });
         let _ = weak.upgrade_in_event_loop(move |ui| match r {
             Ok(()) => start_model(&ui),
-            Err(e) => set_model_state(&ui, "error", &format!("Download failed: {e}")),
+            Err(e) => set_model_state(&ui, "error", &t!("chat.download-failed", e)),
         });
     });
 }
@@ -269,16 +272,16 @@ fn send(ui: &ChatWindow, text: String) {
                 };
                 let _ = w.upgrade_in_event_loop(move |_| update_last(&text, true, ""));
             }),
-            None => Err("the model is not running".into()),
+            None => Err(t!("chat.not-running")),
         };
         drop(guard);
         let answer = answer.lock().unwrap().trim().to_string();
         let stopped = stop.load(Ordering::Relaxed);
         let _ = weak.upgrade_in_event_loop(move |ui| {
             let note = match &r {
-                Ok(Some(tps)) if ui.global::<Chat>().get_developer() => format!("{tps:.1} tokens/s"),
+                Ok(Some(tps)) if ui.global::<Chat>().get_developer() => t!("chat.tokens-per-second", format!("{tps:.1}")),
                 Err(e) => e.clone(),
-                _ if stopped => "Stopped".into(),
+                _ if stopped => t!("chat.stopped"),
                 _ => String::new(),
             };
             update_last(&text::display(&answer), false, &note);

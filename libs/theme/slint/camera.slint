@@ -15,14 +15,14 @@ export component CameraView inherits Rectangle {
     property <bool> live: root.state == CameraState.live;
     property <bool> small: root.height < 220px;       // thumbnails: icon and title only
     property <string> title:
-        root.state == CameraState.covered ? "The camera cover is closed" :
-        root.state == CameraState.disabled ? "The camera is off" :
-        root.state == CameraState.missing ? "No camera" :
-        root.state == CameraState.error ? "The camera is not working" : "";
+        root.state == CameraState.covered ? @tr("theme.camera-covered") :
+        root.state == CameraState.disabled ? @tr("theme.camera-off") :
+        root.state == CameraState.missing ? @tr("theme.camera-missing") :
+        root.state == CameraState.error ? @tr("theme.camera-error") : "";
     property <string> hint:
-        root.state == CameraState.covered ? "Slide the cover open to use the camera" :
-        root.state == CameraState.disabled ? "Press the microphone and camera button to turn it on" :
-        root.state == CameraState.missing ? "This device has no camera apps can use" :
+        root.state == CameraState.covered ? @tr("theme.camera-covered-hint") :
+        root.state == CameraState.disabled ? @tr("theme.camera-off-hint") :
+        root.state == CameraState.missing ? @tr("theme.camera-missing-hint") :
         root.state == CameraState.error ? root.message : "";
     background: #000000;
     border-radius: root.radius;

@@ -1,12 +1,14 @@
 //! taunix-alarm (shown as "Alarm"/"Clock"): alarms, timer and stopwatch. A view of taunix-clockd,
 //! which keeps them and rings (also when this app has been ended in the background). The app
 //! only remembers which page was open.
+taunix_i18n::load!();
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
 use taunix_clockd::{now_ms, Alarm, Clock as Model_};
+use taunix_i18n::t;
 use taunix_theme::Look;
 
 mod sounds;
@@ -91,9 +93,9 @@ fn next_text(c: &Model_, now: i64) -> String {
             } else {
                 format!("{} ", DAYS[wd])
             };
-            format!("Next: {day}{}, {}", hhmm(h, m), taunix_clockd::until_text(t - now))
+            t!("alarm.next", day, hhmm(h, m), taunix_clockd::until_text(t - now))
         }
-        None => "No alarm set".into(),
+        None => t!("alarm.no-alarm"),
     }
 }
 
@@ -113,12 +115,12 @@ fn refresh(ui: &AlarmWindow) {
                 c.set_timer_ends(match t.end_ms {
                     Some(e) => {
                         let (h, mi, _) = taunix_clockd::hm(e);
-                        format!("Rings at {}", hhmm(h, mi))
+                        t!("alarm.rings-at", hhmm(h, mi))
                     }
-                    None => "Paused".into(),
+                    None => t!("alarm.paused"),
                 }
                 .into());
-                c.set_timer_summary(format!("{}{}", hms(left), if t.end_ms.is_none() { " · paused" } else { "" }).into());
+                c.set_timer_summary(if t.end_ms.is_none() { t!("alarm.paused-summary", hms(left)) } else { hms(left) }.into());
             }
             None => {
                 c.set_timer_state("idle".into());
@@ -153,7 +155,7 @@ fn update(ui: &AlarmWindow, m: Model_) {
     let rows: Vec<Lap> = (0..laps.len())
         .rev()
         .map(|i| Lap {
-            name: format!("Lap {}", i + 1).into(),
+            name: t!("alarm.lap", i + 1).into(),
             lap: stopwatch_text(laps[i] - if i > 0 { laps[i - 1] } else { 0 }).into(),
             total: stopwatch_text(laps[i]).into(),
         })
@@ -170,6 +172,7 @@ fn days_model(days: [bool; 7]) -> ModelRc<bool> {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ui = AlarmWindow::new()?;
+    taunix_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
     taunix_theme::watch_keyboard!(ui);
     let c = ui.global::<Clock>();

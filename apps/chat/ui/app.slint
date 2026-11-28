@@ -99,9 +99,9 @@ component ModelCard {
             padding: 32px;
             spacing: 16px;
             Text {
-                text: Chat.model-state == "error" ? (Chat.model-detail.character-count > 0 && Chat.model-name == "" ? "Something went wrong" : "The model could not start")
-                    : Chat.model-state == "downloading" ? "Downloading the language model"
-                    : "Download a language model";
+                text: Chat.model-state == "error" ? (Chat.model-detail.character-count > 0 && Chat.model-name == "" ? @tr("chat.something-wrong") : @tr("chat.model-not-start"))
+                    : Chat.model-state == "downloading" ? @tr("chat.downloading-model")
+                    : @tr("chat.download-model");
                 color: Theme.text;
                 font-size: Theme.headline;
                 font-weight: 600;
@@ -109,8 +109,7 @@ component ModelCard {
             }
             Text {
                 text: Chat.model-state == "error" ? Chat.model-detail
-                    : "Chat runs the model on this device: what you type stays here. It needs a one-time download ("
-                      + Chat.model-detail + ").";
+                    : @tr("chat.privacy-download", Chat.model-detail);
                 color: Theme.text-dim;
                 font-size: Theme.body;
                 wrap: word-wrap;
@@ -129,25 +128,25 @@ component ModelCard {
                     }
                 }
                 Text {
-                    text: round(Chat.progress * 100) + " %";
+                    text: @tr("chat.percent", round(Chat.progress * 100));
                     color: Theme.text-faint;
                     font-size: Theme.caption;
                 }
             }
             if Chat.model-state == "error": HorizontalLayout {
                 alignment: end;
-                Button { text: "Try again"; kind: ButtonKind.tonal; clicked => { Chat.retry(); } }
+                Button { text: @tr("common.try-again"); kind: ButtonKind.tonal; clicked => { Chat.retry(); } }
             }
             if Chat.model-state == "missing": HorizontalLayout {
                 alignment: end;
-                Button { text: "Download"; clicked => { Chat.download(); } }
+                Button { text: @tr("chat.download"); clicked => { Chat.download(); } }
             }
         }
     }
 }
 
 export component ChatWindow inherits Window {
-    title: "Chat";
+    title: @tr("chat.title");
     preferred-width: 1280px;
     preferred-height: 800px;
     default-font-family: Theme.font;
@@ -177,10 +176,10 @@ export component ChatWindow inherits Window {
             VerticalLayout {
                 alignment: center;
                 spacing: 2px;
-                Text { text: "Chat"; color: Theme.text; font-size: Theme.title; font-weight: 700; }
+                Text { text: @tr("chat.title"); color: Theme.text; font-size: Theme.title; font-weight: 700; }
                 Text {
-                    text: Chat.model-state == "loading" ? "Starting " + Chat.model-name + " …"
-                        : Chat.model-state == "ready" ? Chat.model-name + " · on this device"
+                    text: Chat.model-state == "loading" ? @tr("chat.starting", Chat.model-name)
+                        : Chat.model-state == "ready" ? @tr("chat.on-device", Chat.model-name)
                         : "";
                     color: Theme.text-dim;
                     font-size: Theme.caption;
@@ -189,7 +188,7 @@ export component ChatWindow inherits Window {
             if Chat.model-state == "loading": Spinner { y: (parent.height - self.height) / 2; }
             Rectangle { horizontal-stretch: 1; }
             if Chat.messages.length > 0: Button {
-                text: "New chat";
+                text: @tr("chat.new-chat");
                 icon: Icon.add;
                 kind: ButtonKind.tonal;
                 enabled: !Chat.busy;
@@ -215,9 +214,9 @@ export component ChatWindow inherits Window {
                         Image { source: Icon.chat; width: 40px; height: 40px; colorize: Theme.accent; }
                     }
                 }
-                Text { text: "Ask anything"; color: Theme.text; font-size: Theme.title; font-weight: 600; horizontal-alignment: center; }
+                Text { text: @tr("chat.ask-anything"); color: Theme.text; font-size: Theme.title; font-weight: 600; horizontal-alignment: center; }
                 Text {
-                    text: "The model runs on this device. Nothing you type leaves it.";
+                    text: @tr("chat.nothing-leaves");
                     color: Theme.text-dim;
                     font-size: Theme.body;
                     horizontal-alignment: center;
@@ -272,7 +271,7 @@ export component ChatWindow inherits Window {
                 spacing: 12px;
                 TextField {
                     text <=> Chat.draft;
-                    placeholder: root.ready ? "Message" : "Waiting for the model …";
+                    placeholder: root.ready ? @tr("chat.message") : @tr("chat.waiting-model");
                     accepted => { root.submit(); }
                 }
                 Rectangle {

@@ -15,6 +15,7 @@
 //! WebKit processes).
 #[path = "../engine_env.rs"]
 mod engine_env;
+taunix_i18n::load!();
 use libloading::Library;
 use std::ffi::{c_char, c_double, c_int, c_uint, c_ulong, c_void, CStr, CString};
 use std::io::{BufRead, Write};

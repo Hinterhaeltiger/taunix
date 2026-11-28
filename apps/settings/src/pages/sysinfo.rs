@@ -1,4 +1,5 @@
 //! What About and Developer show about the device. Parsers are separate functions so they can be tested.
+use taunix_i18n::t;
 
 pub fn pretty_name(os_release: &str) -> Option<String> {
     os_release.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).map(|v| v.trim().trim_matches('"').to_string())
@@ -6,12 +7,12 @@ pub fn pretty_name(os_release: &str) -> Option<String> {
 
 pub fn memory_gb(meminfo: &str) -> Option<String> {
     let kb: f64 = meminfo.lines().find_map(|l| l.strip_prefix("MemTotal:"))?.split_whitespace().next()?.parse().ok()?;
-    Some(format!("{:.1} GB", kb / 1_048_576.0))
+    Some(t!("sysinfo.gb", format!("{:.1}", kb / 1_048_576.0)))
 }
 
 pub fn uptime_text(proc_uptime: &str) -> Option<String> {
     let up = proc_uptime.split_whitespace().next()?.parse::<f64>().ok()? as u64;
-    Some(if up >= 86_400 { format!("{}d {}h", up / 86_400, up % 86_400 / 3600) } else { format!("{}h {}m", up / 3600, up % 3600 / 60) })
+    Some(if up >= 86_400 { t!("sysinfo.days-hours", up / 86_400, up % 86_400 / 3600) } else { t!("sysinfo.hours-minutes", up / 3600, up % 3600 / 60) })
 }
 
 fn read(path: &str) -> String {
@@ -30,7 +31,7 @@ pub fn storage() -> Option<String> {
     let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
     (unsafe { libc::statvfs(path.as_ptr(), &mut st) } == 0).then(|| {
         let (free, total) = (st.f_bavail as f64 * st.f_frsize as f64, st.f_blocks as f64 * st.f_frsize as f64);
-        format!("{:.1} GB free of {:.1} GB", free / 1e9, total / 1e9)
+        t!("sysinfo.storage", format!("{:.1}", free / 1e9), format!("{:.1}", total / 1e9))
     })
 }
 
@@ -55,13 +56,13 @@ pub struct Info {
 pub fn gather() -> Info {
     let (name, kernel) = uname();
     Info {
-        device: taunix_device::get().map(|p| p.name.clone()).unwrap_or_else(|_| "Unknown device".into()),
+        device: taunix_device::get().map(|p| p.name.clone()).unwrap_or_else(|_| t!("sysinfo.unknown-device")),
         name,
         system: pretty_name(&read("/etc/os-release")).unwrap_or_else(|| "Linux".into()),
         kernel,
         memory: memory_gb(&read("/proc/meminfo")).unwrap_or_default(),
         storage: storage().unwrap_or_default(),
-        ip: local_ip().unwrap_or_else(|| "Not connected".into()),
+        ip: local_ip().unwrap_or_else(|| t!("network.not-connected")),
         uptime: uptime_text(&read("/proc/uptime")).unwrap_or_default(),
     }
 }

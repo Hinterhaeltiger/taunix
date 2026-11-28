@@ -12,7 +12,7 @@ export component PasscodeEntry inherits PasscodePrompt {
     length: Backend.pc-length;
     filled: Backend.pc-filled;
     wrong: Backend.pc-message != "";
-    cancel-text: root.buttons ? "Cancel" : "";
+    cancel-text: root.buttons ? @tr("common.cancel") : "";
     confirm: root.buttons && Backend.pc-length == 0;
     confirm-enabled: Backend.pc-filled >= 4;
     digit(d) => { Backend.pc-digit(d); }
@@ -24,34 +24,34 @@ export component PasscodeEntry inherits PasscodePrompt {
 }
 
 export component SecurityPage inherits Page {
-    title: "Security";
+    title: @tr("settings.security");
     subtitle: Backend.pc-status;
     VerticalLayout {
         spacing: 24px;
         ListGroup {
-            footer: "Asked after a restart and whenever the screen turns on. 4 to 32 digits.";
+            footer: @tr("security.passcode-footer");
             ListRow {
                 divider: false;
-                title: "Passcode";
+                title: @tr("security.passcode");
                 icon: Icon.lock;
                 trailing: Trailing.switch;
                 checked: Backend.pc-enabled;
                 toggled(on) => { Backend.pc-start(on ? "on" : "off"); }
             }
             if Backend.pc-enabled: ListRow {
-                title: "Change passcode…";
+                title: @tr("security.change-passcode");
                 trailing: Trailing.chevron;
                 clicked => { Backend.pc-start("change"); }
             }
         }
         ListGroup {
-            title: "Always-on display";
+            title: @tr("security.always-on");
             footer: Backend.pc-enabled
-                ? "While the always-on display shows, the screen stays unlocked: tapping it goes straight back to what you were doing. When the display ends (schedule or screen off without it), the screen locks."
-                : "Turn on the passcode first.";
+                ? @tr("security.always-on-footer")
+                : @tr("security.passcode-first");
             ListRow {
                 divider: false;
-                title: "Skip passcode after always-on display";
+                title: @tr("security.skip-passcode");
                 icon: Icon.dark-mode;
                 enabled: Backend.pc-enabled;
                 trailing: Trailing.switch;
@@ -60,10 +60,10 @@ export component SecurityPage inherits Page {
             }
         }
         ListGroup {
-            title: "App lock";
+            title: @tr("security.app-lock");
             footer: Backend.pc-enabled
-                ? "These apps ask for the passcode every time they open, also from Recents. Their pictures in Recents are hidden."
-                : "Turn on the passcode to lock apps.";
+                ? @tr("security.app-lock-footer")
+                : @tr("security.app-lock-off");
             for app[i] in Backend.lock-apps: ListRow {
                 divider: i < Backend.lock-apps.length - 1;
                 title: app.name;

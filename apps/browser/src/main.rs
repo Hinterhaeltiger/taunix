@@ -1,4 +1,5 @@
 //! Taunix Browser: one page, an address bar and back/forward/reload. `taunix-browser [URL]`.
+taunix_i18n::load!();
 use slint::ComponentHandle;
 use taunix_browser::{Event, WebView};
 use taunix_theme::Look;
@@ -23,6 +24,7 @@ fn shot(page: &str, out: &str, loading: bool) -> Result<(), Box<dyn std::error::
     slint::platform::set_platform(Box::new(P(win.clone()))).map_err(|e| format!("{e:?}"))?;
     win.set_size(slint::PhysicalSize::new(w, h));
     let ui = BrowserWindow::new()?;
+    taunix_theme::follow_language();
     let p = ui.global::<WebPage>();
     p.set_frame(slint::Image::load_from_path(std::path::Path::new(page)).map_err(|_| "page image")?);
     p.set_url("https://example.com/".into());
@@ -52,6 +54,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let ui = BrowserWindow::new()?;
+    taunix_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
     taunix_theme::watch_keyboard!(ui);
     // an address given to us, else where we were last, else the start page

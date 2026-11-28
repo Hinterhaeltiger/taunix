@@ -2,6 +2,7 @@
 //!
 //! Every file format matches what the Python UI wrote (settings.json, passcode, tdt-authorized),
 //! so old and new programs can run side by side during the move.
+taunix_i18n::load!();
 pub mod apps;
 pub mod attest;
 pub mod authd;

@@ -3,7 +3,7 @@ import { Backend } from "../backend.slint";
 import { Page } from "page.slint";
 
 export component AboutPage inherits Page {
-    title: "About";
+    title: @tr("settings.about");
     ListGroup {
         footer: Backend.dev-hint;
         for r[i] in Backend.about: ListRow {
@@ -16,10 +16,10 @@ export component AboutPage inherits Page {
         }
     }
     ListGroup {
-        ListRow { divider: false; title: "Set up again…"; icon: Icon.settings; trailing: Trailing.chevron; clicked => { Backend.setup-again(); } }
+        ListRow { divider: false; title: @tr("about.setup-again"); icon: Icon.settings; trailing: Trailing.chevron; clicked => { Backend.setup-again(); } }
     }
     ListGroup {
-        footer: "Deletes all accounts, settings, files and apps' data. The passcode is asked first.";
-        ListRow { divider: false; title: "Factory reset…"; icon: Icon.delete; danger: true; trailing: Trailing.chevron; clicked => { Backend.factory-reset(); } }
+        footer: @tr("about.reset-footer");
+        ListRow { divider: false; title: @tr("about.factory-reset"); icon: Icon.delete; danger: true; trailing: Trailing.chevron; clicked => { Backend.factory-reset(); } }
     }
 }

@@ -6,6 +6,10 @@ description = "Wi-Fi (iwd) and Bluetooth (BlueZ) over D-Bus, with both agents, o
 license = "GPL-3.0-or-later"
 
 [dependencies]
+taunix-i18n = { path = "../../libs/i18n" }
 zbus = { workspace = true }
 async-channel = "2"
 serde = "1"
+
+[build-dependencies]
+taunix-i18n = { path = "../../libs/i18n" }

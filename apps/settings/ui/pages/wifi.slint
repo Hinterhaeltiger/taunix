@@ -14,7 +14,7 @@ export global WifiRule {
 export component WifiPage inherits Page {
     in property <bool> inline-password: true;
     property <bool> asking: Backend.ask-password != "" && root.inline-password;
-    title: root.asking ? "" : "Wi-Fi";
+    title: root.asking ? "" : @tr("settings.wifi");
     subtitle: root.asking ? "" : Backend.wifi-status;
 
     if !root.asking: VerticalLayout {
@@ -22,7 +22,7 @@ export component WifiPage inherits Page {
         ListGroup {
             ListRow {
                 divider: false;
-                title: "Wi-Fi";
+                title: @tr("settings.wifi");
                 icon: Backend.wifi-on ? Icon.wifi : Icon.wifi-off;
                 trailing: Trailing.switch;
                 checked: Backend.wifi-on;
@@ -31,7 +31,7 @@ export component WifiPage inherits Page {
             }
         }
         if Backend.wifi-on && Backend.wifi-rows.length > 0: ListGroup {
-            title: "Networks";
+            title: @tr("wifi.networks");
             for n[i] in Backend.wifi-rows: NetListRow {
                 divider: i > 0;
                 entry: n;
@@ -42,17 +42,17 @@ export component WifiPage inherits Page {
     if root.asking: VerticalLayout {
         spacing: 20px;
         padding-top: 48px;
-        Text { text: "Password for “" + Backend.ask-password + "”"; color: Theme.text; font-size: Theme.headline; wrap: word-wrap; }
+        Text { text: @tr("wifi.password-for", Backend.ask-password); color: Theme.text; font-size: Theme.headline; wrap: word-wrap; }
         pw := TextField {
-            placeholder: "Password";
+            placeholder: @tr("wifi.password");
             password: true;
             accepted(t) => { if WifiRule.ok(t.character-count) { Backend.answer-password(t, true); self.text = ""; } }
         }
         HorizontalLayout {
             alignment: end;
             spacing: 12px;
-            Button { text: "Cancel"; kind: ButtonKind.text; clicked => { Backend.answer-password("", false); pw.text = ""; } }
-            Button { text: "Connect"; enabled: WifiRule.ok(pw.text.character-count); clicked => { Backend.answer-password(pw.text, true); pw.text = ""; } }
+            Button { text: @tr("common.cancel"); kind: ButtonKind.text; clicked => { Backend.answer-password("", false); pw.text = ""; } }
+            Button { text: @tr("wifi.connect");enabled: WifiRule.ok(pw.text.character-count); clicked => { Backend.answer-password(pw.text, true); pw.text = ""; } }
         }
     }
 }
@@ -60,13 +60,13 @@ export component WifiPage inherits Page {
 // The password asked in a popup over whatever is shown (Setup). Skip leaves Wi-Fi out altogether.
 export component PasswordPopup inherits Popup {
     callback skip();
-    heading: "Password for “" + Backend.ask-password + "”";
-    note: "8 to 63 characters";
+    heading: @tr("wifi.password-for", Backend.ask-password);
+    note: @tr("wifi.length-note");
     function connect() {
         if WifiRule.ok(field.text.character-count) { Backend.answer-password(field.text, true); field.text = ""; }
     }
     field := TextField {
-        placeholder: "Password";
+        placeholder: @tr("wifi.password");
         password: true;
         // typing starts at once
         init => { self.grab-focus(); }
@@ -76,7 +76,7 @@ export component PasswordPopup inherits Popup {
         alignment: end;
         spacing: 10px;
         padding-top: 8px;
-        Button { text: "Skip"; kind: ButtonKind.text; clicked => { field.text = ""; root.skip(); } }
-        Button { text: "Connect"; enabled: WifiRule.ok(field.text.character-count); clicked => { root.connect(); } }
+        Button { text: @tr("common.skip"); kind: ButtonKind.text; clicked => { field.text = ""; root.skip(); } }
+        Button { text: @tr("wifi.connect");enabled: WifiRule.ok(field.text.character-count); clicked => { root.connect(); } }
     }
 }

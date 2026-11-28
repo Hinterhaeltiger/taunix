@@ -3,6 +3,7 @@ use super::passcode_flow::{Flow, Kind, Outcome};
 use crate::{Backend, LockApp, SettingsWindow};
 use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
+use taunix_i18n::t;
 use std::rc::Rc;
 use taunix_core::authd::{self, Status};
 use taunix_core::passcode;
@@ -56,9 +57,17 @@ fn render_apps(ui: &SettingsWindow) {
     let on = Settings::load().app_lock();
     let rows: Vec<LockApp> = APP_LOCK_APPS
         .iter()
-        .map(|(id, name)| LockApp { id: (*id).into(), name: (*name).into(), on: on.iter().any(|o| o == id) })
+        .map(|(id, name)| LockApp { id: (*id).into(), name: app_name(name).into(), on: on.iter().any(|o| o == id) })
         .collect();
     ui.global::<Backend>().set_lock_apps(std::rc::Rc::new(slint::VecModel::from(rows)).into());
+}
+
+/// The name of a built-in app-lock entry (APP_LOCK_APPS keeps English names).
+fn app_name(name: &str) -> String {
+    match name {
+        "Browser" => t!("security.browser"),
+        other => other.to_string(),
+    }
 }
 
 /// Store a new passcode (None = remove it) in the auth service, the only place it is kept.
@@ -71,18 +80,18 @@ fn save(old: Option<&str>, new: Option<&str>) -> Result<(), String> {
             let _ = passcode::set(None);
             Ok(())
         }
-        Ok("wrong") => Err("Not saved: the passcode did not match".into()),
+        Ok("wrong") => Err(t!("security.not-saved")),
         Ok(w) if w.starts_with("wait ") => Err(wait_message(w)),
         _ => {
             eprintln!("taunix-settings: passcode: {r:?}");
-            Err("Could not save the passcode".into())
+            Err(t!("security.could-not-save"))
         }
     }
 }
 
 fn wait_message(answer: &str) -> String {
     let secs: u64 = answer.trim_start_matches("wait ").trim().parse().unwrap_or(30);
-    format!("Too many wrong passcodes. Try again in {} s.", secs.max(1))
+    t!("security.too-many", secs.max(1))
 }
 
 /// A code is complete: advance the flow, store the result when it is finished.
@@ -107,7 +116,12 @@ fn complete(ui: &SettingsWindow, flow: &Shared, code: String) {
         Outcome::Next => render(ui, &slot, None),
         Outcome::Finished(new, msg) => {
             let msg = match save(f.current(), new.as_deref()) {
-                Ok(()) => msg.to_string(),
+                // the English messages come from passcode_flow.rs (its tests compare them)
+                Ok(()) => match msg {
+                    "Passcode set" => t!("passcode.set"),
+                    "Passcode removed" => t!("passcode.removed"),
+                    other => other.to_string(),
+                },
                 Err(m) => m,
             };
             *slot = None;

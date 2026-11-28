@@ -47,9 +47,9 @@ component DayToggle inherits Rectangle {
 }
 
 export component AlarmsPage inherits ClockPage {
-    title: "Alarms";
+    title: @tr("alarm.alarms");
     subtitle: Clock.next;
-    action: "New alarm";
+    action: @tr("alarm.new-alarm");
     action-icon: Icon.add;
     act => { Clock.edit(0); }
     if Clock.alarms.length == 0: Card {
@@ -58,17 +58,17 @@ export component AlarmsPage inherits ClockPage {
             alignment: center;
             spacing: 12px;
             HorizontalLayout { alignment: center; Image { source: Icon.alarm; width: 56px; height: 56px; colorize: Theme.text-faint; } }
-            Text { text: "No alarms yet"; color: Theme.text-dim; font-size: Theme.headline; horizontal-alignment: center; }
+            Text { text: @tr("alarm.no-alarms");color: Theme.text-dim; font-size: Theme.headline; horizontal-alignment: center; }
         }
     }
     if Clock.alarms.length > 0: ListGroup {
-        footer: "Alarms ring even when this app is closed or the device is locked.";
+        footer: @tr("alarm.ring-footer");
         for a[i] in Clock.alarms: AlarmRow { item: a; divider: i > 0; }
     }
 }
 
 export component EditPage inherits ClockPage {
-    title: Clock.edit-id == 0 ? "New alarm" : "Edit alarm";
+    title: Clock.edit-id == 0 ? @tr("alarm.new-alarm") : @tr("alarm.edit-alarm");
     back: true;
     go-back => { Clock.edit-id = -1; }
     Card {
@@ -82,8 +82,8 @@ export component EditPage inherits ClockPage {
         }
     }
     ListGroup {
-        title: "REPEAT";
-        footer: "No day selected: the alarm rings once.";
+        title: @tr("alarm.repeat");
+        footer: @tr("alarm.repeat-once");
         HorizontalLayout {
             padding: 16px;
             spacing: 8px;
@@ -96,7 +96,7 @@ export component EditPage inherits ClockPage {
         }
     }
     ListGroup {
-        title: "SOUND";
+        title: @tr("alarm.sound-section");
         ListRow {
             divider: false;
             title: Clock.ringtone-name(Clock.edit-ringtone);
@@ -106,18 +106,18 @@ export component EditPage inherits ClockPage {
         }
     }
     ListGroup {
-        title: "LABEL";
+        title: @tr("alarm.label-section");
         HorizontalLayout {
             padding: 12px;
-            TextField { text <=> Clock.edit-label; placeholder: "Alarm"; }
+            TextField { text <=> Clock.edit-label; placeholder: @tr("alarm.label-placeholder"); }
         }
     }
     HorizontalLayout {
         spacing: 12px;
         alignment: end;
-        if Clock.edit-id > 0: Button { text: "Delete"; icon: Icon.delete; kind: ButtonKind.danger; clicked => { Clock.delete(); } }
+        if Clock.edit-id > 0: Button { text: @tr("common.delete");icon: Icon.delete; kind: ButtonKind.danger; clicked => { Clock.delete(); } }
         Rectangle { horizontal-stretch: 1; }
-        Button { text: "Cancel"; kind: ButtonKind.text; clicked => { Clock.edit-id = -1; } }
-        Button { text: "Save"; icon: Icon.check; clicked => { Clock.save(); } }
+        Button { text: @tr("common.cancel");kind: ButtonKind.text; clicked => { Clock.edit-id = -1; } }
+        Button { text: @tr("common.save");icon: Icon.check; clicked => { Clock.save(); } }
     }
 }
