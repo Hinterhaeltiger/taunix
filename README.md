@@ -5,7 +5,7 @@ Alpine Linux (aarch64, musl) for touch devices. Everything on screen and every T
 | Directory | What |
 |---|---|
 | `apps/` | normal apps: [settings](apps/settings/README.md), [chat](apps/chat/README.md), [calendar](apps/calendar/README.md), [alarm](apps/alarm/README.md), [browser](apps/browser/README.md), [gallery](apps/gallery/README.md) |
-| `session/` | run as the session user: [shell](session/shell/README.md), [clockd](session/clockd/README.md), [accounts](session/accounts/README.md), [voice](session/voice/README.md) |
+| `session/` | run as the session user: [shell](session/shell/README.md), [clockd](session/clockd/README.md), [accounts](session/accounts/README.md), [voice](session/voice/README.md), [cast](session/cast/README.md) |
 | `system/` | run as root: [keyd and authd](system/keyd/README.md), [system services](system/services/README.md), [splash](system/splash/README.md) |
 | `libs/` | shared crates (below) |
 | `tools/` | [tdt](tools/tdt/README.md) (debug tool), [xtask](tools/xtask/README.md) (build); each its own workspace |

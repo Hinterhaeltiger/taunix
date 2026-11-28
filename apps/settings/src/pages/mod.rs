@@ -5,6 +5,7 @@ use slint::ComponentHandle;
 
 mod about;
 mod accounts;
+mod casting;
 mod developer;
 mod display;
 mod keyboard;
@@ -20,6 +21,7 @@ mod sysinfo;
 pub fn connect(ui: &SettingsWindow) {
     display::connect(ui);
     sound::connect(ui);
+    casting::connect(ui);
     keyboard::connect(ui);
     language::connect(ui);
     power::connect(ui);
@@ -44,6 +46,7 @@ pub fn connect(ui: &SettingsWindow) {
             7 => about::refresh(&ui),
             8 => developer::refresh(&ui),
             9 => accounts::opened(&ui),
+            10 => casting::refresh(&ui),
             _ => {}
         }
     });

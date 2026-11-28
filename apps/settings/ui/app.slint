@@ -6,16 +6,17 @@ import { KeyboardPage } from "pages/keyboard.slint";
 import { PowerPage } from "pages/power.slint";
 import { SetupFlow } from "setup.slint";
 import { WifiPage } from "pages/wifi.slint";
-import { BluetoothPage } from "pages/bluetooth.slint";
+import { BluetoothPage, PairPopup } from "pages/bluetooth.slint";
 import { SecurityPage, PasscodeEntry } from "pages/security.slint";
 import { AboutPage } from "pages/about.slint";
 import { DeveloperPage } from "pages/developer.slint";
+import { CastingPage } from "pages/casting.slint";
 import { AccountsPage, AccountPopup, GoogleSheet, WebPage } from "pages/accounts.slint";
 
 export { Backend, Theme, NetRow, InfoRow, KeyRow, AccountRow, CalRow, WebPage }
 
 // Page numbers (Backend.page): the order of the sidebar rows.
-//  0 Wi-Fi  1 Bluetooth  2 Display  3 Sound  4 Keyboard  5 Security  6 Power  7 About  8 Developer  9 Accounts
+//  0 Wi-Fi  1 Bluetooth  2 Display  3 Sound  4 Keyboard  5 Security  6 Power  7 About  8 Developer  9 Accounts  10 Casting
 export component SettingsWindow inherits Window {
     title: Backend.setup ? @tr("settings.setup") : @tr("settings.title");
     preferred-width: 1280px;
@@ -49,6 +50,7 @@ export component SettingsWindow inherits Window {
                 ListGroup {
                     ListRow { divider: false; title: @tr("settings.display");icon: Icon.light-mode; icon-color: #ffb35c; trailing: Trailing.chevron; selected: Backend.page == 2; clicked => { go(2); } }
                     ListRow { title: @tr("settings.sound");icon: Icon.volume-up; icon-color: #ff7a8a; trailing: Trailing.chevron; selected: Backend.page == 3; clicked => { go(3); } }
+                    ListRow { title: @tr("settings.casting");icon: Icon.cast; icon-color: #c39bff; trailing: Trailing.chevron; selected: Backend.page == 10; clicked => { go(10); } }
                     ListRow { title: @tr("settings.keyboard");icon: Icon.keyboard; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 4; clicked => { go(4); } }
                 }
                 ListGroup {
@@ -71,12 +73,15 @@ export component SettingsWindow inherits Window {
             if Backend.page == 7: AboutPage { }
             if Backend.page == 8: DeveloperPage { }
             if Backend.page == 9: AccountsPage { }
+            if Backend.page == 10: CastingPage { }
         }
     }
 
     // adding an account: a popup over the list, or Google's sign-in page over everything
     if !Backend.setup && Backend.page == 9 && (Backend.acc-view == "form" || Backend.acc-view == "microsoft"): AccountPopup { width: parent.width; height: parent.height; }
     if !Backend.setup && Backend.page == 9 && Backend.acc-view == "google": GoogleSheet { width: parent.width; height: parent.height; }
+
+    if !Backend.setup && Backend.pair-name != "": PairPopup { width: parent.width; height: parent.height; }
 
     // entering a passcode: over the whole window, like the lock screen
     if !Backend.setup && Backend.pc-step != "": Rectangle {

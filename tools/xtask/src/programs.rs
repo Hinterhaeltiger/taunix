@@ -17,6 +17,7 @@ const PROGRAMS: &[(&str, &str, &str, u32)] = &[
     ("taunix-clockd", "taunix-clockd", "bin", 0o755),
     ("taunix-accounts", "taunix-accountsd", "bin", 0o755),
     ("taunix-calendar", "taunix-calendar", "bin", 0o755),
+    ("taunix-cast", "taunix-castd", "bin", 0o755),
     ("taunix-browser", "taunix-browser", "bin", 0o755),
     // 0711: readable by no user program, so the kernel keeps it non-dumpable (taunix-keyd gives it the login key)
     ("taunix-browser", "taunix-webview", "bin", 0o711),

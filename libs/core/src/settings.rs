@@ -43,6 +43,9 @@ impl Settings {
     pub fn bool(&self, key: &str) -> bool {
         self.map.get(key).and_then(Value::as_bool).unwrap_or(false)
     }
+    pub fn bool_or(&self, key: &str, default: bool) -> bool {
+        self.map.get(key).and_then(Value::as_bool).unwrap_or(default)
+    }
     pub fn int(&self, key: &str) -> Option<i64> {
         self.map.get(key).and_then(Value::as_i64)
     }
@@ -72,6 +75,18 @@ impl Settings {
         } else {
             "left"
         }
+    }
+    /// Casting (taunix-castd, Settings > Casting), each on unless switched off: phones play here over Bluetooth,
+    pub fn cast_bluetooth(&self) -> bool {
+        self.bool_or("cast_bluetooth", true)
+    }
+    /// the device is an AirPlay speaker on the network,
+    pub fn airplay_speaker(&self) -> bool {
+        self.bool_or("airplay_speaker", true)
+    }
+    /// and a Spotify speaker (debug builds).
+    pub fn spotify_speaker(&self) -> bool {
+        self.bool_or("spotify_speaker", true)
     }
     /// Experimental: a strip along the screen edge with the privacy indicator (else a corner pill).
     pub fn system_bar(&self) -> bool {

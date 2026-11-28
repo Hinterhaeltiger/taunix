@@ -117,6 +117,20 @@ export global Backend {
     in property <[NetRow]> bt-rows;
     callback set-bt(bool);
     callback bt-tap(string);
+    in property <bool> bt-visible;
+    in property <string> bt-name;       // what other devices see
+    callback set-bt-visible(bool);
+    in property <string> pair-name;     // a device asking to pair
+    in property <string> pair-code;     // "" when it shows none
+    callback answer-pair(bool);
+
+    // ---- casting (taunix-castd)
+    in-out property <bool> cast-bluetooth;
+    in-out property <bool> cast-airplay;
+    in-out property <bool> cast-spotify;
+    in property <bool> cast-airplay-available: true;
+    in property <bool> cast-spotify-available;    // debug builds with spotifyd
+    callback set-cast(string, bool);              // settings key, on
 
     // ---- security (passcode)
     in property <bool> pc-enabled;

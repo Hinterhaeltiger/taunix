@@ -16,7 +16,8 @@ const PRESENT: &str = "
     /usr/share/alsa/ucm2/ucm.conf /usr/local/share/taunix/os-release /etc/init.d/taunix-hwd /etc/init.d/tdtd-root
     /etc/init.d/taunix-keyd /usr/local/sbin/taunix-keyd /etc/init.d/taunix-authd /usr/local/sbin/taunix-authd
     /etc/init.d/taunix-splash /usr/local/sbin/taunix-splash /usr/local/bin/taunix-webview /usr/bin/pipewire
-    /usr/bin/wireplumber";
+    /usr/bin/wireplumber /usr/lib/spa-0.2/bluez5/libspa-bluez5.so /etc/bluetooth/main.conf
+    /usr/local/bin/taunix-castd /usr/bin/shairport-sync";
 
 const EXECUTABLE: &str = "
     /init /usr/local/sbin/taunix-firstboot /usr/local/sbin/taunix-datamount /usr/local/sbin/taunix-usb
@@ -35,7 +36,8 @@ const GONE: &str = "
 const DEBUG_ONLY: &str = "
     /root/.ssh/authorized_keys /usr/sbin/sshd /bin/bbsuid /usr/local/bin/taunix-gallery
     /usr/local/share/applications/taunix-gallery.desktop /usr/libexec/libinput/libinput-debug-events /usr/bin/evtest
-    /usr/bin/wayland-info /usr/bin/fastfetch /usr/bin/wlr-randr /usr/bin/firefox";
+    /usr/bin/wayland-info /usr/bin/fastfetch /usr/bin/wlr-randr /usr/bin/firefox
+    /usr/bin/spotifyd";
 
 /// the programs that act on the build type carry it (taunix_core::build_type, tdtd)
 const TYPED: &str = "/usr/local/sbin/taunix-authd /usr/local/bin/taunix-shell /usr/local/bin/taunix-settings /usr/local/bin/tdtd";

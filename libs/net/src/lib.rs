@@ -13,7 +13,9 @@ use zbus::blocking::Connection;
 use zbus::zvariant::{OwnedObjectPath, OwnedValue};
 
 mod attempt;
+mod pairing;
 pub use attempt::{Attempts, Status};
+pub use pairing::PairRequest;
 
 pub const IWD: &str = "net.connman.iwd";
 pub const BLUEZ: &str = "org.bluez";
@@ -102,6 +104,8 @@ pub struct Bluetooth {
     pub available: bool,
     pub powered: bool,
     pub discovering: bool,
+    /// others can find this device and ask to pair
+    pub visible: bool,
     pub devices: Vec<Device>,
 }
 
@@ -179,6 +183,7 @@ pub fn bt_state(o: &Objects, busy: &[String]) -> Bluetooth {
         available: ad.is_some(),
         powered: ad.is_some_and(|a| pb(a.1, "Powered")),
         discovering: ad.is_some_and(|a| pb(a.1, "Discovering")),
+        visible: ad.is_some_and(|a| pb(a.1, "Discoverable")),
         devices,
     }
 }
@@ -211,6 +216,8 @@ pub enum Event {
     WifiConnected(Option<String>),
     /// a Bluetooth connect/pair/disconnect finished
     BluetoothDone(Option<String>),
+    /// a device asks to pair (answer with `Net::answer_pair`); None = the question is over
+    AskPair(Option<PairRequest>),
 }
 
 enum Cmd {
@@ -223,6 +230,7 @@ enum Cmd {
     BtDiscover(bool),
     BtToggle(String),
     BtDone(String),
+    BtVisible(bool, String),
 }
 
 /// Handle to the worker. Cheap to clone; all calls return immediately.
@@ -230,6 +238,7 @@ enum Cmd {
 pub struct Net {
     tx: mpsc::Sender<Cmd>,
     pending: Arc<Mutex<Option<async_channel::Sender<Option<String>>>>>,
+    pairing: pairing::Shared,
 }
 
 impl Net {
@@ -263,6 +272,13 @@ impl Net {
     /// Connected → disconnect, paired → connect, else pair + trust + connect.
     pub fn bt_toggle(&self, path: &str) {
         let _ = self.tx.send(Cmd::BtToggle(path.into()));
+    }
+    /// Let others find this device, as `name`, and ask to pair (BlueZ ends it after a few minutes).
+    pub fn bt_visible(&self, on: bool, name: &str) {
+        let _ = self.tx.send(Cmd::BtVisible(on, name.into()));
+    }
+    pub fn answer_pair(&self, yes: bool) {
+        self.pairing.lock().unwrap().answer(yes);
     }
 }
 
@@ -320,62 +336,6 @@ impl IwdAgent {
     }
 }
 
-#[derive(Debug, zbus::DBusError)]
-#[zbus(prefix = "org.bluez.Error")]
-enum BtAgentError {
-    #[zbus(error)]
-    ZBus(zbus::Error),
-    Rejected(String),
-}
-
-/// Pairing only with the device the user picked in Settings, while that pairing runs ("just works",
-/// NoInputNoOutput); every other request (a device in range pairing by itself, an untrusted device's services)
-/// is refused. Devices paired here are trusted, so BlueZ does not ask for their services.
-struct BtAgent {
-    /// the device the user is pairing now (object path)
-    pairing: Arc<Mutex<Option<String>>>,
-}
-
-impl BtAgent {
-    fn allow(&self, dev: &OwnedObjectPath, what: &str) -> Result<(), BtAgentError> {
-        if may_pair(&self.pairing.lock().unwrap(), dev.as_str()) {
-            Ok(())
-        } else {
-            eprintln!("taunix-net: bluetooth {what} from {} refused (not being paired)", dev.as_str());
-            Err(BtAgentError::Rejected("not pairing with this device".into()))
-        }
-    }
-}
-
-fn may_pair(pairing: &Option<String>, dev: &str) -> bool {
-    pairing.as_deref() == Some(dev)
-}
-
-#[zbus::interface(name = "org.bluez.Agent1")]
-impl BtAgent {
-    fn release(&self) {}
-    fn request_pin_code(&self, dev: OwnedObjectPath) -> Result<String, BtAgentError> {
-        self.allow(&dev, "PIN request").map(|()| "0000".into())
-    }
-    fn display_pin_code(&self, dev: OwnedObjectPath, _pin: String) -> Result<(), BtAgentError> {
-        self.allow(&dev, "PIN display")
-    }
-    fn request_passkey(&self, dev: OwnedObjectPath) -> Result<u32, BtAgentError> {
-        self.allow(&dev, "passkey request").map(|()| 0)
-    }
-    fn display_passkey(&self, _dev: OwnedObjectPath, _passkey: u32, _entered: u16) {}
-    fn request_confirmation(&self, dev: OwnedObjectPath, _passkey: u32) -> Result<(), BtAgentError> {
-        self.allow(&dev, "pairing")
-    }
-    fn request_authorization(&self, dev: OwnedObjectPath) -> Result<(), BtAgentError> {
-        self.allow(&dev, "pairing")
-    }
-    fn authorize_service(&self, dev: OwnedObjectPath, _uuid: String) -> Result<(), BtAgentError> {
-        self.allow(&dev, "service")
-    }
-    fn cancel(&self) {}
-}
-
 // ---------------------------------------------------------------- worker
 
 fn managed(conn: &Connection, service: &str) -> zbus::Result<Objects> {
@@ -419,12 +379,13 @@ pub fn start(on_event: impl Fn(Event) + Send + Sync + 'static) -> Net {
 pub fn start_with(agents: bool, on_event: impl Fn(Event) + Send + Sync + 'static) -> Net {
     let (tx, rx) = mpsc::channel();
     let pending = Arc::new(Mutex::new(None));
-    let net = Net { tx: tx.clone(), pending: pending.clone() };
+    let pairing = pairing::Shared::default();
+    let net = Net { tx: tx.clone(), pending: pending.clone(), pairing: pairing.clone() };
     let events: Arc<dyn Fn(Event) + Send + Sync> = Arc::new(on_event);
     std::thread::Builder::new()
         .name("taunix-net".into())
         .spawn(move || {
-            if let Err(e) = worker(rx, tx, pending, events, agents) {
+            if let Err(e) = worker(rx, tx, pending, pairing, events, agents) {
                 eprintln!("taunix-net: {e}");
             }
         })
@@ -436,17 +397,17 @@ fn worker(
     rx: mpsc::Receiver<Cmd>,
     tx: mpsc::Sender<Cmd>,
     pending: Arc<Mutex<Option<async_channel::Sender<Option<String>>>>>,
+    pairing: pairing::Shared,
     events: Arc<dyn Fn(Event) + Send + Sync>,
     agents: bool,
 ) -> zbus::Result<()> {
     let conn = Connection::system()?;
     let iwd_objs: Arc<Mutex<Objects>> = Arc::default();
-    let bt_pairing: Arc<Mutex<Option<String>>> = Arc::default();
     let attempts: Arc<Mutex<Attempts>> = Arc::default();
     if agents {
         let agent = IwdAgent { pending, names: iwd_objs.clone(), attempts: attempts.clone(), events: events.clone() };
         conn.object_server().at(AGENT_PATH, agent)?;
-        conn.object_server().at(BT_AGENT_PATH, BtAgent { pairing: bt_pairing.clone() })?;
+        conn.object_server().at(BT_AGENT_PATH, pairing::Agent { state: pairing.clone(), events: events.clone() })?;
     }
 
     // signals from either service (and their (re)appearance) -> refresh
@@ -516,13 +477,16 @@ fn worker(
             let bt = managed(&conn, BLUEZ).ok();
             if bt.is_some() && !registered.1 {
                 let p = zbus::zvariant::ObjectPath::from_static_str_unchecked(BT_AGENT_PATH);
-                registered.1 = log("bt agent", call(&conn, BLUEZ, "/org/bluez", "org.bluez.AgentManager1", "RegisterAgent", &(&p, "NoInputNoOutput"))).is_some();
+                registered.1 = log("bt agent", call(&conn, BLUEZ, "/org/bluez", "org.bluez.AgentManager1", "RegisterAgent", &(&p, "DisplayYesNo"))).is_some();
                 if registered.1 {
                     log("bt default agent", call(&conn, BLUEZ, "/org/bluez", "org.bluez.AgentManager1", "RequestDefaultAgent", &p));
                 }
             }
             registered.1 &= bt.is_some() || !agents;
             bt_objs = bt.unwrap_or_default();
+            if agents {
+                pairing::refreshed(&conn, &pairing, &bt_objs);
+            }
             events(Event::Bluetooth(bt_state(&bt_objs, &busy)));
             continue;
         };
@@ -579,7 +543,7 @@ fn worker(
                 }
                 busy.push(path.clone());
                 events(Event::Bluetooth(bt_state(&bt_objs, &busy)));
-                let (c, ev, t, pairing) = (conn.clone(), events.clone(), tx.clone(), bt_pairing.clone());
+                let (c, ev, t, pairing) = (conn.clone(), events.clone(), tx.clone(), pairing.clone());
                 std::thread::spawn(move || {
                     let dev = |m: &str| call(&c, BLUEZ, &path, "org.bluez.Device1", m, &()).map(|_| ());
                     let r = if pb(&d, "Connected") {
@@ -588,9 +552,9 @@ fn worker(
                         dev("Connect")
                     } else {
                         // the agent says yes to this device only while this runs
-                        *pairing.lock().unwrap() = Some(path.clone());
+                        pairing.lock().unwrap().outgoing = Some(path.clone());
                         let r = dev("Pair");
-                        *pairing.lock().unwrap() = None;
+                        pairing.lock().unwrap().outgoing = None;
                         r.and_then(|_| {
                             log("bt trust", set_bool(&c, BLUEZ, &path, "org.bluez.Device1", "Trusted", true));
                             dev("Connect")
@@ -601,6 +565,11 @@ fn worker(
                 });
             }
             Cmd::BtDone(path) => busy.retain(|p| *p != path),
+            Cmd::BtVisible(on, name) => {
+                if agents {
+                    pairing::set_visible(&conn, &pairing, &bt_objs, on, &name);
+                }
+            }
         }
         want_refresh = true;
     }
@@ -609,14 +578,6 @@ fn worker(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_the_device_being_paired_is_agreed_to() {
-        assert!(!may_pair(&None, "/org/bluez/hci0/dev_AA"));
-        let p = Some("/org/bluez/hci0/dev_AA".to_string());
-        assert!(may_pair(&p, "/org/bluez/hci0/dev_AA"));
-        assert!(!may_pair(&p, "/org/bluez/hci0/dev_BB"));
-    }
 
     fn obj(entries: &[(&str, &str, &[(&str, Prop)])]) -> Objects {
         let mut o = Objects::new();

@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 
 /// packages gone from packages.txt (doas, Flatpak, portals, macropad's gcompat, weston of old images)
 const GONE: &str = "doas flatpak bazaar xdg-desktop-portal xdg-desktop-portal-gtk gcompat weston weston-backend-drm weston-shell-desktop weston-terminal";
-const DEBUG_TOOLS: &str = "libinput-tools evtest wayland-utils fastfetch wlr-randr firefox";
+const DEBUG_TOOLS: &str = "libinput-tools evtest wayland-utils fastfetch wlr-randr firefox spotifyd spotifyd-openrc";
 /// installed by Alpine itself
 const BASE_PACKAGES: &[&str] = &["alpine-baselayout", "alpine-keys", "alpine-release", "apk-tools", "busybox", "musl-utils"];
 

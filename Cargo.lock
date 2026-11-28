@@ -5154,6 +5154,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "taunix-cast"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "taunix-core",
+ "taunix-device",
+]
+
+[[package]]
 name = "taunix-chat"
 version = "0.1.0"
 dependencies = [

@@ -106,12 +106,18 @@ fn handle(ui: &SettingsWindow, ev: Event) {
             b.set_bt_available(bt.available);
             b.set_bt_on(bt.powered);
             b.set_bt_status(bt_status(&bt).into());
+            b.set_bt_visible(bt.visible);
             b.set_bt_rows(ModelRc::new(VecModel::from(bt_rows(&bt))));
         }
         Event::AskPassword(name) => b.set_ask_password(name.unwrap_or_default().into()),
         Event::WifiConnected(_) => {} // the network's row says how it went
         Event::BluetoothDone(Some(err)) => b.set_bt_status(err.rsplit(':').next().unwrap_or("").trim().into()),
         Event::BluetoothDone(None) => {}
+        Event::AskPair(request) => {
+            let request = request.map(|r| (r.name, r.code.unwrap_or_default())).unwrap_or_default();
+            b.set_pair_code(request.1.into());
+            b.set_pair_name(request.0.into());
+        }
     }
 }
 
@@ -152,11 +158,26 @@ pub fn connect(ui: &SettingsWindow) -> net::Net {
     });
     let n = handle_net.clone();
     b.on_bt_tap(move |path| n.bt_toggle(&path));
+    let name = taunix_device::get().map(|p| p.name.clone()).unwrap_or_else(|_| "Taunix".into());
+    b.set_bt_name(name.as_str().into());
+    let n = handle_net.clone();
+    b.on_set_bt_visible(move |on| n.bt_visible(on, &name));
+    let n = handle_net.clone();
+    let weak = ui.as_weak();
+    b.on_answer_pair(move |yes| {
+        n.answer_pair(yes);
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<Backend>().set_pair_name("".into());
+        }
+    });
     handle_net
 }
 
-/// Searching only runs while its page is open.
+/// Searching, and being visible to others, only while the page is open.
 pub fn opened(net: &net::Net, page: i32) {
+    if page != 1 {
+        net.bt_visible(false, "");
+    }
     match page {
         0 => net.wifi_scan(),
         1 => net.bt_discover(true),

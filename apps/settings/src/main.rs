@@ -2,7 +2,7 @@
 //! One window (Slint, winit backend); the `.slint` files in `ui/` only describe the look and talk to the
 //! system through the `Backend` global, which `pages/*.rs` implement.
 //!
-//!   taunix-settings [page]          open Settings (on a page: wifi bt display sound keyboard security power about developer)
+//!   taunix-settings [page]          open Settings (on a page: wifi bt display sound keyboard security power about developer accounts casting)
 //!   taunix-setup --if-needed        only the Setup steps this user has not seen yet; exits at once if there are none
 //!   taunix-setup --all              every step again (Settings > About > Set up again)
 taunix_i18n::load!();
