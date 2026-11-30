@@ -7,6 +7,8 @@
 id = "athena"
 # what Settings › About and the assistant call the device
 name = "Echo Show 8 (2nd gen)"
+# "tab": touch screen held or close by; "tv": seen from afar, driven by a remote (the UI follows it)
+form_factor = "tab"
 
 [display]
 # the DRM connector as the compositor names it

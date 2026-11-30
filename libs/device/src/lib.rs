@@ -7,6 +7,9 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+mod form;
+pub use form::FormFactor;
+
 /// Where the image has the profile.
 pub const PATH: &str = "/usr/share/taunix/device.toml";
 /// Overrides PATH.
@@ -19,6 +22,9 @@ pub struct Profile {
     pub id: String,
     /// what the user sees ("Echo Show 8 (2nd gen)")
     pub name: String,
+    /// "tab" (touch screen, held or close) or "tv" (remote, seen from afar); tab when unset
+    #[serde(default)]
+    pub form_factor: FormFactor,
     pub display: Display,
     pub touch: Option<Touch>,
     #[serde(default)]
@@ -284,6 +290,14 @@ mod tests {
         product = "P"
     "#;
 
+    #[test]
+    fn form_factor_is_tab_or_tv() {
+        let tv = MIN.replacen("[display]", "form_factor = \"tv\"\n        [display]", 1);
+        assert_eq!(Profile::parse(&tv).unwrap().form_factor, FormFactor::Tv);
+        let phone = MIN.replacen("[display]", "form_factor = \"phone\"\n        [display]", 1);
+        assert!(Profile::parse(&phone).is_err());
+    }
+
     fn repo() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
     }
@@ -292,6 +306,7 @@ mod tests {
     fn minimal_profile_has_defaults() {
         let p = Profile::parse(MIN).unwrap();
         assert_eq!(p.display.rotation, 0);
+        assert_eq!(p.form_factor, FormFactor::Tab);
         assert_eq!(p.display.backlight, None);
         assert_eq!(p.keys, Keys::default());
         assert!(p.touch.is_none() && p.audio.is_none() && p.camera.sensor_drivers.is_empty());
@@ -303,6 +318,7 @@ mod tests {
         let p = Profile::load(&repo().join("devices/athena/device.toml")).unwrap();
         assert_eq!(p.id, "athena");
         assert_eq!(p.name, "Echo Show 8 (2nd gen)");
+        assert_eq!(p.form_factor, FormFactor::Tab);
         assert_eq!((p.display.output.as_str(), p.display.rotation), ("DSI-1", 270));
         assert_eq!(p.display.refresh, None);
         assert_eq!(p.keys.device.as_deref(), Some("gpio-keys"));

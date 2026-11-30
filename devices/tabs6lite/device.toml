@@ -6,6 +6,8 @@
 id = "tabs6lite"
 # what Settings › About and the assistant call the device
 name = "Galaxy Tab S6 Lite"
+# "tab": touch screen held or close by; "tv": seen from afar, driven by a remote (the UI follows it)
+form_factor = "tab"
 
 [display]
 # The Exynos 9611 4.14 kernel has no DRM (/dev/dri): framebuffer is /dev/fb0 (/dev/graphics/fb0 in Android).

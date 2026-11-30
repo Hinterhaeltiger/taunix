@@ -7,6 +7,7 @@ pub mod apps;
 pub mod attest;
 pub mod authd;
 pub mod control;
+pub mod form;
 pub mod hw;
 pub mod keyboard;
 pub mod lifecycle;

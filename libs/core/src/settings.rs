@@ -1,11 +1,14 @@
 //! ~/.config/taunix/settings.json: one JSON object shared by the shell, Settings, Setup and tdtd.
 //! Unknown keys are kept as they are.
+use crate::form::FormFactor;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
 /// Text size steps (Settings > Display): name and scale factor.
 pub const TEXT_STEPS: [(&str, f32); 5] = [("Small", 1.0), ("Default", 1.2), ("Large", 1.4), ("Larger", 1.65), ("Largest", 1.9)];
 pub const DEFAULT_TEXT_STEP: usize = 1;
+/// Large: a TV is seen from afar.
+pub const TV_TEXT_STEP: usize = 2;
 /// Seconds the info banner (HUD) stays.
 pub const HUD_STEPS: [u32; 6] = [1, 2, 3, 5, 8, 10];
 
@@ -54,10 +57,22 @@ impl Settings {
     }
 
     pub fn text_step(&self) -> usize {
+        self.text_step_for(crate::form::form_factor())
+    }
+    /// The chosen step, else the form factor's default.
+    pub fn text_step_for(&self, form: FormFactor) -> usize {
         match self.int("text_step") {
             Some(s) if (0..TEXT_STEPS.len() as i64).contains(&s) => s as usize,
+            _ if form == FormFactor::Tv => TV_TEXT_STEP,
             _ => DEFAULT_TEXT_STEP,
         }
+    }
+    /// Developer › Form factor: None follows the device.
+    pub fn form_factor_override(&self) -> Option<FormFactor> {
+        self.str("form_factor").and_then(FormFactor::parse)
+    }
+    pub fn set_form_factor_override(form: Option<FormFactor>) -> std::io::Result<Settings> {
+        Self::save([("form_factor".to_string(), form.map_or(Value::Null, |f| f.as_str().into()))])
     }
     pub fn text_scale(&self) -> f32 {
         TEXT_STEPS[self.text_step()].1
@@ -267,12 +282,26 @@ mod tests {
     #[test]
     fn defaults_and_bounds() {
         let d = tempfile::tempdir().unwrap();
-        assert_eq!(Settings::load_from(d.path()).text_step(), DEFAULT_TEXT_STEP);
+        assert_eq!(Settings::load_from(d.path()).text_step_for(FormFactor::Tab), DEFAULT_TEXT_STEP);
+        assert_eq!(Settings::load_from(d.path()).text_step_for(FormFactor::Tv), TV_TEXT_STEP);
         std::fs::write(Settings::file(d.path()), br#"{"text_step": 9, "hud_seconds": 4, "bar_side": "up"}"#).unwrap();
         let s = Settings::load_from(d.path());
-        assert_eq!((s.text_step(), s.hud_seconds(), s.bar_side()), (DEFAULT_TEXT_STEP, 3, "left"));
+        assert_eq!((s.text_step_for(FormFactor::Tab), s.hud_seconds(), s.bar_side()), (DEFAULT_TEXT_STEP, 3, "left"));
         std::fs::write(Settings::file(d.path()), b"[1]").unwrap();
         assert!(Settings::load_from(d.path()).map.is_empty());
+    }
+
+    #[test]
+    fn form_factor_override() {
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::load_from(d.path()).form_factor_override(), None);
+        Settings::save_in(d.path(), [("form_factor".into(), "tv".into())]).unwrap();
+        assert_eq!(Settings::load_from(d.path()).form_factor_override(), Some(FormFactor::Tv));
+        Settings::save_in(d.path(), [("form_factor".into(), "phone".into())]).unwrap();
+        assert_eq!(Settings::load_from(d.path()).form_factor_override(), None);
+        // a chosen text size wins over the TV default
+        Settings::save_in(d.path(), [("text_step".into(), 0.into())]).unwrap();
+        assert_eq!(Settings::load_from(d.path()).text_step_for(FormFactor::Tv), 0);
     }
 
     #[test]
