@@ -27,7 +27,16 @@ fn ease(t: f32) -> f32 {
 
 /// Call `step` every frame for `dur` with the eased progress 0..=1 (the last call gets exactly 1).
 /// A new tween under the same `key` replaces a running one.
-pub fn tween(key: &'static str, dur: Duration, step: impl FnMut(f32) + 'static) {
+pub fn tween(key: &'static str, dur: Duration, mut step: impl FnMut(f32) + 'static) {
+    if dur.is_zero() || !taunix_core::settings::Settings::load().animations() {
+        TWEENS.with(|m| {
+            if let Some(t) = m.borrow_mut().remove(key) {
+                t.stop();
+            }
+        });
+        step(1.0);
+        return;
+    }
     let start = Instant::now();
     let step = Rc::new(RefCell::new(step));
     let timer = slint::Timer::default();

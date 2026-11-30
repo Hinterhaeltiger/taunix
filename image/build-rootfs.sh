@@ -72,8 +72,13 @@ if [ ! -x dl/apk.static ]; then
 fi
 
 PUBKEY_TEXT=
-[ "$BUILD_TYPE" = release ] || PUBKEY_TEXT=$(cat "$PUBKEY")
-export WORK OUT HERE ROOT STAGE ALPINE_BRANCH MIRROR PUBKEY_TEXT BUILD_ID BUILD_TYPE DEVICE ROOT_LABEL
+TDT_PUBKEY=
+TDT_HOST=$(hostname 2>/dev/null || echo build-host)
+if [ "$BUILD_TYPE" != release ]; then
+	PUBKEY_TEXT=$(cat "$PUBKEY")
+	command -v tdt >/dev/null 2>&1 && TDT_PUBKEY=$(tdt key --hex 2>/dev/null || true)
+fi
+export WORK OUT HERE ROOT STAGE ALPINE_BRANCH MIRROR PUBKEY_TEXT TDT_PUBKEY TDT_HOST BUILD_ID BUILD_TYPE DEVICE ROOT_LABEL
 export PKGS="${PACKAGES[*]}"
 
 # Everything below runs as "root" in a user namespace.
@@ -119,11 +124,16 @@ if [ "$BUILD_TYPE" = debug ]; then
 	# ssh: key only, for root
 	mkdir -p "$R/root/.ssh"; chmod 700 "$R/root/.ssh"
 	printf "%s\n" "$PUBKEY_TEXT" > "$R/root/.ssh/authorized_keys"; chmod 600 "$R/root/.ssh/authorized_keys"
+	# pre-authorize this computer for tdt (seeded into /home/pad/.config/taunix/tdt-authorized on first boot)
+	if [ -n "$TDT_PUBKEY" ]; then
+		printf "%s %s\n" "$TDT_PUBKEY" "$TDT_HOST" > "$R/usr/local/share/taunix/tdt-debug-authorized"
+		chmod 644 "$R/usr/local/share/taunix/tdt-debug-authorized"
+	fi
 	# USB serial console (CDC ACM on the micro-USB port): root shell for recovery
 	echo "ttyGS0::respawn:/sbin/agetty --autologin root -L 115200 ttyGS0 vt100" >> "$R/etc/inittab"
 else
-	# no sshd (not installed), so no config for it
-	rm -rf "$R/etc/ssh"
+	# no sshd (not installed), so no config for it; tdtd is only started by taunix-shell in developer mode
+	rm -rf "$R/etc/ssh" "$R/etc/init.d/tdtd"
 	# nothing setuid may hand out root: busybox-suid is not installed (packages.txt)
 	[ ! -e "$R/bin/bbsuid" ] || { echo "release image has /bin/bbsuid" >&2; exit 1; }
 fi

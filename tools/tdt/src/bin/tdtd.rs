@@ -384,12 +384,17 @@ fn serve(mut stream: TcpStream, refuse_local: bool) -> io::Result<()> {
             Err(e) => fail(&out, &e),
         },
         "reboot" | "shutdown" => {
+            let recovery = verb == "reboot" && matches!(args.trim(), "recovery" | "--recovery");
             // answer first: the connection would not survive the command
             finish(&out, 0)?;
             std::thread::sleep(Duration::from_millis(300));
             // root directly, the session user through taunix-hwd
             let cmd = if verb == "reboot" { "/usr/local/bin/reboot" } else { "/usr/local/bin/poweroff" };
-            let _ = Command::new(cmd).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+            let mut c = Command::new(cmd);
+            if recovery {
+                c.arg("recovery");
+            }
+            let _ = c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
             Ok(())
         }
         "push" => push(stream, out, body),
@@ -706,15 +711,17 @@ fn main() {
     let mut config = std::env::var_os("TDTD_CONFIG").map(PathBuf::from);
     let mut auth = std::env::var_os("TDTD_AUTH").map(PathBuf::from);
     let mut iface = None;
+    let mut service = false;
     while let Some(a) = args.next() {
         match a.as_str() {
             "--root" => ROOT.store(true, Ordering::Relaxed),
+            "--service" => service = true,
             "--bind" => bind = args.next(),
             "--config" => config = args.next().map(PathBuf::from),
             "--auth" => auth = args.next().map(PathBuf::from),
             "--iface" => iface = args.next(),
             other => {
-                eprintln!("tdtd: unknown argument `{other}`\nusage: tdtd [--root [--auth file] [--iface name]] [--bind addr:port] [--config dir]");
+                eprintln!("tdtd: unknown argument `{other}`\nusage: tdtd [--root [--auth file] [--iface name]] [--service] [--bind addr:port] [--config dir]");
                 std::process::exit(2);
             }
         }
@@ -743,9 +750,19 @@ fn main() {
     let usb_only = root_mode() && !DEBUG_BUILD && !loopback;
     // no root daemon (debug builds too) takes connections from programs on the device itself
     let refuse_local = root_mode() && !loopback;
-    let iface = if usb_only { Some(iface.unwrap_or_else(|| USB_IFACE.into())) } else { None };
-    if !root_mode() {
-        // die with taunix-shell: developer mode is the shell's to switch (the root instance is an OpenRC service)
+    let iface = if usb_only {
+        Some(iface.unwrap_or_else(|| {
+            fs::read_to_string("/run/taunix-usb.if")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| USB_IFACE.into())
+        }))
+    } else {
+        None
+    };
+    if !root_mode() && !service {
+        // die with taunix-shell: developer mode is the shell's to switch (OpenRC services stay up on their own)
         unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) };
     }
     eprintln!("tdtd {}{} starting on {bind}{} ({})", env!("CARGO_PKG_VERSION"), if root_mode() { " (root)" } else { "" },

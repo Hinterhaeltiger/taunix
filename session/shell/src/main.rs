@@ -156,8 +156,10 @@ pub struct Shell {
     last_frame: Option<Instant>,
     backlight: hw::Backlight,
     saved_light: Option<f32>,
-    /// no gestures (Setup runs)
+    /// no gestures (Setup runs or Home button in system bar is active)
     pill_off: bool,
+    /// global transition animations (Settings > Display)
+    animations: bool,
     tdtd: Option<std::process::Child>,
     _timers: Vec<slint::Timer>,
     // ---- app lifecycle (lifecycle.rs)
@@ -502,9 +504,9 @@ impl Shell {
         self.applock_check();
     }
 
-    /// The pill stays up everywhere except in Setup.
+    /// The pill stays up everywhere except in Setup or when the Home button in the system bar replaces it.
     pub fn update_chrome(&mut self) {
-        let off = self.in_setup();
+        let off = self.in_setup() || self.privacy.home_btn;
         if off != self.pill_off {
             self.pill_off = off;
             self.w.pill.set_off(off);
@@ -736,11 +738,21 @@ impl Shell {
         each_theme!(self.w, |t| taunix_theme::apply_text_scale!(t, scale));
     }
 
+    fn apply_animations(&mut self, on: bool) {
+        self.animations = on;
+        each_theme!(self.w, |t| taunix_theme::apply_animations!(t, on));
+    }
+
     /// Colours blend to the look's scheme; its wallpaper (if it has one) cross-fades in.
     fn set_look(&mut self, look: &Look) {
         self.boot.look.get_or_insert_with(Instant::now);
         let scale = look.text_scale;
-        each_theme!(self.w, |t| taunix_theme::apply_text_scale!(t, scale));
+        let anims = look.animations;
+        self.animations = anims;
+        each_theme!(self.w, |t| {
+            taunix_theme::apply_text_scale!(t, scale);
+            taunix_theme::apply_animations!(t, anims);
+        });
         taunix_theme::fade::fade_scheme(look.scheme.clone(), |s| {
             let s = s.clone();
             with(move |sh| {
@@ -789,7 +801,11 @@ impl Shell {
 
     fn frame(&mut self) {
         let now = Instant::now();
-        let dt = self.last_frame.map(|t| (now - t).as_secs_f32()).unwrap_or(0.016).clamp(0.001, 0.05);
+        let dt = if self.animations {
+            self.last_frame.map(|t| (now - t).as_secs_f32()).unwrap_or(0.016).clamp(0.001, 0.05)
+        } else {
+            2.0
+        };
         self.last_frame = Some(now);
         let mut busy = false;
         busy |= self.stage_step(dt);
@@ -957,7 +973,9 @@ impl Shell {
         if on {
             self.start_tdtd();
         } else {
-            self.stop_tdtd();
+            if !taunix_core::DEBUG_BUILD {
+                self.stop_tdtd();
+            }
             Self::root_off();
         }
         self.privacy_read_dev();
@@ -1136,6 +1154,8 @@ impl Shell {
                 "on" | "off" => self.privacy_set_bar(arg == "on"),
                 _ => self.privacy_set_side(arg),
             },
+            "animations" => self.apply_animations(arg != "off"),
+            "nav" => self.set_nav_home_button(arg == "home"),
             "privacy" => {
                 if arg == "toggle" {
                     let open = !self.privacy.open;
@@ -1484,6 +1504,7 @@ fn main() {
         backlight: hw::Backlight::new(),
         saved_light: None,
         pill_off: false,
+        animations: s.animations(),
         tdtd: None,
         _timers: Vec::new(),
         ghosts: Vec::new(),
@@ -1503,7 +1524,11 @@ fn main() {
 
     with(|sh| {
         let scale = s.text_scale();
-        each_theme!(sh.w, |t| taunix_theme::apply_text_scale!(t, scale));
+        let anims = s.animations();
+        each_theme!(sh.w, |t| {
+            taunix_theme::apply_text_scale!(t, scale);
+            taunix_theme::apply_animations!(t, anims);
+        });
         let _ = taunix_core::settings::write_text_files(s.text_step());
         sh.w.home.set_show_fps(s.bool("show_fps") || std::env::var_os("TAUNIX_FPS").is_some());
         sh.w.home.on_open(|id, x, y, has_icon| {
@@ -1545,9 +1570,10 @@ fn main() {
 
         let _ = sh.w.home.show();
         let _ = sh.w.pill.show();
+        sh.update_chrome();
         sh.apply_pill_input();
         input(sh.w.hud.window(), Some(&[]));
-        if s.developer() {
+        if s.developer() || taunix_core::DEBUG_BUILD {
             sh.start_tdtd();
         }
         let t = slint::Timer::default();

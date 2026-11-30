@@ -24,7 +24,9 @@ log() { echo "taunix-init: $*" > /dev/kmsg 2>/dev/null; echo "taunix-init: $*"; 
 # and ssh via OpenRC on debug builds).
 if /usr/local/sbin/taunix-usb start; then
 	mkdir -p /var/lib/misc && touch /var/lib/misc/udhcpd-usb.leases
-	udhcpd -S /etc/udhcpd-usb.conf || log "udhcpd failed"
+	ifc=$(cat /run/taunix-usb.if 2>/dev/null || echo usb0)
+	sed "s/^interface .*/interface $ifc/" /etc/udhcpd-usb.conf > /run/udhcpd-usb.conf
+	udhcpd -S /run/udhcpd-usb.conf || log "udhcpd failed"
 else
 	log "usb gadget failed"
 fi

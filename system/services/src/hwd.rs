@@ -20,6 +20,7 @@ pub enum Event {
     /// true: up
     Volume(bool),
     Screenshot,
+    Power,
 }
 
 impl Event {
@@ -30,6 +31,7 @@ impl Event {
             Event::Cover(v) => format!("cover {}\n", b(*v)),
             Event::Volume(up) => format!("volume {}\n", if *up { "up" } else { "down" }),
             Event::Screenshot => "screenshot\n".into(),
+            Event::Power => "power\n".into(),
         }
     }
 
@@ -41,6 +43,7 @@ impl Event {
             ("volume", Some("up")) => Event::Volume(true),
             ("volume", Some("down")) => Event::Volume(false),
             ("screenshot", None) => Event::Screenshot,
+            ("power", None) => Event::Power,
             _ => return None,
         };
         w.next().is_none().then_some(ev)
@@ -105,6 +108,7 @@ impl State {
 pub enum Request {
     Poweroff,
     Reboot,
+    RebootRecovery,
     /// display refresh rate in Hz (refresh.rs)
     Refresh(u32),
 }
@@ -114,6 +118,7 @@ impl Request {
         match line.trim() {
             "poweroff" => Some(Request::Poweroff),
             "reboot" => Some(Request::Reboot),
+            "reboot recovery" => Some(Request::RebootRecovery),
             line => line.strip_prefix("refresh ")?.parse().ok().map(Request::Refresh),
         }
     }
@@ -122,13 +127,14 @@ impl Request {
     pub fn word(&self) -> &'static str {
         match self {
             Request::Poweroff => "poweroff",
-            Request::Reboot => "reboot",
+            Request::Reboot | Request::RebootRecovery => "reboot",
             Request::Refresh(_) => "refresh",
         }
     }
 
     pub fn line(&self) -> String {
         match self {
+            Request::RebootRecovery => "reboot recovery\n".into(),
             Request::Refresh(hz) => format!("{} {hz}\n", self.word()),
             _ => format!("{}\n", self.word()),
         }
@@ -240,7 +246,7 @@ mod tests {
 
     #[test]
     fn lines_round_trip() {
-        for e in [Event::Mute(true), Event::Mute(false), Event::Cover(true), Event::Volume(true), Event::Volume(false), Event::Screenshot] {
+        for e in [Event::Mute(true), Event::Mute(false), Event::Cover(true), Event::Volume(true), Event::Volume(false), Event::Screenshot, Event::Power] {
             assert_eq!(Event::parse(&e.line()), Some(e));
         }
         assert_eq!(Event::parse("volume sideways"), None);
@@ -272,6 +278,8 @@ mod tests {
     fn requests_and_peers() {
         assert_eq!(Request::parse("poweroff\n"), Some(Request::Poweroff));
         assert_eq!(Request::parse("reboot"), Some(Request::Reboot));
+        assert_eq!(Request::parse("reboot recovery\n"), Some(Request::RebootRecovery));
+        assert_eq!(Request::parse(&Request::RebootRecovery.line()), Some(Request::RebootRecovery));
         assert_eq!(Request::parse("reboot now"), None);
         assert_eq!(Request::parse(Request::Reboot.word()), Some(Request::Reboot));
         assert_eq!(Request::parse(&Request::Refresh(30).line()), Some(Request::Refresh(30)));

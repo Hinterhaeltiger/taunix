@@ -5224,6 +5224,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "taunix-fb"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "slint",
+ "taunix-device",
+ "wayland-client",
+ "wayland-protocols-wlr",
+]
+
+[[package]]
 name = "taunix-gallery"
 version = "0.1.0"
 dependencies = [
@@ -5231,6 +5242,7 @@ dependencies = [
  "taunix-camera",
  "taunix-core",
  "taunix-devtools",
+ "taunix-fb",
  "taunix-i18n",
  "taunix-perf",
  "taunix-theme",

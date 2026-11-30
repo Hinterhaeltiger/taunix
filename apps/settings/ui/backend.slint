@@ -63,6 +63,10 @@ export global Backend {
     callback set-bar-right(bool);
     in-out property <bool> sys-bar: false; // experimental system bar (Developer)
     callback set-sys-bar(bool);
+    in-out property <bool> animations: true;
+    callback set-animations(bool);
+    in-out property <bool> nav-home-button: false;
+    callback set-nav-home-button(bool);
     in property <bool> wallpaper-busy: false;
     callback new-wallpaper();
     // not active yet (stored only): brightness that follows the light, wallpaper source, high contrast

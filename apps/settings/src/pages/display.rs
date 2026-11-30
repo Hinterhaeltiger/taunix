@@ -19,6 +19,8 @@ pub fn connect(ui: &SettingsWindow) {
     b.set_hud_step(HUD_STEPS.iter().position(|&v| v == s.hud_seconds()).unwrap_or(2) as i32);
     b.set_bar_right(s.bar_side() == "right");
     b.set_sys_bar(s.system_bar());
+    b.set_animations(s.animations());
+    b.set_nav_home_button(s.nav_home_button());
     b.set_adaptive_brightness(s.bool("adaptive_brightness"));
     b.set_high_contrast(s.bool("high_contrast"));
     b.set_wallpaper_mode(s.int("wallpaper_mode").unwrap_or(1).clamp(0, 2) as i32);
@@ -95,6 +97,22 @@ pub fn connect(ui: &SettingsWindow) {
         worker::spawn(move || {
             let _ = Settings::save([("system_bar".to_string(), on.into())]);
             send(if on { "bar on" } else { "bar off" });
+        });
+    });
+    let weak = ui.as_weak();
+    b.on_set_animations(move |on| {
+        if let Some(ui) = weak.upgrade() {
+            taunix_theme::apply_animations!(ui.global::<Theme>(), on);
+        }
+        worker::spawn(move || {
+            let _ = Settings::save([("animations".to_string(), on.into())]);
+            send(if on { "animations on" } else { "animations off" });
+        });
+    });
+    b.on_set_nav_home_button(|home| {
+        worker::spawn(move || {
+            let _ = Settings::save([("nav_home_button".to_string(), home.into())]);
+            send(if home { "nav home" } else { "nav bar" });
         });
     });
     b.on_screen_off(|| {

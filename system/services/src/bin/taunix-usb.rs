@@ -26,7 +26,10 @@ fn start() -> Result<(), String> {
         return Ok(()); // already up
     }
     let e = |e: std::io::Error| e.to_string();
-    for d in ["strings/0x409", "configs/c.1/strings/0x409", "functions/acm.gs0", "functions/ncm.usb0"] {
+    let net_fn = p.usb.net_function.as_deref().unwrap_or("ncm");
+    let net_inst = format!("{net_fn}.usb0");
+    let net_dir = format!("functions/{net_inst}");
+    for d in ["strings/0x409", "configs/c.1/strings/0x409", "functions/acm.gs0", net_dir.as_str()] {
         fs::create_dir_all(Path::new(G).join(d)).map_err(|err| format!("{d}: {err}"))?;
     }
     w("idVendor", "0x1d6b").map_err(e)?; // Linux Foundation
@@ -39,9 +42,9 @@ fn start() -> Result<(), String> {
     w("strings/0x409/serialnumber", &p.usb.serial(&cmdline).unwrap_or_else(|| p.id.clone())).map_err(e)?;
     w("strings/0x409/manufacturer", &p.usb.manufacturer).map_err(e)?;
     w("strings/0x409/product", &p.usb.product).map_err(e)?;
-    w("configs/c.1/strings/0x409/configuration", "ACM+NCM").map_err(e)?;
+    w("configs/c.1/strings/0x409/configuration", &format!("ACM+{}", net_fn.to_ascii_uppercase())).map_err(e)?;
     w("configs/c.1/MaxPower", "250").map_err(e)?;
-    for f in ["acm.gs0", "ncm.usb0"] {
+    for f in ["acm.gs0", net_inst.as_str()] {
         let link = Path::new(G).join("configs/c.1").join(f);
         if fs::symlink_metadata(&link).is_err() {
             std::os::unix::fs::symlink(Path::new(G).join("functions").join(f), &link).map_err(|err| format!("{f}: {err}"))?;
@@ -60,8 +63,16 @@ fn start() -> Result<(), String> {
         std::thread::sleep(Duration::from_millis(100));
     }
     w("UDC", &udc.ok_or("no UDC")?).map_err(e)?;
-    let ifc = fs::read_to_string(Path::new(G).join("functions/ncm.usb0/ifname")).map(|s| s.trim().to_string()).ok().filter(|s| !s.is_empty() && !s.contains('('));
+    if net_fn == "rndis" {
+        // Samsung 4.14 f_rndis stalls TX if the interface is brought up before host enumeration
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    let ifc = fs::read_to_string(Path::new(G).join(&net_dir).join("ifname"))
+        .map(|s| s.trim().to_string())
+        .ok()
+        .filter(|s| !s.is_empty() && !s.contains('('));
     let ifc = ifc.unwrap_or_else(|| "usb0".into());
+    let _ = fs::write("/run/taunix-usb.if", format!("{ifc}\n"));
     net_up(&ifc).map_err(|err| format!("{ifc}: {err}"))
 }
 

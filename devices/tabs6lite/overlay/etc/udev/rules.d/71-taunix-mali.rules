@@ -1,0 +1,2 @@
+# The Mali GPU (kbase, no DRM): taunix-mali (user pad, render group) opens it directly.
+KERNEL=="mali0", GROUP="render", MODE="0660"

@@ -166,6 +166,11 @@ export component ChatWindow inherits Window {
     }
 
     VerticalLayout {
+        // placed and sized by hand: `column` follows the window's width, so the layout must not size the window
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
         // ---- header
         HorizontalLayout {
             padding-left: 32px;
@@ -239,15 +244,15 @@ export component ChatWindow inherits Window {
             if Chat.messages.length > 0: flick := Scroller {
                 width: parent.width;
                 height: parent.height;
-                viewport-height: max(self.height, list.preferred-height);
-                changed viewport-height => {
+                content-height: max(self.height, list.preferred-height);
+                changed content-height => {
                     if root.follow {
-                        self.viewport-y = min(0px, self.height - self.viewport-height);
+                        self.content-y = min(0px, self.height - self.content-height);
                     }
                 }
                 // scrolled by hand: keep following only if it ended at the bottom
                 flicked => {
-                    root.follow = self.viewport-y <= self.height - self.viewport-height + 48px;
+                    root.follow = self.content-y <= self.height - self.content-height + 48px;
                 }
                 list := VerticalLayout {
                     x: (parent.width - root.column) / 2;

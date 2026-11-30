@@ -34,7 +34,7 @@ const GONE: &str = "
 
 /// the ways in of debug builds, and their tools (packages.txt @debug, debug-only apps)
 const DEBUG_ONLY: &str = "
-    /root/.ssh/authorized_keys /usr/sbin/sshd /bin/bbsuid /usr/local/bin/taunix-gallery
+    /root/.ssh/authorized_keys /usr/sbin/sshd /etc/init.d/tdtd /bin/bbsuid /usr/local/bin/taunix-gallery
     /usr/local/share/applications/taunix-gallery.desktop /usr/libexec/libinput/libinput-debug-events /usr/bin/evtest
     /usr/bin/wayland-info /usr/bin/fastfetch /usr/bin/wlr-randr /usr/bin/firefox
     /usr/bin/spotifyd";

@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+# tdtd: Taunix debug daemon as user pad on port 5788. Debug builds only (removed from release images).
+description="Taunix debug daemon"
+command=/usr/local/bin/tdtd
+command_args="--service --config /home/pad/.config/taunix"
+command_user="pad:pad"
+command_background=true
+pidfile=/run/tdtd.pid
+output_log=/var/log/tdtd.log
+error_log=/var/log/tdtd.log
+
+depend() {
+	need localmount
+}
+
+start_pre() {
+	install -d -m 755 -o pad -g pad /home/pad/.config
+	install -d -m 700 -o pad -g pad /home/pad/.config/taunix
+	touch /var/log/tdtd.log
+	chown pad:pad /var/log/tdtd.log
+	export HOME=/home/pad
+	export XDG_RUNTIME_DIR=/run/user/1000
+}

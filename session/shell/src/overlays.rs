@@ -149,6 +149,14 @@ impl Shell {
     }
 
     fn hw_event(&mut self, ev: HwEvent) {
+        if matches!(ev, HwEvent::Power) {
+            if self.nav.state == State::Off {
+                self.screen_on();
+            } else {
+                self.screen_off();
+            }
+            return;
+        }
         if let HwEvent::Mute(on) | HwEvent::MuteState(on) = ev {
             self.privacy.muted = on;
             self.privacy_apply();
@@ -178,7 +186,7 @@ impl Shell {
                 let t = if on { t!("overlays.mic-camera-off") } else { t!("overlays.mic-camera-on") };
                 self.hud_show(if on { ic.get_visibility_off() } else { ic.get_mic() }, &t, "", None);
             }
-            HwEvent::MuteState(_) => {}
+            HwEvent::MuteState(_) | HwEvent::Power => {}
             HwEvent::Screenshot => self.screenshot(false),
             HwEvent::Cover(closed) => {
                 let t = if closed { t!("overlays.cover-closed") } else { t!("overlays.cover-open") };
@@ -616,6 +624,8 @@ pub enum HwEvent {
     Cover(bool),
     /// both volume keys pressed together
     Screenshot,
+    /// side/power button pressed
+    Power,
 }
 
 const VOLUME_STEP: f32 = 0.06;
@@ -667,6 +677,7 @@ pub fn start_hwkeys() {
                     Some(Event::Mute(on)) => send(HwEvent::Mute(on)),
                     Some(Event::Cover(c)) => send(HwEvent::Cover(c)),
                     Some(Event::Screenshot) => send(HwEvent::Screenshot),
+                    Some(Event::Power) => send(HwEvent::Power),
                     None => {}
                 }
             }

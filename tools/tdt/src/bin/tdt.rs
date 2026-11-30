@@ -44,8 +44,8 @@ usage: tdt [-H host[:port]] [--root] <command>
   control [--layout L[:V]]      no window: this computer's mouse and keyboard control the device (needs the `input`
                                 group); Ctrl+Alt+Esc hands them back to this computer and takes them again
                                 --layout: what the keys type on the device (default: this computer's layout)
-  reboot [-w|--wait]            restart the device; --wait: until tdt reaches it again (Rooted debugging is off
-                                after a restart; debug builds ask on the device whether to keep it)
+  reboot [recovery] [-w|--wait] restart the device (or boot into recovery); --wait: until tdt reaches it again
+                                (Rooted debugging is off after a restart; debug builds ask on the device whether to keep it)
   shutdown                      switch the device off
   key                           print this computer's key fingerprint
   forget [host]                 forget the remembered device keys of host (after a factory reset or for another
@@ -570,7 +570,12 @@ fn main() {
         }
         "key" => {
             let k = keys::host_key().unwrap_or_else(|e| die(&e.to_string()));
-            println!("{}", fingerprint(&k.verifying_key().to_bytes()));
+            let pub_bytes = k.verifying_key().to_bytes();
+            if rest.first().map(String::as_str) == Some("--hex") {
+                println!("{}", keys::hex(&pub_bytes));
+            } else {
+                println!("{}", fingerprint(&pub_bytes));
+            }
             0
         }
         "forget" => {
@@ -650,13 +655,15 @@ fn main() {
         }
         "reboot" | "shutdown" | "poweroff" => {
             let verb = if cmd == "reboot" { "reboot" } else { "shutdown" };
-            let code = simple(&host, verb, "", io::sink());
-            let wait = rest.iter().any(|a| a == "-w" || a == "--wait");
+            let recovery = verb == "reboot" && rest.iter().any(|a| a == "recovery" || a == "--recovery");
+            let req = if recovery { "reboot recovery" } else { verb };
+            let code = simple(&host, req, "", io::sink());
+            let wait = !recovery && rest.iter().any(|a| a == "-w" || a == "--wait");
             if code == 0 && verb == "reboot" && wait {
                 wait_reboot(&host)
             } else {
                 if code == 0 {
-                    eprintln!("{}", if verb == "reboot" { "restarting" } else { "switching off" });
+                    eprintln!("{}", if recovery { "restarting into recovery" } else if verb == "reboot" { "restarting" } else { "switching off" });
                 }
                 code
             }

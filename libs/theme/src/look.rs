@@ -8,6 +8,8 @@ pub struct Look {
     pub scheme: wp::Scheme,
     /// factor from `settings::TEXT_STEPS`
     pub text_scale: f32,
+    /// global transition animations
+    pub animations: bool,
     /// sharp and blurred wallpaper, when they were rendered
     pub wallpaper: Option<(wp::Image, wp::Image)>,
 }
@@ -16,12 +18,14 @@ impl Look {
     /// Wallpaper of `seed` at `size` (rendered, or taken from the cache), text size from settings.json.
     pub fn for_seed(seed: u64, size: (usize, usize)) -> std::io::Result<Look> {
         let (w, sharp, blur) = wp::images(seed, size.0, size.1)?;
-        Ok(Look { scheme: w.scheme, text_scale: Settings::load().text_scale(), wallpaper: Some((sharp, blur)) })
+        let s = Settings::load();
+        Ok(Look { scheme: w.scheme, text_scale: s.text_scale(), animations: s.animations(), wallpaper: Some((sharp, blur)) })
     }
 
     /// Only the colours of `seed` (no rendering, instant), text size from settings.json.
     pub fn colours(seed: u64) -> Look {
-        Look { scheme: wp::scheme_of(seed), text_scale: Settings::load().text_scale(), wallpaper: None }
+        let s = Settings::load();
+        Look { scheme: wp::scheme_of(seed), text_scale: s.text_scale(), animations: s.animations(), wallpaper: None }
     }
 
     /// The wallpaper in use now (`wp::current_seed()`).

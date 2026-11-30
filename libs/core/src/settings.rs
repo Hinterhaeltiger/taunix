@@ -76,6 +76,14 @@ impl Settings {
             "left"
         }
     }
+    /// Global transition animations (Settings > Display); on by default.
+    pub fn animations(&self) -> bool {
+        self.bool_or("animations", true)
+    }
+    /// Use a Home button in the system bar instead of the bottom navigation bar.
+    pub fn nav_home_button(&self) -> bool {
+        self.bool("nav_home_button")
+    }
     /// Casting (taunix-castd, Settings > Casting), each on unless switched off: phones play here over Bluetooth,
     pub fn cast_bluetooth(&self) -> bool {
         self.bool_or("cast_bluetooth", true)

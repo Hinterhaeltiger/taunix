@@ -38,6 +38,7 @@ macro_rules! apply {
         let (t, look): (_, &$crate::Look) = (&$theme, $look);
         $crate::apply_colours!(t, &look.scheme);
         t.set_text_scale(look.text_scale);
+        t.set_animations(look.animations);
         if let Some((sharp, blur)) = look.images() {
             t.set_wallpaper(sharp);
             t.set_wallpaper_blur(blur);
@@ -92,5 +93,13 @@ macro_rules! watch_keyboard {
 macro_rules! apply_text_scale {
     ($theme:expr, $scale:expr) => {
         $theme.set_text_scale($scale)
+    };
+}
+
+/// Only the global transition animations switch (Settings > Display changes it live).
+#[macro_export]
+macro_rules! apply_animations {
+    ($theme:expr, $on:expr) => {
+        $theme.set_animations($on)
     };
 }

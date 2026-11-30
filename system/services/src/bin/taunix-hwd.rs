@@ -84,6 +84,15 @@ fn requests(c: UnixStream, uid: Option<u32>, session: Option<u32>, hub: Hub, pro
                     }
                 }
             }
+            Some(Request::RebootRecovery) => {
+                log(TAG, &format!("reboot recovery (uid {})", uid.unwrap_or(u32::MAX)));
+                {
+                    let _h = hub.lock().unwrap();
+                    let _ = (&c).write_all(b"ok\n");
+                }
+                std::thread::sleep(Duration::from_millis(200));
+                taunix_system::power::reboot_to("recovery");
+            }
             Some(r) => {
                 log(TAG, &format!("{} (uid {})", r.word(), uid.unwrap_or(u32::MAX)));
                 // the answer first, under the lock so it does not cut into an event line
@@ -141,6 +150,7 @@ fn keys(p: &Profile, path: &str, hub: &Hub) {
     log(TAG, &format!("keys: {path}"));
     let mute = k.mute_switch.map(|c| c.0);
     let cover = k.camera_cover.map(|c| c.0);
+    let power = k.power.map(|c| c.0);
     let sw: Vec<u16> = [mute, cover].into_iter().flatten().collect();
     if let Some(now) = switches(&f, &sw) {
         let mut it = now.into_iter();
@@ -177,6 +187,7 @@ fn keys(p: &Profile, path: &str, hub: &Hub) {
         for chunk in buf[..n].chunks_exact(size) {
             let ev: libc::input_event = unsafe { std::ptr::read_unaligned(chunk.as_ptr() as *const _) };
             let e = match ev.type_ {
+                EV_KEY if Some(ev.code) == power && ev.value == 1 => Some(Event::Power),
                 EV_KEY => combo.as_mut().filter(|c| c.is_key(ev.code)).and_then(|c| c.key(ev.code, ev.value, Instant::now())),
                 EV_SW if Some(ev.code) == mute => Some(Event::Mute(ev.value != 0)),
                 EV_SW if Some(ev.code) == cover => Some(Event::Cover(ev.value != 0)),

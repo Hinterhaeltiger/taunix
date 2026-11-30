@@ -63,7 +63,8 @@ export global Theme {
     out property <length> icon: 24px;
 
     // ---- motion (easing: cubic-bezier(0.2, 0, 0, 1) = "emphasized", used everywhere)
-    out property <duration> fast: 120ms;
-    out property <duration> normal: 240ms;
-    out property <duration> slow: 380ms;
+    in-out property <bool> animations: true;
+    out property <duration> fast: animations ? 120ms : 0ms;
+    out property <duration> normal: animations ? 240ms : 0ms;
+    out property <duration> slow: animations ? 380ms : 0ms;
 }

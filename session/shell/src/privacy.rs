@@ -74,6 +74,8 @@ pub struct Privacy {
     left: bool,
     /// experimental system bar (vertical strip along the edge) instead of the corner pill
     pub bar: bool,
+    /// Home button in the system bar (replaces the bottom navigation pill)
+    pub home_btn: bool,
     /// the home screen is up: the corner pill stays
     home: bool,
     flash_until: Option<Instant>,
@@ -99,6 +101,7 @@ impl Privacy {
             sampling: false,
             left: s.bar_side() != "right",
             bar: s.system_bar(),
+            home_btn: s.nav_home_button(),
             home: true,
             flash_until: None,
             p: Spring::new(0.0, 0.30, 0.9, 0.002),
@@ -146,6 +149,19 @@ impl Privacy {
         window_width(self.label_w) as f32
     }
 
+    /// Home button rectangle in the privacy window when enabled.
+    fn home_rect(&self) -> Option<(f32, f32, f32, f32)> {
+        if !self.home_btn {
+            return None;
+        }
+        if self.bar {
+            let x = if self.left { (BAR - 32.0) / 2.0 } else { self.win_w() - BAR + (BAR - 32.0) / 2.0 };
+            Some((x, TOPM, 32.0, 32.0))
+        } else {
+            Some((self.win_w() - EDGE - 40.0, TOPM, 40.0, 40.0))
+        }
+    }
+
     /// The pill's rectangle in the window.
     fn rect(&self) -> (f32, f32, f32, f32) {
         let sh = self.shown();
@@ -161,8 +177,17 @@ impl Privacy {
         let p = self.p.value;
         let w = cw + (self.ew() - cw) * p;
         let h = ch + (eh - ch) * p;
-        let x = if self.bar && self.left { EDGE } else { self.win_w() - EDGE - w };
-        (x, TOPM, w, h)
+        let (x, y) = if self.bar {
+            let x = if self.left { EDGE } else { self.win_w() - EDGE - w };
+            let y = if self.home_btn { TOPM + 40.0 } else { TOPM };
+            (x, y)
+        } else {
+            let shift = if self.home_btn { 48.0 } else { 0.0 };
+            let x = (self.win_w() - EDGE - shift - w).max(0.0);
+            let y = if self.home_btn { TOPM + (40.0 - W0) / 2.0 * (1.0 - p) } else { TOPM };
+            (x, y)
+        };
+        (x, y, w, h)
     }
 }
 
@@ -246,12 +271,32 @@ impl Shell {
     }
 
     fn privacy_press(&mut self, x: f32, y: f32) {
+        if let Some((hx, hy, hw, hh)) = self.privacy.home_rect() {
+            if hx - 6.0 <= x && x <= hx + hw + 6.0 && hy - 6.0 <= y && y <= hy + hh + 6.0 {
+                if self.privacy.open {
+                    self.privacy_fold();
+                }
+                if !self.in_setup() {
+                    self.go_home(false);
+                }
+                return;
+            }
+        }
         let (rx, ry, rw, rh) = self.privacy.rect();
         if rw < 1.0 || !(rx - 6.0 <= x && x <= rx + rw + 6.0 && ry - 6.0 <= y && y <= ry + rh + 6.0) {
             return;
         }
         let open = !self.privacy.open;
         self.privacy_expand(open);
+    }
+
+    pub fn set_nav_home_button(&mut self, on: bool) {
+        if on == self.privacy.home_btn {
+            return;
+        }
+        self.privacy.home_btn = on;
+        self.update_chrome();
+        self.privacy_render();
     }
 
     pub fn privacy_expand(&mut self, on: bool) {
@@ -349,13 +394,16 @@ impl Shell {
     }
 
     pub fn privacy_apply_input(&self) {
+        let s = 6.0;
+        let mut rects = Vec::new();
         let (x, y, w, h) = self.privacy.rect();
-        if w < 1.0 || h < 1.0 {
-            crate::input(self.w.privacy.window(), Some(&[])); // nothing to show: nothing to touch
-        } else {
-            let s = 6.0;
-            crate::input(self.w.privacy.window(), Some(&[((x - s) as i32, (y - s) as i32, (w + 2.0 * s) as i32, (h + 2.0 * s) as i32)]));
+        if w >= 1.0 && h >= 1.0 {
+            rects.push(((x - s) as i32, (y - s) as i32, (w + 2.0 * s) as i32, (h + 2.0 * s) as i32));
         }
+        if let Some((hx, hy, hw, hh)) = self.privacy.home_rect() {
+            rects.push(((hx - s) as i32, (hy - s) as i32, (hw + 2.0 * s) as i32, (hh + 2.0 * s) as i32));
+        }
+        crate::input(self.w.privacy.window(), Some(&rects));
     }
 
     pub fn privacy_render(&mut self) {
@@ -367,6 +415,17 @@ impl Shell {
         ui.set_ry(y);
         ui.set_rw(w);
         ui.set_rh(h);
+        if let Some((hx, hy, hw, hh)) = pr.home_rect() {
+            ui.set_home_btn(true);
+            ui.set_hx(hx);
+            ui.set_hy(hy);
+            ui.set_hw(hw);
+            ui.set_hh(hh);
+        } else {
+            ui.set_home_btn(false);
+            ui.set_hw(0.0);
+            ui.set_hh(0.0);
+        }
         ui.set_bar(BAR);
         ui.set_strip_x(if pr.left { 0.0 } else { pr.win_w() - BAR });
         ui.set_strip(match (pr.mode, &pr.edge) {

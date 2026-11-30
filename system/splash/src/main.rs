@@ -171,6 +171,8 @@ struct FixInfo {
 }
 
 struct Fb {
+    fd: std::os::fd::RawFd,
+    var: VarInfo,
     map: *mut u8,
     len: usize,
     w: usize,
@@ -185,7 +187,9 @@ struct Fb {
 impl Fb {
     fn open() -> Option<Fb> {
         use std::os::fd::IntoRawFd;
-        let f = std::fs::OpenOptions::new().read(true).write(true).open("/dev/fb0").ok()?;
+        let f = ["/dev/fb0", "/dev/graphics/fb0"]
+            .into_iter()
+            .find_map(|p| std::fs::OpenOptions::new().read(true).write(true).open(p).ok())?;
         let fd = f.into_raw_fd();
         let mut v = VarInfo::default();
         let mut x: FixInfo = unsafe { std::mem::zeroed() };
@@ -197,7 +201,11 @@ impl Fb {
         if map == libc::MAP_FAILED || v.bits_per_pixel < 24 {
             return None;
         }
+        // FBIOBLANK(FB_BLANK_UNBLANK): required on Exynos decon before FBIOPAN_DISPLAY will scan out
+        unsafe { libc::ioctl(fd, 0x4611, 0 as libc::c_int) };
         Some(Fb {
+            fd,
+            var: v,
             map: map as *mut u8,
             len,
             w: v.xres as usize,
@@ -241,6 +249,8 @@ impl Fb {
                 }
             }
         }
+        // FBIOPAN_DISPLAY: triggers panel commit on command-mode DSI framebuffers (harmless no-op elsewhere)
+        unsafe { libc::ioctl(self.fd, 0x4606, &self.var) };
     }
 }
 

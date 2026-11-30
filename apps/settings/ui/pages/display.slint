@@ -93,10 +93,36 @@ component DisplayMain inherits Page {
         }
     }
     ListGroup {
+        title: @tr("display.nav");
+        footer: @tr("display.nav-footer");
+        ListRow {
+            divider: false;
+            title: @tr("display.nav-bar");
+            subtitle: @tr("display.nav-bar-sub");
+            trailing: Trailing.switch;
+            checked: !Backend.nav-home-button;
+            toggled(on) => { Backend.nav-home-button = !on; Backend.set-nav-home-button(!on); }
+        }
+        ListRow {
+            title: @tr("display.nav-home");
+            subtitle: @tr("display.nav-home-sub");
+            trailing: Trailing.switch;
+            checked: Backend.nav-home-button;
+            toggled(on) => { Backend.nav-home-button = on; Backend.set-nav-home-button(on); }
+        }
+    }
+    ListGroup {
         title: @tr("display.system");
         footer: @tr("display.system-footer");
-        ControlRow {
+        ListRow {
             divider: false;
+            title: @tr("display.animations");
+            subtitle: @tr("display.animations-sub");
+            trailing: Trailing.switch;
+            checked: Backend.animations;
+            toggled(on) => { Backend.animations = on; Backend.set-animations(on); }
+        }
+        ControlRow {
             title: @tr("display.info-banner");
             value: Backend.hud-step-names[Backend.hud-step];
             StepSlider {

@@ -10,7 +10,7 @@ pub fn strftime_at(fmt: &str, t: i64) -> String {
     let fmt = std::ffi::CString::new(fmt).unwrap();
     let mut buf = [0u8; 128];
     unsafe {
-        let t = t as libc::time_t;
+        let t = t as _; // time_t (the name is deprecated on musl)
         let mut tm: libc::tm = std::mem::zeroed();
         libc::localtime_r(&t, &mut tm);
         let n = libc::strftime(buf.as_mut_ptr() as *mut libc::c_char, buf.len(), fmt.as_ptr(), &tm);

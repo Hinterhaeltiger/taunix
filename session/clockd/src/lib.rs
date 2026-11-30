@@ -112,7 +112,7 @@ pub struct Clock {
 }
 
 fn tm_of(ms: i64) -> libc::tm {
-    let t = (ms / 1000) as libc::time_t;
+    let t = (ms / 1000) as _; // time_t (the name is deprecated on musl)
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
     unsafe { libc::localtime_r(&t, &mut tm) };
     tm

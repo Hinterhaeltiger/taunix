@@ -617,6 +617,11 @@ export component PrivacyWindow inherits Window {
     in property <length> ry;
     in property <length> rw;
     in property <length> rh;
+    in property <bool> home-btn;
+    in property <length> hx;
+    in property <length> hy;
+    in property <length> hw;
+    in property <length> hh;
     in property <float> a-dots;
     in property <float> a-rows;
     in property <[Mark]> dots;
@@ -701,6 +706,27 @@ export component PrivacyWindow inherits Window {
                 font-size: 15px;
                 vertical-alignment: center;
             }
+        }
+    }
+    if root.home-btn && root.hw >= 1px: Rectangle {
+        x: root.hx;
+        y: root.hy;
+        width: root.hw;
+        height: root.hh;
+        border-radius: self.height / 2;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: #ffffff.with-alpha(0.10);
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #000000.with-alpha(0.3);
+        Image {
+            width: 20px;
+            height: 20px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            source: Icon.home;
+            colorize: Theme.text;
         }
     }
 }

@@ -24,6 +24,7 @@ const PROGRAMS: &[(&str, &str, &str, u32)] = &[
     ("taunix-keyd", "taunix-keyd", "sbin", 0o755),
     ("taunix-keyd", "taunix-authd", "sbin", 0o755),
     ("taunix-splash", "taunix-splash", "sbin", 0o755),
+    ("taunix-fb", "taunix-fb-bridge", "sbin", 0o755),
     // system services (system/services), root: hardware keys and power, USB gadget, /data, first boot, resolvconf for iwd
     ("taunix-system", "taunix-hwd", "sbin", 0o755),
     ("taunix-system", "taunix-usb", "sbin", 0o755),

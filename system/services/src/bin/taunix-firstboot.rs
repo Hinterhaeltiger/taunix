@@ -166,8 +166,10 @@ fn main() {
         run(&["adduser", "-D", "-u", "1000", "-s", "/bin/sh", user]);
     }
     run(&["chown", "-R", &format!("{user}:{user}"), &home]);
-    // no "input": the hardware keys come from taunix-hwd
+    // no "input": the hardware keys come through taunix-hwd. Create the groups
+    // first: minimal images may lack them (the tab's render group did).
     for g in ["video", "audio", "seat", "render"] {
+        run(&["addgroup", "-S", g]);
         run(&["addgroup", user, g]);
     }
     run(&["install", "-d", "-o", user, "-g", user, &format!("{home}/.config")]);
@@ -186,9 +188,37 @@ fn main() {
             run(&["rc-update", "add", s, level]);
         }
     }
-    // debug builds only (release images have no openssh)
+    // debug builds only (release images have no openssh or tdtd service)
     if Path::new("/etc/init.d/sshd").exists() {
         run(&["rc-update", "add", "sshd", "default"]);
+    }
+    if Path::new("/etc/init.d/tdtd").exists() {
+        run(&["rc-update", "add", "tdtd", "default"]);
+    }
+    if Path::new("/etc/init.d/taunix-fb-session").exists() {
+        run(&["rc-update", "add", "taunix-fb-session", "default"]);
+    }
+    if let Ok(seed) = std::fs::read_to_string("/usr/local/share/taunix/tdt-debug-authorized") {
+        let cfg = format!("{home}/.config/taunix");
+        run(&["install", "-d", "-m", "700", "-o", user, "-g", user, &cfg]);
+        let auth = format!("{cfg}/tdt-authorized");
+        let mut cur = std::fs::read_to_string(&auth).unwrap_or_default();
+        let mut changed = false;
+        for line in seed.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            let key = line.split_whitespace().next().unwrap_or("");
+            if !key.is_empty() && !cur.lines().any(|l| l.split_whitespace().next() == Some(key)) {
+                if !cur.is_empty() && !cur.ends_with('\n') {
+                    cur.push('\n');
+                }
+                cur.push_str(line);
+                cur.push('\n');
+                changed = true;
+            }
+        }
+        if changed && std::fs::write(&auth, cur).is_ok() {
+            run(&["chown", &format!("{user}:{user}"), &auth]);
+            run(&["chmod", "600", &auth]);
+        }
     }
     let chrony = Path::new("/etc/chrony/chrony.conf");
     let conf = std::fs::read_to_string(chrony).unwrap_or_default();

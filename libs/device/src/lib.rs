@@ -69,6 +69,8 @@ pub struct Keys {
     pub device: Option<String>,
     pub volume_up: Option<Code>,
     pub volume_down: Option<Code>,
+    /// side/power button: toggles screen off/on
+    pub power: Option<Code>,
     /// switch: 1 = microphone and camera off
     pub mute_switch: Option<Code>,
     /// switch: 1 = camera covered
@@ -96,6 +98,8 @@ pub struct Usb {
     pub product: String,
     /// kernel command line key with the serial number
     pub serial_cmdline: Option<String>,
+    /// USB configfs network function: "ncm" (default) or "rndis"
+    pub net_function: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

@@ -86,12 +86,13 @@ fn shots(dir: &std::path::Path, seed: u64, step: usize) -> Result<(), Box<dyn st
 
 fn main() -> Result<(), slint::PlatformError> {
     let mut args = std::env::args().skip(1);
-    let (mut seed, mut shot, mut step) = (None, None, 1usize);
+    let (mut seed, mut shot, mut step, mut fb) = (None, None, 1usize, false);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--seed" => seed = args.next().and_then(|v| v.parse().ok()),
             "--shot" => shot = args.next().map(std::path::PathBuf::from),
             "--text-step" => step = args.next().and_then(|v| v.parse().ok()).unwrap_or(1),
+            "--fb" => fb = true,
             _ => {}
         }
     }
@@ -102,9 +103,16 @@ fn main() -> Result<(), slint::PlatformError> {
         }
         return Ok(());
     }
+    let no_display = std::env::var_os("WAYLAND_DISPLAY").is_none() && std::env::var_os("DISPLAY").is_none();
+    let use_fb = fb || (no_display && taunix_fb::available());
+    if use_fb {
+        taunix_fb::init()?;
+    }
     let ui = Gallery::new()?;
     taunix_theme::follow_language();
-    slint::set_xdg_app_id("org.taunix.Gallery")?;
+    if !use_fb {
+        slint::set_xdg_app_id("org.taunix.Gallery")?;
+    }
     taunix_theme::watch_keyboard!(ui);
     taunix_devtools::register("main", &ui);
     taunix_devtools::serve("taunix-gallery");
