@@ -3,7 +3,8 @@
 // Over the wallpaper (home, lock, recents) glass shows the *blurred wallpaper* at its own screen
 // position, a tint of the surface colour and a thin light edge on top. Over apps (which we cannot
 // blur) set `opaque: true`: same tint, solid.
-import { Theme } from "theme.slint";
+import { Theme, FormFactor } from "theme.slint";
+import { Focus, FocusRing } from "focus.slint";
 import { Icon } from "icons.slint";
 
 // The wallpaper image (sharp or blurred) with the cross-fade from the previous one. Fills its parent
@@ -136,11 +137,35 @@ export component NavPill {
 }
 
 // Home-screen app icon with its name.
-export component AppIcon {
+export component AppIcon inherits FocusScope {
     in property <image> icon;
     in property <string> name;
     in property <color> tile: transparent;   // placeholder background (gallery)
+    in property <FormFactor> form-factor: FormFactor.auto;
     callback clicked;
+    focus-on-click: false;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => { root.clicked(); }
+    property <bool> tv: Theme.is-tv(root.form-factor);
+    property <bool> focused: (root.has-focus && Focus.visible) || (Focus.preview-all && root.enabled);
+    property <bool> armed;
+    key-pressed(e) => {
+        if e.text == Key.Return || e.text == Key.Space {
+            if !e.repeat { root.armed = true; }
+            return accept;
+        }
+        reject
+    }
+    key-released(e) => {
+        if (e.text == Key.Return || e.text == Key.Space) && root.armed {
+            root.armed = false;
+            root.clicked();
+            return accept;
+        }
+        reject
+    }
+    focus-lost(_) => { root.armed = false; }
     // where the icon is in the window (the app opens out of it)
     out property <length> tile-x: tile.absolute-position.x;
     out property <length> tile-y: tile.absolute-position.y;
@@ -155,13 +180,20 @@ export component AppIcon {
             x: (parent.width - self.width) / 2;
             border-radius: 24px;
             background: root.tile;
-            transform-scale: t.pressed ? 0.9 : 1;
+            transform-scale: t.pressed || root.armed ? 0.9 : root.tv && root.focused ? Theme.lift-tile : 1;
             animate transform-scale { duration: Theme.fast; easing: cubic-bezier(0.2, 0, 0, 1); }
             Image {
                 source: root.icon;
                 width: root.tile == transparent ? 88px : 48px;
                 height: self.width;
                 colorize: root.tile == transparent ? transparent : #ffffff;
+            }
+            // over the wallpaper: always white
+            FocusRing {
+                show: root.focused;
+                tv: root.tv;
+                radius: parent.border-radius;
+                ink: #ffffff;
             }
         }
         Text {

@@ -2,10 +2,10 @@
 import {
     Theme, Icon, Button, ButtonKind, IconButton, Switch, Slider, StepSlider, Segmented, TextField, Spinner, Chip,
     ListGroup, ListRow, ControlRow, PageHeader, Trailing, Glass, Wallpaper, Dialog, Hud, Toast, NavPill, AppIcon,
-    PasscodePrompt, FpsOverlay, Scroller, CameraView, CameraState, TimeStepper
+    PasscodePrompt, FpsOverlay, Scroller, CameraView, CameraState, TimeStepper, Focus, FocusDir, FormFactor
 } from "@taunix/index.slint";
-export { Theme, CameraState }
-export { FocusGrid, FocusPanes, FocusTrap, FocusRows, FocusText } from "focus-test.slint";
+export { Theme, CameraState, Focus, FocusDir, FormFactor }
+export { FocusGrid, FocusPanes, FocusModal, FocusRows, FocusText } from "focus-test.slint";
 
 component HomePage {
     in property <string> time;
@@ -34,7 +34,7 @@ component HomePage {
             AppIcon { name: "Settings"; icon: Icon.settings; tile: #5f6873; }
         }
     }
-    NavPill { x: (parent.width - self.width) / 2; y: parent.height - 16px; }
+    if !Theme.tv: NavPill { x: (parent.width - self.width) / 2; y: parent.height - 16px; }
 }
 
 component SettingsPage {
@@ -327,31 +327,45 @@ export component Gallery inherits Window {
     callback page-changed(int);
     changed page => { root.page-changed(root.page); }
     callback text-step-changed(int);
+    // 0 tablet, 1 TV (the toolbar; TV shows the 1280×720 canvas of a TV)
+    in-out property <int> form: Theme.device-form-factor == FormFactor.tv ? 1 : 0;
+    changed form => { Theme.window-form-factor = root.form == 1 ? FormFactor.tv : FormFactor.tab; }
+    property <length> canvas-height: root.form == 1 ? min(720px, root.height) : root.height;
 
-    if root.page == 0: HomePage { width: 100%; height: 100%; time: root.time; date: root.date; }
-    if root.page == 1: SettingsPage {
-        width: 100%;
-        height: 100%;
-        text-step <=> root.text-step;
-        new-wallpaper => { root.new-wallpaper(); }
-        text-step-changed(s) => { root.text-step-changed(s); }
+    if root.form == 1: Rectangle {
+        y: root.canvas-height;
+        height: root.height - root.canvas-height;
+        background: #000000;
     }
-    if root.page == 2: LockPage { width: 100%; height: 100%; time: root.time; date: root.date; }
-    if root.page == 3: ControlsPage { width: 100%; height: 100%; }
-    if root.page == 4: OverlaysPage { width: 100%; height: 100%; }
-    if root.page == 5: CameraPage {
-        width: 100%;
-        height: 100%;
-        frame: root.camera-frame;
-        state: root.camera-state;
-        message: root.camera-message;
+    canvas := Rectangle {
+        height: root.canvas-height;
+        y: 0;
+        clip: true;
+        if root.page == 0: HomePage { width: 100%; height: 100%; time: root.time; date: root.date; }
+        if root.page == 1: SettingsPage {
+            width: 100%;
+            height: 100%;
+            text-step <=> root.text-step;
+            new-wallpaper => { root.new-wallpaper(); }
+            text-step-changed(s) => { root.text-step-changed(s); }
+        }
+        if root.page == 2: LockPage { width: 100%; height: 100%; time: root.time; date: root.date; }
+        if root.page == 3: ControlsPage { width: 100%; height: 100%; }
+        if root.page == 4: OverlaysPage { width: 100%; height: 100%; }
+        if root.page == 5: CameraPage {
+            width: 100%;
+            height: 100%;
+            frame: root.camera-frame;
+            state: root.camera-state;
+            message: root.camera-message;
+        }
     }
 
-    // review toolbar (not part of the design)
+    // review toolbar (not part of the design; always the tablet look)
     Glass {
         x: parent.width - self.width - 16px;
         y: 12px;
-        width: 900px;
+        width: 1110px;
         height: 60px;
         radius: 30px;
         HorizontalLayout {
@@ -360,18 +374,27 @@ export component Gallery inherits Window {
             padding-right: 12px;
             spacing: 8px;
             Segmented {
+                width: 200px;
+                form-factor: FormFactor.tab;
+                options: [@tr("gallery.form-tab"), @tr("gallery.form-tv")];
+                selected <=> root.form;
+            }
+            Segmented {
                 width: 580px;
+                form-factor: FormFactor.tab;
                 options: [@tr("gallery.home"), @tr("gallery.settings"), @tr("gallery.lock"), @tr("gallery.controls"), @tr("gallery.overlays"), @tr("gallery.camera")];
                 selected <=> root.page;
             }
             IconButton {
                 icon: Icon.wallpaper;
                 filled: true;
+                form-factor: FormFactor.tab;
                 clicked => { root.new-wallpaper(); }
             }
             IconButton {
                 icon: Icon.format-size;
                 filled: true;
+                form-factor: FormFactor.tab;
                 clicked => {
                     root.text-step = mod(root.text-step + 1, 5);
                     root.text-step-changed(root.text-step);

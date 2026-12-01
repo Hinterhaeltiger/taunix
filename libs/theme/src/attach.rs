@@ -1,0 +1,72 @@
+//! `attach!`: what every window does once to take part in the platform (form factor, focus, keyboard).
+
+/// Hook a window up to the platform: `taunix_theme::attach!(ui)` (apps: Back with nothing left to go back
+/// to asks the shell) or `taunix_theme::attach!(win, back = move || …)` (own fallback). Sets the form factor,
+/// connects the focus engine (taunix-focus) and its `Focus` global, and follows the on-screen keyboard
+/// (`watch_keyboard!`). `Theme`, `Focus`, `FocusDir` and `FormFactor` must be in scope (export them from the
+/// app's main .slint file).
+#[macro_export]
+macro_rules! attach {
+    ($ui:expr) => {
+        $crate::attach!($ui, back = || $crate::shell_back())
+    };
+    ($ui:expr, back = $back:expr) => {{
+        use $crate::__slint::ComponentHandle as _;
+        let ui = &$ui;
+        let tv = $crate::__core::form::form_factor() == $crate::__core::form::FormFactor::Tv;
+        ui.global::<Theme>().set_device_form_factor(if tv { FormFactor::Tv } else { FormFactor::Tab });
+        let dir = |d: FocusDir| match d {
+            FocusDir::Up => $crate::__focus::Dir::Up,
+            FocusDir::Down => $crate::__focus::Dir::Down,
+            FocusDir::Left => $crate::__focus::Dir::Left,
+            FocusDir::Right => $crate::__focus::Dir::Right,
+        };
+        let focus = ui.global::<Focus>();
+        let w = ui.as_weak();
+        focus.on_step({
+            let w = w.clone();
+            move |d| w.upgrade().is_some_and(|ui| $crate::__focus::step(ui.window(), dir(d)))
+        });
+        focus.on_settle({
+            let w = w.clone();
+            move || {
+                if let Some(ui) = w.upgrade() {
+                    $crate::__focus::settle_soon(ui.window());
+                }
+            }
+        });
+        focus.on_enter({
+            let w = w.clone();
+            move |d| {
+                if let Some(ui) = w.upgrade() {
+                    $crate::__focus::enter(ui.window(), dir(d));
+                }
+            }
+        });
+        $crate::__focus::install_hook();
+        $crate::__winit(ui.window());
+        $crate::__focus::register(
+            ui.window(),
+            tv,
+            move |v| {
+                if let Some(ui) = w.upgrade() {
+                    ui.global::<Focus>().set_visible(v);
+                }
+            },
+            $back,
+        );
+        $crate::watch_keyboard!(*ui);
+    }};
+}
+
+/// Back with nothing left to go back to in an app: the shell goes to the app that opened it, or home.
+pub fn shell_back() {
+    taunix_core::control::send("back");
+}
+
+/// The winit hook of taunix-focus (remote keys, touch), for apps built with the `winit` feature.
+#[doc(hidden)]
+pub fn __winit(_w: &slint::Window) {
+    #[cfg(feature = "winit")]
+    taunix_focus::winit::install(_w);
+}

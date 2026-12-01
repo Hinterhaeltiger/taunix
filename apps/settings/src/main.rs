@@ -133,7 +133,7 @@ fn run_settings(page: &str) -> Result<(), Box<dyn std::error::Error>> {
     taunix_theme::follow_language();
     // needs the platform context, which the first window creates; must come before the window is shown
     slint::set_xdg_app_id(SETTINGS_APP_ID)?;
-    taunix_theme::watch_keyboard!(ui);
+    taunix_theme::attach!(ui);
     pages::connect(&ui);
     open_page(&ui, page);
     // the page is all the state Settings has (everything else is saved as soon as it changes)
@@ -205,7 +205,7 @@ fn run_setup(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let ui = SettingsWindow::new()?;
     taunix_theme::follow_language();
     slint::set_xdg_app_id(SETUP_APP_ID)?;
-    taunix_theme::watch_keyboard!(ui);
+    taunix_theme::attach!(ui, back = || {}); // Setup has to be finished
     pages::connect(&ui);
     setup::start(&ui, steps, setup::first_run(seen.as_ref(), everything));
     load_look(&ui);

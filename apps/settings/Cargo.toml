@@ -19,7 +19,7 @@ taunix-device = { path = "../../libs/device" }
 taunix-net = { path = "../../libs/net" }
 taunix-system = { path = "../../system/services" }
 taunix-devtools = { path = "../../libs/devtools" }
-taunix-theme = { path = "../../libs/theme" }
+taunix-theme = { path = "../../libs/theme", features = ["winit"] }
 taunix-browser = { path = "../browser" }
 taunix-wallpaper = { path = "../../libs/wallpaper" }
 

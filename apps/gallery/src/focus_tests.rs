@@ -123,7 +123,7 @@ fn panes_scroll_and_back() {
 
 #[test]
 fn trap_enters_wraps_and_returns() {
-    let ui = show(|| FocusTrap::new().unwrap(), true);
+    let ui = show(|| FocusModal::new().unwrap(), true);
     let w = ui.window();
     key(w, Key::RightArrow);
     assert_eq!(at(w), "open");

@@ -9,6 +9,7 @@
 //!
 //! Changing a token (colour, radius, type scale) is therefore one edit in `slint/theme.slint`; changing
 //! how colours are derived from the wallpaper is one edit in `taunix-wallpaper`.
+mod attach;
 pub mod fade;
 mod language;
 mod look;
@@ -16,6 +17,7 @@ mod look;
 #[cfg(feature = "build")]
 pub mod build;
 
+pub use attach::{__winit, shell_back};
 pub use language::follow_language;
 pub use look::Look;
 
@@ -26,6 +28,8 @@ pub const SLINT_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/slint");
 pub use slint as __slint;
 #[doc(hidden)]
 pub use taunix_core as __core;
+#[doc(hidden)]
+pub use taunix_focus as __focus;
 #[doc(hidden)]
 pub use taunix_wallpaper as __wp;
 

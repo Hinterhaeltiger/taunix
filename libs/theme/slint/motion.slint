@@ -13,6 +13,7 @@
 // in their pages; while `t` is between 0 and 1 they are hidden (`source-opacity`, `target-opacity`) and a copy
 // flies between their current window positions (so it follows pages that are still sliding).
 import { Theme } from "theme.slint";
+import { Focus } from "focus.slint";
 
 // The standard curve and length of a page change.
 export global Motion {
@@ -37,9 +38,20 @@ export component PushStack inherits Rectangle {
 }
 
 // One page of a PushStack (give it the stack's size); the base slides a little left and fades, the top comes in from the right.
-export component PushPage {
+// The top page takes the keyboard focus when it opens (its first element gets it); when it closes, the focus goes
+// back to where it was on the base.
+export component PushPage inherits FocusScope {
     in property <float> t;
     in property <bool> top: false;
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
+    property <bool> shown: root.top && root.t > 0.5;
+    changed shown => {
+        if self.shown {
+            self.focus();
+            Focus.settle();
+        }
+    }
     x: root.top ? self.width * 0.30 * (1 - root.t) : -self.width * 0.12 * root.t;
     y: 0;
     opacity: root.top ? Motion.span(root.t, 0.15, 0.85) : 1 - Motion.span(root.t, 0, 0.6);

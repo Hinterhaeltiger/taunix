@@ -1,9 +1,14 @@
 // A line (or, with `multiline`, a block) of text to type.
-import { Theme } from "theme.slint";
+//
+// With keys it has two states: selected (a focus stop with a ring) and editing (caret, keyboard up). OK or a
+// typed character starts editing; Back stops it (the text stays). On a password field Right goes to the
+// reveal button. A tap edits at once.
+import { Theme, FormFactor } from "theme.slint";
+import { Focus, FocusRing } from "focus.slint";
 import { Icon } from "icons.slint";
 import { IconButton } from "buttons.slint";
 
-export component TextField {
+export component TextField inherits FocusScope {
     in-out property <string> text;
     in property <string> placeholder;
     in property <bool> password: false;
@@ -11,8 +16,38 @@ export component TextField {
     in property <bool> multiline: false;
     in property <InputType> input-type: password && !reveal ? InputType.password : InputType.text;
     property <bool> reveal: false;
+    in property <FormFactor> form-factor: FormFactor.auto;
     callback accepted(string);
     callback edited(string);
+    focus-on-click: false;
+    accessible-role: text-input;
+    accessible-label: root.placeholder;
+    accessible-value: root.password ? "" : root.text;
+    property <bool> tv: Theme.is-tv(root.form-factor);
+    property <bool> selected: (root.has-focus && Focus.visible) || (Focus.preview-all && root.enabled);
+    function edit() {
+        input.focus();
+        input.set-selection-offsets(2147483647, 2147483647);
+    }
+    key-pressed(e) => {
+        if e.text == Key.Return && !e.repeat {
+            if reveal-button.has-focus {
+                root.reveal = !root.reveal;
+            } else {
+                root.edit();
+            }
+            return accept;
+        }
+        if e.text == Key.RightArrow && root.password && !input.has-focus && !reveal-button.has-focus {
+            reveal-button.focus();
+            return accept;
+        }
+        if e.text == Key.LeftArrow && reveal-button.has-focus {
+            root.focus();
+            return accept;
+        }
+        reject
+    }
     property <length> box: root.multiline ? max(56px, input.preferred-height + 28px) : 56px;
     min-height: root.box;
     max-height: root.box;
@@ -39,6 +74,11 @@ export component TextField {
         border-width: input.has-focus ? 2px : 1px;
         border-color: input.has-focus ? Theme.accent : Theme.outline;
         animate border-color { duration: Theme.fast; }
+        FocusRing {
+            show: root.selected;
+            tv: root.tv;
+            radius: Theme.radius-input;
+        }
         TouchArea { clicked => { input.focus(); } }
         HorizontalLayout {
             padding-left: 18px;
@@ -53,15 +93,22 @@ export component TextField {
                     vertical-alignment: center;
                 }
                 FocusScope {
-                    // several lines: Enter still means done, not a line break
+                    focus-on-tab-navigation: false;
                     capture-key-pressed(event) => {
+                        // several lines: Enter still means done, not a line break
                         if root.multiline && event.text == Key.Return {
                             root.accepted(input.text);
+                            return accept;
+                        }
+                        // Back stops editing; the text stays
+                        if event.text == Key.Escape && input.has-focus {
+                            root.focus();
                             return accept;
                         }
                         reject
                     }
                     input := TextInput {
+                        accessible-role: none;   // the TextField speaks for it
                         width: parent.width;
                         height: parent.height;
                         text <=> root.text;
@@ -78,7 +125,10 @@ export component TextField {
                     }
                 }
             }
-            if root.password: IconButton {
+            reveal-button := IconButton {
+                visible: root.password;
+                width: root.password ? self.size : 0;
+                focus-on-tab-navigation: false;
                 y: (parent.height - self.height) / 2;
                 icon: root.reveal ? Icon.visibility-off : Icon.visibility;
                 color: Theme.text-dim;

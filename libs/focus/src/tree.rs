@@ -6,7 +6,8 @@ use i_slint_core::item_tree::{ItemRc, ParentItemTraversalMode};
 use i_slint_core::items::{Clip, Flickable, FocusScope, Opacity, TextInput};
 use i_slint_core::window::WindowInner;
 
-/// Element ids the engine looks for (`focus-trap := Rectangle { … }`); `_` and `-` count alike.
+/// Element ids the engine looks for (`focus-trap := Rectangle { … }`; `_` and `-` count alike), and the theme's
+/// FocusTrap / FocusPane components (for a component root, which has no id).
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 pub struct Marks {
     /// a modal scope: only stops inside the topmost one count
@@ -22,7 +23,12 @@ pub struct Marks {
 pub fn marks(item: &ItemRc) -> Marks {
     let mut m = Marks::default();
     for e in 0..item.element_count().unwrap_or(0) {
-        for (_, id) in item.element_type_names_and_ids(e).unwrap_or_default() {
+        for (ty, id) in item.element_type_names_and_ids(e).unwrap_or_default() {
+            match ty.as_str() {
+                "FocusTrap" => m.trap = true,
+                "FocusPane" => m.pane = true,
+                _ => {}
+            }
             let local = id.rsplit("::").next().unwrap_or("").replace('_', "-");
             match local.as_str() {
                 "focus-trap" => m.trap = true,

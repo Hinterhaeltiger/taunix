@@ -5405,6 +5405,7 @@ dependencies = [
  "slint",
  "slint-build",
  "taunix-core",
+ "taunix-focus",
  "taunix-i18n",
  "taunix-wallpaper",
 ]

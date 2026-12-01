@@ -332,7 +332,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ui = CalendarWindow::new()?;
     taunix_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
-    taunix_theme::watch_keyboard!(ui);
+    taunix_theme::attach!(ui);
     // back on the day it showed (also after being ended in the background)
     if let Some(d) = taunix_core::lifecycle::load_state("calendar").and_then(|v| v["selected"].as_str().and_then(|s| s.parse::<NaiveDate>().ok())) {
         ST.with(|st| {

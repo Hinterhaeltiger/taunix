@@ -1,13 +1,16 @@
 // List rows (Settings): at least 56 px, an optional icon chip, title, subtitle and a trailing element;
 // and the row that holds any other control.
-import { Theme } from "theme.slint";
+import { Theme, FormFactor } from "theme.slint";
+import { Focus, FocusRing } from "focus.slint";
 import { Icon } from "icons.slint";
 import { Switch } from "values.slint";
 import { Spinner } from "controls.slint";
 
 export enum Trailing { none, chevron, switch, value, check, busy, radio }
 
-export component ListRow {
+// A focus stop (info rows too, so they can be read one by one): OK toggles a switch row, else `clicked`.
+// With keys the row shows an inner highlight; on TV it turns inverse.
+export component ListRow inherits FocusScope {
     in property <string> title;
     in property <string> subtitle;
     in property <color> subtitle-color: Theme.text-dim;
@@ -17,31 +20,80 @@ export component ListRow {
     in property <string> value;
     in-out property <bool> checked;
     in property <bool> divider: true;
-    in property <bool> enabled: true;
     in property <bool> danger: false;
     in property <bool> selected: false;
     // for a Hero flight out of this row: hide the icon chip, and where it is in the window
     in property <float> icon-opacity: 1;
     out property <length> icon-x: root.absolute-position.x + 20px;
     out property <length> icon-y: root.absolute-position.y + (root.height - 36px) / 2;
+    // sidebars: `previewed` after the row had key focus for a moment (unless already selected)
+    in property <bool> preview-on-focus: false;
+    in property <FormFactor> form-factor: FormFactor.auto;
     callback clicked;
     callback toggled(bool);
+    callback previewed;
     min-height: Theme.row;
+    focus-on-click: false;
+    accessible-role: list-item;
+    accessible-label: root.title;
+    accessible-description: root.subtitle;
+    accessible-value: root.value;
+    accessible-item-selected: root.selected;
+    accessible-checkable: root.trailing == Trailing.switch || root.trailing == Trailing.radio || root.trailing == Trailing.check;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.activate(); }
+
+    property <bool> tv: Theme.is-tv(root.form-factor);
+    property <bool> focused: (root.has-focus && Focus.visible) || (Focus.preview-all && root.enabled);
+    // TV: content in the inverse colour
+    property <bool> inv: root.tv && root.focused;
+    property <bool> armed;
+    function activate() {
+        if root.trailing == Trailing.switch {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        } else {
+            root.clicked();
+        }
+    }
+    key-pressed(e) => {
+        if e.text == Key.Return || e.text == Key.Space {
+            if !e.repeat { root.armed = true; }
+            return accept;
+        }
+        reject
+    }
+    key-released(e) => {
+        if (e.text == Key.Return || e.text == Key.Space) && root.armed {
+            root.armed = false;
+            root.activate();
+            return accept;
+        }
+        reject
+    }
+    focus-lost(_) => { root.armed = false; }
+    Timer {
+        interval: 120ms;
+        running: root.preview-on-focus && root.has-focus && Focus.visible && !root.selected;
+        triggered => {
+            self.running = false;
+            root.previewed();
+        }
+    }
 
     touch := TouchArea {
         enabled: root.enabled;
-        clicked => {
-            if root.trailing == Trailing.switch {
-                root.checked = !root.checked;
-                root.toggled(root.checked);
-            } else {
-                root.clicked();
-            }
-        }
+        clicked => { root.activate(); }
     }
     Rectangle {
         background: touch.pressed ? Theme.pressed : root.selected ? Theme.accent-soft : transparent;
         animate background { duration: Theme.fast; }
+    }
+    FocusRing {
+        show: root.focused;
+        tv: root.tv;
+        inner: true;
+        radius: Theme.radius-group - Theme.focus-inset;
     }
     if root.divider: Rectangle {
         x: icon.width > 0 ? 72px : 20px;
@@ -62,12 +114,12 @@ export component ListRow {
             y: (parent.height - self.height) / 2;
             border-radius: 18px;
             opacity: root.icon-opacity;
-            background: root.icon-color.with-alpha(0.20);
+            background: (root.inv ? Theme.focus-on-ink : root.icon-color).with-alpha(0.20);
             Image {
                 source: root.icon;
                 width: 22px;
                 height: 22px;
-                colorize: root.icon-color;
+                colorize: root.inv ? Theme.focus-on-ink : root.icon-color;
             }
         }
         VerticalLayout {
@@ -76,20 +128,20 @@ export component ListRow {
             horizontal-stretch: 1;
             Text {
                 text: root.title;
-                color: !root.enabled ? Theme.text-faint : root.danger ? Theme.danger : Theme.text;
+                color: root.inv ? Theme.focus-on-ink : !root.enabled ? Theme.text-faint : root.danger ? Theme.danger : Theme.text;
                 font-size: Theme.body;
                 overflow: elide;
             }
             if root.subtitle != "": Text {
                 text: root.subtitle;
-                color: root.subtitle-color;
+                color: root.inv ? Theme.focus-on-ink.with-alpha(0.72) : root.subtitle-color;
                 font-size: Theme.caption;
                 overflow: elide;
             }
         }
         if root.trailing == Trailing.value || (root.trailing == Trailing.chevron && root.value != ""): Text {
             text: root.value;
-            color: Theme.text-dim;
+            color: root.inv ? Theme.focus-on-ink.with-alpha(0.72) : Theme.text-dim;
             font-size: Theme.body;
             vertical-alignment: center;
             horizontal-stretch: 0;
@@ -99,7 +151,7 @@ export component ListRow {
             width: 22px;
             height: 22px;
             y: (parent.height - self.height) / 2;
-            colorize: Theme.text-faint;
+            colorize: root.inv ? Theme.focus-on-ink : Theme.text-faint;
         }
         if root.trailing == Trailing.radio: Rectangle {
             width: 26px;
@@ -107,13 +159,13 @@ export component ListRow {
             y: (parent.height - self.height) / 2;
             border-radius: 13px;
             border-width: 2px;
-            border-color: root.checked ? Theme.accent : Theme.text-faint;
+            border-color: root.inv ? Theme.focus-on-ink : root.checked ? Theme.accent : Theme.text-faint;
             animate border-color { duration: Theme.fast; }
             Rectangle {
                 width: root.checked ? 14px : 0px;
                 height: self.width;
                 border-radius: self.width / 2;
-                background: Theme.accent;
+                background: root.inv ? Theme.focus-on-ink : Theme.accent;
                 animate width { duration: Theme.fast; easing: cubic-bezier(0.2, 0, 0, 1); }
             }
         }
@@ -122,15 +174,18 @@ export component ListRow {
             width: 24px;
             height: 24px;
             y: (parent.height - self.height) / 2;
-            colorize: Theme.accent;
+            colorize: root.inv ? Theme.focus-on-ink : Theme.accent;
         }
         if root.trailing == Trailing.busy: Spinner {
+            color: root.inv ? Theme.focus-on-ink : Theme.accent;
             y: (parent.height - self.height) / 2;
         }
         if root.trailing == Trailing.switch: Switch {
             y: (parent.height - self.height) / 2;
             checked <=> root.checked;
             enabled: root.enabled;
+            focusable: false;
+            form-factor: root.form-factor;
             toggled(v) => { root.toggled(v); }
         }
     }

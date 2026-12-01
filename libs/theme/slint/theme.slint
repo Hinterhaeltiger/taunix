@@ -3,7 +3,41 @@
 // step (Settings > Display) the same way the Python UI did: small text scales fully, large text half.
 import "fonts/InterVariable.ttf";
 
+// Where the UI runs: a touch screen held close (tab) or a TV with a remote (tv). `auto` follows the window.
+export enum FormFactor { auto, tab, tv }
+
 export global Theme {
+    // ---- form factor: the device's (set by `taunix_theme::attach!`), or the window's own pin
+    in-out property <FormFactor> device-form-factor: FormFactor.tab;
+    in-out property <FormFactor> window-form-factor: FormFactor.auto;
+    out property <bool> tv: window-form-factor == FormFactor.auto ? device-form-factor == FormFactor.tv : window-form-factor == FormFactor.tv;
+    // what an element shows on: its own pin, else the window's
+    public pure function is-tv(pin: FormFactor) -> bool {
+        return pin == FormFactor.auto ? root.tv : pin == FormFactor.tv;
+    }
+    // TV overscan: interactive things and text stay this far from the edges
+    out property <length> safe-x: tv ? 64px : 0px;
+    out property <length> safe-y: tv ? 40px : 0px;
+    out property <length> window-pad-x: tv ? 64px : 24px;
+    out property <length> window-pad-top: tv ? 40px : 32px;
+    out property <length> window-pad-bottom: tv ? 40px : 24px;
+
+    // ---- focus (keys and remote): see focus.slint
+    // space kept around the focused element when it is scrolled into view
+    out property <length> focus-margin: tv ? 72px : 48px;
+    out property <length> focus-inset: 4px;
+    // TV focus is inverse: `focus-ink` fill, content in `focus-on-ink` (the shell sets white / dark over the wallpaper)
+    in-out property <color> focus-ink: text;
+    in-out property <color> focus-on-ink: background;
+    out property <color> focus-fill: text.with-alpha(0.10);
+    out property <float> lift-button: 1.06;
+    out property <float> lift-icon: 1.1;
+    out property <float> lift-tile: 1.1;
+    out property <float> lift-card: 1.05;
+    public pure function focus-width(tv: bool) -> length {
+        return tv ? 4px : 3px;
+    }
+
     // ---- colour (set from Rust)
     in-out property <bool> dark: true;
     in-out property <color> accent: #8fb3e8;

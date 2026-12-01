@@ -1,5 +1,5 @@
 // Taunix controls: gestures, scrolling, small indicators.
-import { Theme } from "theme.slint";
+import { Theme, FormFactor } from "theme.slint";
 
 // Anything that tracks a finger drag (sliders, knobs) sets `held` while the finger is down, and every
 // scrolling container (Scroller) stops scrolling meanwhile. Without it a Flickable takes over the drag as soon
@@ -14,6 +14,7 @@ export component Scroller inherits Flickable {
     interactive: !Gesture.held;
 }
 
+// Spinning arc (busy).
 export component Spinner {
     in property <color> color: Theme.accent;
     width: 24px;
@@ -55,9 +56,11 @@ export component Chip {
     }
 }
 
-// A round button that steps once on touch and keeps stepping while held.
-
+// Double tap anywhere on it. Tolerant (a finger moves and is slow): two taps within `within`, closer than `slop`.
+// Slint's own `double-clicked` wants the same pixel and a short gap, which a finger rarely gives.
+// Touch only: inert on TV.
 export component DoubleTap {
+    in property <FormFactor> form-factor: FormFactor.auto;
     in property <duration> within: 450ms;
     in property <length> slop: 80px;
     callback double-tapped;
@@ -65,6 +68,7 @@ export component DoubleTap {
     property <length> first-x;
     property <length> first-y;
     ta := TouchArea {
+        enabled: !Theme.is-tv(root.form-factor);
         clicked => {
             if root.waiting
                 && abs(self.mouse-x - root.first-x) < root.slop

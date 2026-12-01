@@ -1,4 +1,4 @@
-//! taunix-gallery [--seed N]: every widget, arranged like the real screens, with the colours of a
+//! taunix-gallery [--seed N] [--shot DIR [--form-factor tv]]: every widget, arranged like the real screens, with the colours of a
 //! freshly rendered wallpaper. The toolbar switches pages, renders a new wallpaper and cycles the
 //! text size. Does not touch settings.json. On the device it is an app of debug builds only (xtask).
 taunix_i18n::load!();
@@ -48,8 +48,9 @@ fn load(ui: &Gallery, seed: u64) {
     });
 }
 
-/// --shot DIR: draw every page with the software renderer into DIR/<page>.png (no window).
-fn shots(dir: &std::path::Path, seed: u64, step: usize) -> Result<(), Box<dyn std::error::Error>> {
+/// --shot DIR: draw every page with the software renderer into DIR/<page>.png (no window). With `tv`: the
+/// TV look on its 1280×720 canvas, every element drawn focused.
+fn shots(dir: &std::path::Path, seed: u64, step: usize, tv: bool) -> Result<(), Box<dyn std::error::Error>> {
     use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
     use std::rc::Rc;
     struct P(Rc<MinimalSoftwareWindow>);
@@ -58,7 +59,7 @@ fn shots(dir: &std::path::Path, seed: u64, step: usize) -> Result<(), Box<dyn st
             Ok(self.0.clone())
         }
     }
-    let (w, h) = (1280u32, 800u32);
+    let (w, h) = (1280u32, if tv { 720u32 } else { 800 });
     let win = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(P(win.clone()))).map_err(|e| format!("{e:?}"))?;
     win.set_size(slint::PhysicalSize::new(w, h));
@@ -67,6 +68,10 @@ fn shots(dir: &std::path::Path, seed: u64, step: usize) -> Result<(), Box<dyn st
     ui.global::<Theme>().set_text_scale(TEXT_STEPS[step.min(4)].1);
     ui.set_text_step(step.min(4) as i32);
     apply(&ui, seed, render(seed));
+    if tv {
+        ui.set_form(1);
+        ui.global::<Focus>().set_preview_all(true);
+    }
     ui.show()?;
     std::fs::create_dir_all(dir)?;
     ui.set_camera_state(CameraState::Missing);
@@ -89,18 +94,19 @@ fn shots(dir: &std::path::Path, seed: u64, step: usize) -> Result<(), Box<dyn st
 
 fn main() -> Result<(), slint::PlatformError> {
     let mut args = std::env::args().skip(1);
-    let (mut seed, mut shot, mut step, mut fb) = (None, None, 1usize, false);
+    let (mut seed, mut shot, mut step, mut fb, mut tv) = (None, None, 1usize, false, false);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--seed" => seed = args.next().and_then(|v| v.parse().ok()),
             "--shot" => shot = args.next().map(std::path::PathBuf::from),
             "--text-step" => step = args.next().and_then(|v| v.parse().ok()).unwrap_or(1),
             "--fb" => fb = true,
+            "--form-factor" => tv = args.next().as_deref() == Some("tv"),
             _ => {}
         }
     }
     if let Some(dir) = shot {
-        if let Err(e) = shots(&dir, seed.unwrap_or_else(random_seed), step) {
+        if let Err(e) = shots(&dir, seed.unwrap_or_else(random_seed), step, tv) {
             eprintln!("taunix-gallery: {e}");
             std::process::exit(1);
         }
@@ -116,7 +122,7 @@ fn main() -> Result<(), slint::PlatformError> {
     if !use_fb {
         slint::set_xdg_app_id("org.taunix.Gallery")?;
     }
-    taunix_theme::watch_keyboard!(ui);
+    taunix_theme::attach!(ui);
     taunix_devtools::register("main", &ui);
     taunix_devtools::serve("taunix-gallery");
     let set_step = {

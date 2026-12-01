@@ -174,7 +174,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ui = AlarmWindow::new()?;
     taunix_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
-    taunix_theme::watch_keyboard!(ui);
+    taunix_theme::attach!(ui);
     let c = ui.global::<Clock>();
     // back on the page it was on (also after being ended in the background)
     let saved = taunix_core::lifecycle::load_state("alarm");

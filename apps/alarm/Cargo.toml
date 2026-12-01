@@ -14,7 +14,7 @@ taunix-core = { path = "../../libs/core" }
 taunix-clockd = { path = "../../session/clockd" }
 taunix-devtools = { path = "../../libs/devtools" }
 taunix-ringtones = { path = "../../libs/ringtones" }
-taunix-theme = { path = "../../libs/theme" }
+taunix-theme = { path = "../../libs/theme", features = ["winit"] }
 taunix-wallpaper = { path = "../../libs/wallpaper" }
 
 [build-dependencies]

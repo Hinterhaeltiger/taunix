@@ -1,4 +1,5 @@
 {
+  "theme.back": "theme.back",
   "theme.camera-covered": "theme.camera-covered",
   "theme.camera-covered-hint": "theme.camera-covered-hint",
   "theme.camera-error": "theme.camera-error",
@@ -6,5 +7,6 @@
   "theme.camera-missing-hint": "theme.camera-missing-hint",
   "theme.camera-off": "theme.camera-off",
   "theme.camera-off-hint": "theme.camera-off-hint",
-  "theme.confirm": "theme.confirm"
+  "theme.confirm": "theme.confirm",
+  "theme.delete": "theme.delete"
 }

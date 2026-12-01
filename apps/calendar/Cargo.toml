@@ -14,7 +14,7 @@ serde_json = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 taunix-core = { path = "../../libs/core" }
 taunix-devtools = { path = "../../libs/devtools" }
-taunix-theme = { path = "../../libs/theme" }
+taunix-theme = { path = "../../libs/theme", features = ["winit"] }
 taunix-wallpaper = { path = "../../libs/wallpaper" }
 
 [features]

@@ -56,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ui = BrowserWindow::new()?;
     taunix_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
-    taunix_theme::watch_keyboard!(ui);
+    taunix_theme::attach!(ui);
     // an address given to us, else where we were last, else the start page
     let url = std::env::args()
         .nth(1)

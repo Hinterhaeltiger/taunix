@@ -17,7 +17,7 @@ serde_json = { workspace = true }
 taunix-core = { path = "../../libs/core" }
 taunix-llm = { path = "../../libs/llm" }
 taunix-devtools = { path = "../../libs/devtools" }
-taunix-theme = { path = "../../libs/theme" }
+taunix-theme = { path = "../../libs/theme", features = ["winit"] }
 taunix-wallpaper = { path = "../../libs/wallpaper" }
 
 [build-dependencies]

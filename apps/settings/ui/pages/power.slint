@@ -1,6 +1,6 @@
 import { Theme, Icon, ListGroup, ListRow, Button, ButtonKind } from "@taunix/index.slint";
 import { Backend } from "../backend.slint";
-import { Page } from "page.slint";
+import { Page } from "@taunix/index.slint";
 
 export component PowerPage inherits Page {
     title: Backend.confirm == "" ? @tr("settings.power") : "";

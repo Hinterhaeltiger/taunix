@@ -8,10 +8,13 @@ license = "GPL-3.0-or-later"
 [features]
 # for build.rs of an app: `taunix_theme::build::compile("ui/app.slint")` makes `@taunix/...` imports work
 build = ["dep:slint-build"]
+# apps on winit: remote keys and touch reach the focus engine (`attach!`)
+winit = ["taunix-focus/winit"]
 
 [dependencies]
 slint = { workspace = true }
 taunix-i18n = { path = "../i18n" }
 taunix-core = { path = "../core" }
+taunix-focus = { path = "../focus" }
 taunix-wallpaper = { path = "../wallpaper" }
 slint-build = { version = "1.19", optional = true }

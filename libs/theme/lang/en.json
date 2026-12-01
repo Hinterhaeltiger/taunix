@@ -1,4 +1,5 @@
 {
+  "theme.back": "Back",
   "theme.camera-covered": "The camera cover is closed",
   "theme.camera-covered-hint": "Slide the cover open to use the camera",
   "theme.camera-error": "The camera is not working",
@@ -6,5 +7,6 @@
   "theme.camera-missing-hint": "This device has no camera apps can use",
   "theme.camera-off": "The camera is off",
   "theme.camera-off-hint": "Press the microphone and camera button to turn it on",
-  "theme.confirm": "Confirm"
+  "theme.confirm": "Confirm",
+  "theme.delete": "Delete"
 }

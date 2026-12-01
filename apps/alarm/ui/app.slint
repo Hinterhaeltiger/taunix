@@ -1,14 +1,14 @@
 // Taunix Clock (the "Alarm" app): alarms, a timer and a stopwatch. Laid out like Settings: the
 // sections in a sidebar, the page on the right. Everything lives in taunix-clockd; this window shows
 // it and sends changes.
-import { Theme, Icon, ListGroup, ListRow, PageHeader, Trailing } from "@taunix/index.slint";
+import { Theme, Focus, FocusDir, FormFactor, Icon, ListGroup, ListRow, PageHeader, Trailing } from "@taunix/index.slint";
 import { Clock, AlarmItem, Lap, RingtoneItem } from "model.slint";
 import { AlarmsPage, EditPage } from "alarms.slint";
 import { TimerPage } from "timer.slint";
 import { StopwatchPage } from "stopwatch.slint";
 import { SoundPage } from "sounds.slint";
 
-export { Theme, Clock, AlarmItem, Lap, RingtoneItem }
+export { Theme, Focus, FocusDir, FormFactor, Clock, AlarmItem, Lap, RingtoneItem }
 
 // ---------------------------------------------------------------- window
 

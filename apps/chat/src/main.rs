@@ -95,7 +95,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ui = ChatWindow::new()?;
     taunix_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
-    taunix_theme::watch_keyboard!(ui);
+    taunix_theme::attach!(ui);
     let history = load_history();
     let messages = Rc::new(VecModel::from(history.iter().map(|(r, t)| bubble(r, t)).collect::<Vec<_>>()));
     let c = ui.global::<Chat>();

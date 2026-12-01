@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 taunix-i18n = { path = "../../libs/i18n" }
-taunix-theme = { path = "../../libs/theme" }
+taunix-theme = { path = "../../libs/theme", features = ["winit"] }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "software-renderer-path", "software-renderer-systemfonts"] }
 taunix-core = { path = "../../libs/core" }
 taunix-wallpaper = { path = "../../libs/wallpaper" }
