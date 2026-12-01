@@ -44,6 +44,8 @@ export component HomeWindow inherits Window {
     default-font-family: "Inter";
 
     property <length> margin: 64px;
+    // TV: below the privacy indicator, which sits inside the safe area there
+    property <length> btn-y: Theme.tv ? 96px : 64px;
     property <length> cell-w: 132px;
     property <length> cell-h: 148px;
     property <int> cols: max(1, floor((root.width - 2 * root.margin + 12px) / root.cell-w));
@@ -74,7 +76,7 @@ export component HomeWindow inherits Window {
 
         gear := Glass {
             x: root.width - root.margin - self.width;
-            y: 64px;
+            y: root.btn-y;
             width: 56px;
             height: 56px;
             radius: 28px;
@@ -87,7 +89,7 @@ export component HomeWindow inherits Window {
         }
         Glass {
             x: root.width - root.margin - 56px - 12px - self.width;
-            y: 64px;
+            y: root.btn-y;
             width: 56px;
             height: 56px;
             radius: 28px;
@@ -135,7 +137,7 @@ export component HomeWindow inherits Window {
             Rectangle { background: #000000.with-alpha(0.30); }
             Menu {
                 x: root.width - root.margin - self.width;
-                y: 64px + 56px + 12px - (1 - root.power-t) * 10px;
+                y: root.btn-y + 56px + 12px - (1 - root.power-t) * 10px;
                 width: 300px;
                 opaque: false;
                 closed => { root.power-open = false; }
