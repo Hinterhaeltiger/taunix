@@ -1,0 +1,224 @@
+// Banner, privacy indicator / system bar and its dismiss catcher.
+import { Theme, Icon, Wallpaper, WallpaperImage, Glass, IconButton, AppIcon, FpsOverlay, PasscodePrompt, Button, ButtonKind, DoubleTap, Motion } from "@taunix/index.slint";
+
+// ------------------------------------------------------------------ info banner (top edge)
+
+export component HudWindow inherits Window {
+    in property <image> hicon;
+    in property <string> htitle;
+    in property <string> sub;
+    in property <float> level: -1;     // < 0: no bar
+    in property <float> p;             // slide-in 0..1
+    background: transparent;
+    default-font-family: "Inter";
+
+    property <length> bw: min(root.width - 40px, max(330px, lay.preferred-width));
+    card := Rectangle {
+        width: root.bw;
+        x: (root.width - self.width) / 2;
+        height: max(88px, lay.preferred-height);
+        y: -(self.height + 10px) + root.p * (self.height + 28px);
+        border-radius: min(30px, self.height / 2);
+        background: Theme.surface.with-alpha(0.97);
+        border-width: 1px;
+        border-color: #ffffff.with-alpha(0.08);
+        drop-shadow-blur: 14px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: #000000.with-alpha(0.35);
+        lay := HorizontalLayout {
+            padding-left: 26px;
+            padding-right: 28px;
+            padding-top: 20px;
+            padding-bottom: 20px;
+            spacing: 20px;
+            Image {
+                source: root.hicon;
+                width: 32px;
+                height: 32px;
+                y: (parent.height - self.height) / 2;
+                colorize: Theme.accent;
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 18px;
+                    Text {
+                        text: root.htitle;
+                        color: Theme.text;
+                        font-size: Theme.body * 1.1;
+                        font-weight: 600;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    if root.level >= 0: Text {
+                        text: root.sub;
+                        color: Theme.text-dim;
+                        font-size: Theme.body * 1.1;
+                        horizontal-stretch: 0;
+                    }
+                }
+                if root.level < 0 && root.sub != "": Text {
+                    text: root.sub;
+                    color: Theme.text-dim;
+                    font-size: Theme.body;
+                    wrap: word-wrap;
+                }
+                if root.level >= 0: Rectangle {
+                    height: 9px;
+                    min-width: 260px;
+                    border-radius: 4.5px;
+                    background: Theme.surface-high;
+                    Rectangle {
+                        x: 0;
+                        width: max(9px, parent.width * clamp(root.level, 0, 1));
+                        border-radius: 4.5px;
+                        background: Theme.accent;
+                        animate width { duration: Theme.fast; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ system bar (privacy pill)
+
+export struct Mark {
+    x: length,
+    y: length,
+    color: color,
+    on: bool,
+    dev: bool,
+    label: string,
+    label-color: color,
+}
+
+export component PrivacyWindow inherits Window {
+    // 0 nothing behind the strip, 1 system app (glass), 2 sampled from the app's edge
+    in property <int> strip;
+    in property <length> strip-x;
+    in property <length> bar;
+    in property <image> edge;
+    in property <length> rx;
+    in property <length> ry;
+    in property <length> rw;
+    in property <length> rh;
+    in property <bool> home-btn;
+    in property <length> hx;
+    in property <length> hy;
+    in property <length> hw;
+    in property <length> hh;
+    in property <float> a-dots;
+    in property <float> a-rows;
+    in property <[Mark]> dots;
+    in property <[Mark]> rows;
+    out property <length> label-w: max(m1.preferred-width, max(m2.preferred-width, m3.preferred-width));
+    background: transparent;
+    default-font-family: "Inter";
+
+    m1 := Text { visible: false; text: @tr("shell.privacy-microphone"); font-size: 15px; }
+    m2 := Text { visible: false; text: @tr("shell.developer-mode"); font-size: 15px; }
+    m3 := Text { visible: false; text: @tr("shell.privacy-location"); font-size: 15px; }
+
+    if root.strip == 1: Rectangle {
+        x: root.strip-x;
+        width: root.bar;
+        background: #0a0b0e.with-alpha(0.58);
+    }
+    if root.strip == 2: Image {
+        x: root.strip-x;
+        width: root.bar;
+        height: root.height;
+        source: root.edge;
+        image-fit: fill;
+        image-rendering: smooth;
+    }
+    if root.rw >= 1px: Rectangle {
+        x: root.rx;
+        y: root.ry;
+        width: root.rw;
+        height: root.rh;
+        border-radius: min(self.height / 2, 24px);
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: #ffffff.with-alpha(0.08);
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #000000.with-alpha(0.3);
+        clip: true;
+        for d in root.dots: Rectangle {
+            x: d.x - 7px;
+            y: d.y - 7px;
+            width: 14px;
+            height: 14px;
+            opacity: root.a-dots;
+            if d.on && !d.dev: Rectangle {
+                width: 21px;
+                height: 21px;
+                border-radius: 10.5px;
+                background: d.color.with-alpha(0.28);
+            }
+            Rectangle {
+                border-radius: 7px;
+                background: d.dev ? transparent : d.color;
+                border-width: d.dev ? 2.2px : 0;
+                border-color: d.color;
+            }
+            if d.dev: Rectangle { width: 4.8px; height: 4.8px; border-radius: 2.4px; background: d.color; }
+        }
+        for r in root.rows: Rectangle {
+            x: 30px - 7px;
+            y: r.y - 7px;
+            width: 14px;
+            height: 14px;
+            opacity: root.a-rows;
+            if r.on && !r.dev: Rectangle {
+                width: 21px;
+                height: 21px;
+                border-radius: 10.5px;
+                background: r.color.with-alpha(0.28);
+            }
+            Rectangle {
+                border-radius: 7px;
+                background: r.dev ? transparent : r.color;
+                border-width: r.dev ? 2.2px : 0;
+                border-color: r.color;
+            }
+            if r.dev: Rectangle { width: 4.8px; height: 4.8px; border-radius: 2.4px; background: r.color; }
+            Text {
+                x: 33px;
+                text: r.label;
+                color: r.label-color;
+                font-size: 15px;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if root.home-btn && root.hw >= 1px: Rectangle {
+        x: root.hx;
+        y: root.hy;
+        width: root.hw;
+        height: root.hh;
+        border-radius: self.height / 2;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: #ffffff.with-alpha(0.10);
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #000000.with-alpha(0.3);
+        Image {
+            width: 20px;
+            height: 20px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            source: Icon.home;
+            colorize: Theme.text;
+        }
+    }
+}
+
+// transparent full-screen surface under the expanded system bar: a tap anywhere folds it
+export component CatcherWindow inherits Window {
+    background: transparent;
+}
