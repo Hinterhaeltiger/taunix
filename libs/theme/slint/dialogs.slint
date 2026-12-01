@@ -1,0 +1,56 @@
+// Dialogs: a centered card over a scrim.
+import { Theme } from "theme.slint";
+import { Glass } from "surfaces.slint";
+
+
+// Centered dialog over a scrim. Put the buttons in as children (laid out in a row, right aligned).
+export component Dialog {
+    in property <string> title;
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> opaque: true;
+    in property <length> card-width: 520px;
+    callback dismissed;
+    Rectangle {
+        background: Theme.scrim;
+        TouchArea { clicked => { root.dismissed(); } }
+    }
+    card := Glass {
+        opaque: root.opaque;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.card-width;
+        height: col.preferred-height;
+        TouchArea { }    // taps on the card do not dismiss
+        col := VerticalLayout {
+            padding: 28px;
+            spacing: 16px;
+            if icon.width > 0: Image {
+                source: root.icon;
+                height: 32px;
+                image-fit: contain;
+                horizontal-alignment: left;
+                colorize: Theme.accent;
+            }
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: Theme.headline;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            if root.text != "": Text {
+                text: root.text;
+                color: Theme.text-dim;
+                font-size: Theme.body;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                padding-top: 8px;
+                @children
+            }
+        }
+    }
+}
