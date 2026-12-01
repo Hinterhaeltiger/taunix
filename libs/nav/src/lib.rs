@@ -1,6 +1,6 @@
 //! Navigation state machine of the Taunix shell.
 //!
-//! `no_std`, no GUI, no Wayland: the shell (Python today via the C ABI in `ffi/`, Rust later) asks
+//! `no_std`, no GUI, no Wayland: taunix-shell asks
 //! [`Nav::fire`] before every action that changes what is on screen. An event is only accepted if
 //! [`target`] has an entry for (state, event); otherwise it is rejected and the shell must not
 //! perform the action. Nothing else is reachable.

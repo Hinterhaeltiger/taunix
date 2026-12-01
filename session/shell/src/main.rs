@@ -20,6 +20,7 @@
 //!                --privacy toggle|sim mic,camera,location|off | --bar on|off|left|right | --fps on|off
 //!                --wallpaper new | --developer ask|off|root ask|root off | --kstate
 //!                --ktouch down|move|up <id> <x> <y> | --sim home|hold|cancel [seconds held]
+//!                --key home|volume-up|volume-down|mute|power (labwc's keybinds) | --back | --vkey <evdev code>
 //!
 //! Navigation is the state machine in taunix-nav: every action asks it first and is dropped if the
 //! current state does not allow it.
@@ -32,6 +33,7 @@ mod applock;
 mod commands;
 mod developer;
 mod keys;
+mod syskeys;
 mod launch;
 mod lifecycle;
 mod osk;
@@ -172,6 +174,10 @@ pub struct Shell {
     pub boot: boot::Boot,
     /// the surface with the keyboard (keys.rs)
     pub keys_owner: keys::Owner,
+    /// last Home key press (a second one soon after opens Recents)
+    last_home: Option<Instant>,
+    /// the app that opened the one in front through `open`/`settings` (Back returns there)
+    opener: Option<String>,
 }
 
 
@@ -508,6 +514,7 @@ impl Shell {
     }
 
     pub fn go_home(&mut self, via_gesture: bool) {
+        self.opener = None;
         if !via_gesture {
             self.snapshot_front();
             if !self.fire(Ev::GoHome) {
@@ -525,6 +532,7 @@ impl Shell {
 
     /// Flick along the pill: jump to the previous app.
     pub fn quick_switch(&mut self) {
+        self.opener = None;
         let order = self.ordered();
         self.snapshot_front();
         if !self.fire(Ev::QuickSwitch) {
@@ -980,6 +988,8 @@ fn main() {
         pc: passcode_state::Known::default(),
         boot: boot::Boot::default(),
         keys_owner: keys::Owner::None,
+        last_home: None,
+        opener: None,
     };
     SHELL.with(|c| *c.borrow_mut() = Some(shell));
 

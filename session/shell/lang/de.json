@@ -51,6 +51,7 @@
   "overlays.open-app-first": "Open an app first",
   "overlays.screenshot-failed": "Screenshot failed",
   "overlays.screenshot-saved": "Screenshot saved",
+  "overlays.speaker-muted": "Ton aus",
   "overlays.too-many": "Too many tries. Wait {} s",
   "overlays.volume": "Volume",
   "shell.alarm": "Alarm",

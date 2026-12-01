@@ -142,6 +142,14 @@ pub fn image(c: &Config) -> Result<()> {
             bad.push(format!("{f} is not a {kind} build"));
         }
     }
+    // system keys reach the shell; labwc's defaults (Alt-F4, amixer volume, …) stay out
+    let rc = img.ask("cat /etc/xdg/labwc/rc.xml");
+    if rc.contains("<default") {
+        bad.push("/etc/xdg/labwc/rc.xml keeps labwc's default keybinds".into());
+    }
+    if !rc.contains("taunix-shell --key home") {
+        bad.push("/etc/xdg/labwc/rc.xml does not bind the Home key".into());
+    }
     if img.ask("cat /etc/taunix-build").trim().ends_with("-debug") != c.debug {
         bad.push(format!("/etc/taunix-build is not a {kind} build id"));
     }

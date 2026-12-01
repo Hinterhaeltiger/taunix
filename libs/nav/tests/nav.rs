@@ -108,3 +108,22 @@ fn changed_flag() {
     let mut n = fresh(Drag, Home);
     assert!(n.fire(AppShown).unwrap().changed, "under changed Home -> App");
 }
+
+/// Keys and remotes: Back in Recents, Home twice, Home in Recents; nothing while the screen is off.
+#[test]
+fn keys() {
+    for u in [App, Home] {
+        let mut n = fresh(Recents, u);
+        assert!(n.fire(Event::Close).is_some());
+        assert_eq!(n.state, u);
+    }
+    let mut n = fresh(Home, Home);
+    assert!(n.fire(Event::ShowRecents).is_some());
+    assert_eq!(n.state, Recents);
+    let mut n = fresh(Recents, App);
+    assert!(n.fire(Event::GoHome).is_some());
+    assert_eq!(n.state, Home);
+    for e in [Event::GoHome, Event::ShowRecents] {
+        assert!(fresh(Off, App).fire(e).is_none(), "{e:?}");
+    }
+}

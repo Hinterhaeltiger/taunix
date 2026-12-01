@@ -137,6 +137,15 @@ fn switches(f: &std::fs::File, codes: &[u16]) -> Option<Vec<bool>> {
     Some(codes.iter().map(|c| sw.get(*c as usize / 8).is_some_and(|b| b & (1 << (c % 8)) != 0)).collect())
 }
 
+/// Take the device's own buttons from everyone else (EVIOCGRAB): labwc binds the volume and power keys of
+/// remotes and keyboards; without the grab these buttons would act twice (here and there).
+fn grab(f: &std::fs::File, path: &str) {
+    let req = (1u64 << 30) | (4u64 << 16) | (0x45 << 8) | 0x90;
+    if unsafe { libc::ioctl(f.as_raw_fd(), req as _, 1 as libc::c_int) } < 0 {
+        log(TAG, &format!("{path}: grab: {}", std::io::Error::last_os_error()));
+    }
+}
+
 /// Read the keys device until it goes away.
 fn keys(p: &Profile, path: &str, hub: &Hub) {
     let k = &p.keys;
@@ -148,6 +157,7 @@ fn keys(p: &Profile, path: &str, hub: &Hub) {
         }
     };
     log(TAG, &format!("keys: {path}"));
+    grab(&f, path);
     let mute = k.mute_switch.map(|c| c.0);
     let cover = k.camera_cover.map(|c| c.0);
     let power = k.power.map(|c| c.0);

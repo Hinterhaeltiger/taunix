@@ -33,6 +33,8 @@ usage: tdt [-H host[:port]] [--root] <command>
                                 default: print it, with a file: save it there
   tap <x> <y> [hold-ms]         touch
   swipe <x1> <y1> <x2> <y2> [ms]
+  press <key>                   a remote's key, through labwc as if pressed: up down left right ok back home menu
+                                vol-up vol-down mute power
   type [-s] [-e] [text]         type text into what has the keyboard focus on the device (any characters).
                                 -s/--secret: read the text from stdin instead (hidden while you type, sent when
                                 you press Enter; a pipe works too), so it never appears in a command line or
@@ -616,6 +618,12 @@ fn main() {
             let quoted: Vec<String> = rest.iter().map(|a| format!("'{}'", a.replace('\'', "'\\''"))).collect();
             shell(&host, &["taunix-shell".to_string(), quoted.join(" ")])
         }
+        "press" => {
+            let Some(code) = rest.first().and_then(|k| key_code(k)) else {
+                die("usage: tdt press up|down|left|right|ok|back|home|menu|vol-up|vol-down|mute|power");
+            };
+            shell(&host, &["taunix-shell".to_string(), format!("--vkey {code}")])
+        }
         "screenshot" => {
             let target = rest.first().cloned().unwrap_or_else(|| format!("screenshot-{}.png", timestamp()));
             let mut png = Vec::new();
@@ -719,4 +727,23 @@ fn main() {
         }
     };
     exit(code);
+}
+
+/// `tdt press` names → evdev codes (what a remote sends).
+fn key_code(name: &str) -> Option<u32> {
+    Some(match name {
+        "up" => 103,
+        "down" => 108,
+        "left" => 105,
+        "right" => 106,
+        "ok" => 352,
+        "back" => 158,
+        "home" => 172,
+        "menu" => 139,
+        "vol-up" => 115,
+        "vol-down" => 114,
+        "mute" => 113,
+        "power" => 116,
+        _ => return None,
+    })
 }

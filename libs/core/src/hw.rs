@@ -108,6 +108,15 @@ pub fn volume_get() -> f32 {
     parse_wpctl_volume(&run(&["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"])).unwrap_or(0.5)
 }
 
+/// Mute or unmute the speaker (the remote's mute key). Blocks for the two wpctl calls; returns muted and the
+/// volume it keeps.
+pub fn speaker_mute_toggle() -> (bool, f32) {
+    run(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
+    let out = run(&["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]);
+    let v = parse_wpctl_volume(&out.replace("[MUTED]", "")).unwrap_or(0.5);
+    (out.contains("[MUTED]"), v)
+}
+
 /// Set the speaker volume; 0 also mutes it, anything above unmutes. Runs in the background; calls
 /// in quick succession (volume keys held) are applied in order and only the newest pending value is
 /// kept.

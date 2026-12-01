@@ -51,6 +51,7 @@
   "overlays.open-app-first": "overlays.open-app-first",
   "overlays.screenshot-failed": "overlays.screenshot-failed",
   "overlays.screenshot-saved": "overlays.screenshot-saved",
+  "overlays.speaker-muted": "overlays.speaker-muted",
   "overlays.too-many": "overlays.too-many",
   "overlays.volume": "overlays.volume",
   "shell.alarm": "shell.alarm",

@@ -23,7 +23,10 @@ impl Shell {
                 let (what, hold) = arg.split_once(' ').unwrap_or((arg, "0"));
                 self.simulate(what, hold.parse().unwrap_or(0.0));
             }
-            "settings" => self.open_settings(arg),
+            "settings" => {
+                self.note_opener();
+                self.open_settings(arg)
+            }
             "textsize" => {
                 if let Ok(n) = arg.parse::<usize>() {
                     self.apply_text_step(n);
@@ -116,7 +119,13 @@ impl Shell {
             }
             "fps" => self.w.home.set_show_fps(arg == "on"),
             "wallpaper" if arg == "new" => load_wallpaper(true),
-            "open" => self.open_app_id(arg),
+            "open" => {
+                self.note_opener();
+                self.open_app_id(arg)
+            }
+            "key" => self.system_key(arg),
+            "back" => self.back_key(),
+            "vkey" => self.virtual_key(arg),
             "home" if !self.in_setup() => self.go_home(false),
             "recents" if !self.in_setup() => self.show_recents(),
             _ => {
@@ -252,5 +261,5 @@ pub fn client(cmd: &str) -> ! {
 
 pub const CLI: &[&str] = &[
     "--ring", "--ring-end", "--home", "--recents", "--settings", "--textsize", "--hud", "--privacy", "--bar", "--screenoff", "--lock", "--developer",
-    "--kbd", "--ktouch", "--kstate", "--open", "--sim", "--state", "--fps", "--wallpaper", "--update", "--ping",
+    "--kbd", "--ktouch", "--kstate", "--open", "--sim", "--state", "--fps", "--wallpaper", "--update", "--ping", "--key", "--back", "--vkey",
 ];

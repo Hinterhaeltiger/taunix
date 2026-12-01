@@ -20,7 +20,14 @@
   <touch deviceName="generic ft5x06 (3e)" mapToOutput="DSI-1" mouseEmulation="no" />
 
   <keyboard>
-    <default />
+    <!-- no labwc defaults (Alt-Tab, Alt-F4, terminal, window moves, amixer/brightnessctl media keys): none fit a touch or
+         TV system, and the media ones would bypass PipeWire and the shell's banner. System keys go to the shell,
+         whatever has the focus -->
+    <keybind key="XF86HomePage"><action name="Execute" command="taunix-shell --key home" /></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="taunix-shell --key volume-up" /></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="taunix-shell --key volume-down" /></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="taunix-shell --key mute" /></keybind>
+    <keybind key="XF86PowerOff"><action name="Execute" command="taunix-shell --key power" /></keybind>
     <!-- taunix-shell presses this (its virtual keyboard) at start when no mouse is connected: no cursor in the
          middle of a touch screen. labwc shows it again as soon as a mouse moves -->
     <keybind key="XF86Launch9"><action name="HideCursor" /></keybind>

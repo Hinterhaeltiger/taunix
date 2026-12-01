@@ -136,7 +136,7 @@ impl Shell {
         true
     }
 
-    fn volume_hud(&mut self, v: f32) {
+    pub(crate) fn volume_hud(&mut self, v: f32) {
         let ic = self.w.hud.global::<crate::Icon>();
         let icon = if v <= 0.0 {
             ic.get_volume_off()
@@ -148,7 +148,7 @@ impl Shell {
         self.hud_show(icon, &t!("overlays.volume"), &format!("{}%", (v * 100.0).round()), Some(v));
     }
 
-    fn hw_event(&mut self, ev: HwEvent) {
+    pub(crate) fn hw_event(&mut self, ev: HwEvent) {
         if matches!(ev, HwEvent::Power) {
             if self.nav.state == State::Off {
                 self.screen_on();
@@ -628,8 +628,6 @@ pub enum HwEvent {
     Power,
 }
 
-const VOLUME_STEP: f32 = 0.06;
-
 /// The device's volume buttons, mute switch and camera cover, from taunix-hwd (root reads the keys; the session
 /// has no access to /dev/input). On a thread: the volume is changed there too (wpctl takes a moment).
 pub fn start_hwkeys() {
@@ -641,7 +639,6 @@ pub fn start_hwkeys() {
                 with(|sh| sh.hw_event(e));
             });
         };
-        let (mut vol, mut vol_time) = (0.5f32, None::<Instant>);
         let mut said = false;
         loop {
             let s = match std::os::unix::net::UnixStream::connect(SOCKET) {
@@ -664,16 +661,7 @@ pub fn start_hwkeys() {
                     continue;
                 }
                 match Event::parse(&line) {
-                    Some(Event::Volume(up)) => {
-                        if vol_time.is_none_or(|t| t.elapsed() > Duration::from_secs(2)) {
-                            vol = taunix_core::hw::volume_get(); // someone else may have changed it
-                        }
-                        let dir = if up { 1.0 } else { -1.0 };
-                        vol = (((vol + dir * VOLUME_STEP) * 100.0).round() / 100.0).clamp(0.0, 1.0);
-                        vol_time = Some(Instant::now());
-                        taunix_core::hw::volume_set(vol);
-                        send(HwEvent::Volume(vol));
-                    }
+                    Some(Event::Volume(up)) => send(HwEvent::Volume(crate::syskeys::volume_step(up))),
                     Some(Event::Mute(on)) => send(HwEvent::Mute(on)),
                     Some(Event::Cover(c)) => send(HwEvent::Cover(c)),
                     Some(Event::Screenshot) => send(HwEvent::Screenshot),
