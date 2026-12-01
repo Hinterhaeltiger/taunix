@@ -1,4 +1,4 @@
-import { Theme, Icon, ListGroup, ListRow, Trailing, TextField, Button, ButtonKind, Spinner } from "@taunix/index.slint";
+import { Theme, Icon, ListGroup, ListRow, Trailing, TextField, Button, ButtonKind, Spinner, Focus, FocusTrap } from "@taunix/index.slint";
 import { Backend, AccountRow } from "../backend.slint";
 import { Page } from "@taunix/index.slint";
 import { Popup } from "@taunix/index.slint";
@@ -85,6 +85,7 @@ component ChooseKind inherits VerticalLayout {
         KindRow {
             divider: false;
             kind: "google";
+            init => { if Focus.visible { self.focus(); } }
             enabled: Backend.acc-google;
             hint: Backend.acc-google ? @tr("accounts.hint-google") : @tr("accounts.hint-unavailable");
         }
@@ -154,6 +155,7 @@ export component AccountPopup inherits Popup {
     function submit() {
         if root.ready && !Backend.acc-busy { Backend.acc-submit(root.v-name, root.v-url, root.v-user, root.v-secret); }
     }
+    cancelled => { Backend.acc-back(); }
     heading: Kinds.title(root.k);
     note: root.code ? "" : Kinds.help(root.k);
 
@@ -203,8 +205,17 @@ export component AccountPopup inherits Popup {
 }
 
 // Google's own sign-in page in the browser widget, over the whole window.
-export component GoogleSheet inherits Rectangle {
-    background: Theme.background;
+export component GoogleSheet inherits FocusTrap {
+    init => { Focus.settle(); }
+    // seen before the web page: Back always leaves
+    capture-key-pressed(e) => {
+        if e.text == Key.Escape {
+            Backend.acc-back();
+            return accept;
+        }
+        reject
+    }
+    Rectangle { background: Theme.background; }
     VerticalLayout {
         padding: 16px;
         spacing: 12px;
@@ -266,7 +277,7 @@ component AccountDetail inherits VerticalLayout {
         spacing: 12px;
         if Backend.acc-cals.length > 0: Button { text: Backend.acc-syncing ? @tr("accounts.syncing") : @tr("accounts.sync-now");icon: Icon.sync; kind: ButtonKind.tonal; enabled: !Backend.acc-syncing; clicked => { Backend.acc-sync(); } }
         Button {
-            text: root.confirm-remove ? @tr("accounts.tap-again-remove") : @tr("accounts.remove");
+            text: !root.confirm-remove ? @tr("accounts.remove") : Theme.tv ? @tr("accounts.tap-again-remove.tv") : @tr("accounts.tap-again-remove");
             kind: ButtonKind.danger;
             clicked => {
                 if root.confirm-remove { Backend.acc-remove(Backend.acc-detail.id); } else { root.confirm-remove = true; }
@@ -282,7 +293,9 @@ export component AccountsPage inherits Page {
          : @tr("accounts.add");
     subtitle: Backend.acc-view == "" && Backend.acc-syncing ? @tr("accounts.syncing")
             : Backend.acc-view == "detail" ? Kinds.title(Backend.acc-detail.kind) : "";
-    if Backend.acc-view != "": BackButton { clicked => { Backend.acc-back(); } }
+    back-key: Backend.acc-view != "";
+    go-back => { Backend.acc-back(); }
+    if Backend.acc-view != "" && !Theme.tv: BackButton { clicked => { Backend.acc-back(); } }
     if Backend.acc-view == "": AccountList { }
     // the popups and the sign-in page are put over the whole window (app.slint); the list stays behind them
     if Backend.acc-view == "add" || Backend.acc-view == "form" || Backend.acc-view == "microsoft" || Backend.acc-view == "google": ChooseKind { }

@@ -18,6 +18,12 @@ pub fn form_factor() -> FormFactor {
     })
 }
 
+/// What a process started now would run as with the Developer override `setting` (None: the device's own).
+pub fn after_restart(setting: Option<FormFactor>) -> FormFactor {
+    let env = std::env::var(ENV).ok();
+    resolve(env.as_deref(), setting, taunix_device::get().ok().map(|p| p.form_factor))
+}
+
 /// The first that is set wins; anything unknown counts as unset.
 pub fn resolve(env: Option<&str>, setting: Option<FormFactor>, profile: Option<FormFactor>) -> FormFactor {
     env.and_then(FormFactor::parse).or(setting).or(profile).unwrap_or_default()

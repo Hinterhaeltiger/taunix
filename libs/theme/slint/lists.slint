@@ -55,6 +55,7 @@ export component PageHeader {
             y: (parent.height - self.height) / 2;
             icon: Icon.arrow-back;
             label: @tr("theme.back");
+            flush: true;
             form-factor: root.form-factor;
             clicked => { root.go-back(); }
         }

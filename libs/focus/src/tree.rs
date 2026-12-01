@@ -16,6 +16,8 @@ pub struct Marks {
     pub default: bool,
     /// Back inside it returns focus to where it came from outside
     pub pane: bool,
+    /// entered as a whole: its selected or last used stop (every pane is one)
+    pub group: bool,
     /// the rectangle to scroll into view when its stop has focus
     pub reveal: bool,
 }
@@ -27,6 +29,7 @@ pub fn marks(item: &ItemRc) -> Marks {
             match ty.as_str() {
                 "FocusTrap" => m.trap = true,
                 "FocusPane" => m.pane = true,
+                "FocusGroup" => m.group = true,
                 _ => {}
             }
             let local = id.rsplit("::").next().unwrap_or("").replace('_', "-");
@@ -34,6 +37,7 @@ pub fn marks(item: &ItemRc) -> Marks {
                 "focus-trap" => m.trap = true,
                 "focus-default" => m.default = true,
                 "focus-pane" => m.pane = true,
+                "focus-group" => m.group = true,
                 "focus-reveal" => m.reveal = true,
                 _ => {}
             }
@@ -52,6 +56,20 @@ pub fn children(item: &ItemRc) -> impl Iterator<Item = ItemRc> {
 
 pub fn parent(item: &ItemRc) -> Option<ItemRc> {
     item.parent_item(ParentItemTraversalMode::StopAtPopups)
+}
+
+/// The outermost group or pane around `item` that is not around `from`.
+pub fn entered_group(item: &ItemRc, from: &ItemRc) -> Option<ItemRc> {
+    let mut found = None;
+    let mut cur = parent(item);
+    while let Some(c) = cur {
+        let m = marks(&c);
+        if (m.group || m.pane) && !within(from, &c) {
+            found = Some(c.clone());
+        }
+        cur = parent(&c);
+    }
+    found
 }
 
 /// `item` itself or one of its ancestors is `anc`.
@@ -233,15 +251,20 @@ pub fn reachable(w: &slint::Window, item: &ItemRc) -> bool {
             return false;
         }
         let r = rect(a);
-        if clip.is_some_and(|c| !c.overlaps(&r)) {
-            return false;
-        }
+        let inside = clip.is_none_or(|c| c.overlaps(&r));
+        // as in `walk`: only what clips (and the item itself) has to be inside
         if i + 1 == chain.len() {
-            return r.w > 0.0 && r.h > 0.0;
+            return inside && r.w > 0.0 && r.h > 0.0;
         }
         if is_flickable(a) {
+            if !inside {
+                return false;
+            }
             clip = None;
         } else if clips(a) {
+            if !inside {
+                return false;
+            }
             clip = Some(clip.map_or(r, |c| c.intersect(&r)));
         }
     }

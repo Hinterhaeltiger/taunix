@@ -5,6 +5,7 @@ use crate::{worker, Backend, KeyRow, LauncherApp, SettingsWindow};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::time::Duration;
 use taunix_core::rootdebug::{self, fingerprint};
+use taunix_core::form::{self, FormFactor};
 use taunix_core::{control::send, settings::Settings, tdt};
 use taunix_i18n::t;
 
@@ -48,7 +49,19 @@ pub fn refresh(ui: &SettingsWindow) {
         .map(|(key, name)| KeyRow { name: if name.is_empty() { t!("developer.computer") } else { name }.into(), fingerprint: fingerprint(&key).into(), id: key.into() })
         .collect();
     b.set_dev_keys(ModelRc::new(VecModel::from(keys)));
+    show_form(ui, s.form_factor_override());
     rate::show(ui);
+}
+
+/// The form factor override, and whether a restart would change something.
+fn show_form(ui: &SettingsWindow, over: Option<FormFactor>) {
+    let b = ui.global::<Backend>();
+    b.set_dev_form(match over {
+        None => 0,
+        Some(FormFactor::Tab) => 1,
+        Some(FormFactor::Tv) => 2,
+    });
+    b.set_dev_form_restart(form::after_restart(over) != form::form_factor());
 }
 
 /// Apps that are not Taunix's, with whether they are on the launcher. Only touches the model when it changed.
@@ -84,6 +97,17 @@ pub fn connect(ui: &SettingsWindow) {
         }
     });
     let b = ui.global::<Backend>();
+    let weak = ui.as_weak();
+    b.on_set_dev_form(move |i| {
+        let over = match i {
+            1 => Some(FormFactor::Tab),
+            2 => Some(FormFactor::Tv),
+            _ => None,
+        };
+        if let (Ok(s), Some(ui)) = (Settings::set_form_factor_override(over), weak.upgrade()) {
+            show_form(&ui, s.form_factor_override());
+        }
+    });
     let weak = ui.as_weak();
     b.on_set_developer_off(move || {
         worker::spawn(|| {

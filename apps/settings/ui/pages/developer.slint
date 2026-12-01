@@ -1,4 +1,4 @@
-import { Icon, ListGroup, ListRow, ControlRow, StepSlider, Trailing, Theme, Button, ButtonKind, PushStack, PushPage } from "@taunix/index.slint";
+import { Icon, ListGroup, ListRow, ControlRow, StepSlider, Trailing, Theme, Button, ButtonKind, PushStack, PushPage, Segmented } from "@taunix/index.slint";
 import { Backend } from "../backend.slint";
 import { Page } from "@taunix/index.slint";
 
@@ -50,6 +50,24 @@ component DeveloperMain inherits Page {
         }
     }
     ListGroup {
+        title: @tr("developer.form-factor");
+        footer: @tr("developer.form-footer");
+        ControlRow {
+            divider: false;
+            Segmented {
+                label: @tr("developer.form-factor");
+                options: [@tr("developer.form-default"), @tr("developer.form-tab"), @tr("developer.form-tv")];
+                selected <=> Backend.dev-form;
+                changed(i) => { Backend.set-dev-form(i); }
+            }
+        }
+        if Backend.dev-form-restart: ListRow {
+            title: @tr("developer.form-restart");
+            icon: Icon.restart-alt;
+            clicked => { Backend.run-power("reboot"); }
+        }
+    }
+    ListGroup {
         title: @tr("developer.experimental");
         footer: @tr("developer.system-bar-footer");
         ListRow {
@@ -94,7 +112,7 @@ component DeveloperMain inherits Page {
         for k[i] in Backend.dev-keys: ListRow {
             divider: i > 0;
             title: k.name;
-            subtitle: @tr("developer.tap-remove", k.fingerprint);
+            subtitle: Theme.tv ? @tr("developer.tap-remove.tv", k.fingerprint) : @tr("developer.tap-remove", k.fingerprint);
             trailing: Trailing.chevron;
             clicked => { Backend.remove-key(k.id); }
         }

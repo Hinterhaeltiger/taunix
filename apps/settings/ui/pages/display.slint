@@ -24,7 +24,7 @@ component DisplayMain inherits Page {
     out property <length> aod-icon-y: aod-row.icon-y;
     title: @tr("settings.display");
     subtitle: @tr("display.subtitle");
-    ListGroup {
+    if Backend.has-backlight: ListGroup {
         title: @tr("display.brightness");
         ControlRow {
             divider: false;
@@ -92,7 +92,8 @@ component DisplayMain inherits Page {
             clicked => { Backend.screen-off(); }
         }
     }
-    ListGroup {
+    // a TV has no bars to swipe or tap
+    if !Theme.tv: ListGroup {
         title: @tr("display.nav");
         footer: @tr("display.nav-footer");
         ListRow {
@@ -210,7 +211,7 @@ component AodSettings inherits Page {
         preview := AodPreview { clock-opacity: root.clock-opacity; }
     }
     ListGroup {
-        footer: @tr("display.tap-wake");
+        footer: Theme.tv ? @tr("display.tap-wake.tv") : @tr("display.tap-wake");
         ListRow {
             divider: false;
             title: @tr("display.aod");

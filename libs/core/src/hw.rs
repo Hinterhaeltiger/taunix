@@ -32,6 +32,10 @@ impl Backlight {
             .max(1);
         Backlight { dir, max }
     }
+    /// There is a backlight to set (a TV panel behind HDMI has none).
+    pub fn present(&self) -> bool {
+        self.dir.is_some()
+    }
     pub fn get(&self) -> f32 {
         match &self.dir {
             Some(d) => read_u32(&d.join("brightness")).map_or(0.5, |v| v as f32 / self.max as f32),

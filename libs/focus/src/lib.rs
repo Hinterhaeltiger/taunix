@@ -3,7 +3,8 @@
 //!
 //! Windows are registered once (`taunix_theme::attach!` does it). Theme widgets are FocusScopes; the engine
 //! moves between them. Element ids mark special containers: `focus-trap` (modal: only stops inside the topmost
-//! one count), `focus-default` (default focus), `focus-pane` (Back returns focus to where it came from),
+//! one count), `focus-default` (default focus), `focus-group` (a sidebar or list that is entered at its selected or
+//! last used stop), `focus-pane` (such a group, and Back inside returns focus to where it came from),
 //! `focus-reveal` (the area scrolled into view with the focused stop).
 //!
 //! Default focus, in order: the current focus if valid; a container that took the focus (a page that opened):

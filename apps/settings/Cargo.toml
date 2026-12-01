@@ -29,5 +29,8 @@ no-google = []
 # --shot-setup DIR: draw the Setup pages with the software renderer into DIR/*.png (PC previews)
 shot = ["slint/renderer-software", "slint/software-renderer-path", "slint/software-renderer-systemfonts"]
 
+[dev-dependencies]
+taunix-focus = { path = "../../libs/focus" }
+
 [build-dependencies]
 taunix-theme = { path = "../../libs/theme", features = ["build"] }

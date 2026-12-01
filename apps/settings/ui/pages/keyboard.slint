@@ -1,4 +1,4 @@
-import { Icon, ListGroup, ListRow, ControlRow, TextField } from "@taunix/index.slint";
+import { Icon, ListGroup, ListRow, ControlRow, TextField, Theme } from "@taunix/index.slint";
 import { Backend } from "../backend.slint";
 import { Page } from "@taunix/index.slint";
 
@@ -17,7 +17,7 @@ export component KeyboardPage inherits Page {
         title: @tr("keyboard.try");
         ControlRow {
             divider: false;
-            TextField { placeholder: @tr("keyboard.try-placeholder"); }
+            TextField { placeholder: Theme.tv ? @tr("keyboard.try-placeholder.tv") : @tr("keyboard.try-placeholder"); }
         }
     }
 }

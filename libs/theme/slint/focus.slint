@@ -2,9 +2,9 @@
 // widgets draw it with FocusRing while `Focus.visible` (keys were used last).
 //
 // Element ids the engine reads: `focus-trap` (a modal scope: nothing outside the topmost one is reachable),
-// `focus-default` (default focus: the element or its first stop), `focus-pane` (Back inside returns focus to
-// where it came from), `focus-reveal` (the area scrolled into view; FocusRing has one). A component's root
-// cannot carry an id: inherit FocusTrap or FocusPane instead.
+// `focus-default` (default focus: the element or its first stop), `focus-group` (entered at its selected or last
+// used stop), `focus-pane` (a group Back leaves: focus returns to where it came from), `focus-reveal` (the area scrolled into view; FocusRing has one). A component's root
+// cannot carry an id: inherit FocusTrap, FocusGroup or FocusPane instead.
 import { Theme } from "theme.slint";
 
 export enum FocusDir { up, down, left, right }
@@ -59,8 +59,14 @@ export component FocusTrap inherits FocusScope {
     focus-on-tab-navigation: false;
 }
 
-// Back inside returns the focus to where it came from outside (a sidebar's selected row).
+// A FocusGroup that Back leaves: the focus returns to where it came from outside (a sidebar's selected row).
 export component FocusPane inherits FocusScope {
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
+}
+
+// A sidebar or list: coming into it lands on its selected stop, else the one used last.
+export component FocusGroup inherits FocusScope {
     focus-on-click: false;
     focus-on-tab-navigation: false;
 }

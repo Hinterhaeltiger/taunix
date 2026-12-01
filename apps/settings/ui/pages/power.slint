@@ -15,23 +15,35 @@ export component PowerPage inherits Page {
         ListRow { title: @tr("power.restart-row"); icon: Icon.restart-alt; clicked => { Backend.confirm = "reboot"; } }
         ListRow { title: @tr("power.poweroff-row"); icon: Icon.power-settings-new; danger: true; clicked => { Backend.confirm = "poweroff"; } }
     }
-    if Backend.confirm != "": VerticalLayout {
-        spacing: 24px;
-        padding-top: 80px;
-        Text {
-            horizontal-alignment: center;
-            text: Backend.confirm == "reboot" ? @tr("power.confirm-restart") : @tr("power.confirm-poweroff");
-            color: Theme.text;
-            font-size: Theme.title;
+    if Backend.confirm != "": FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                Backend.confirm = "";
+                return accept;
+            }
+            reject
         }
-        HorizontalLayout {
-            alignment: center;
-            spacing: 16px;
-            Button { text: @tr("common.cancel"); kind: ButtonKind.text; clicked => { Backend.confirm = ""; } }
-            Button {
-                text: Backend.confirm == "reboot" ? @tr("power.restart") : @tr("power.poweroff");
-                kind: Backend.confirm == "reboot" ? ButtonKind.filled : ButtonKind.danger;
-                clicked => { Backend.run-power(Backend.confirm); }
+        VerticalLayout {
+            spacing: 24px;
+            padding-top: 80px;
+            Text {
+                horizontal-alignment: center;
+                text: Backend.confirm == "reboot" ? @tr("power.confirm-restart") : @tr("power.confirm-poweroff");
+                color: Theme.text;
+                font-size: Theme.title;
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 16px;
+                // the safe choice has the focus
+                Button { text: @tr("common.cancel"); kind: ButtonKind.text; init => { self.focus(); } clicked => { Backend.confirm = ""; } }
+                Button {
+                    text: Backend.confirm == "reboot" ? @tr("power.restart") : @tr("power.poweroff");
+                    kind: Backend.confirm == "reboot" ? ButtonKind.filled : ButtonKind.danger;
+                    clicked => { Backend.run-power(Backend.confirm); }
+                }
             }
         }
     }

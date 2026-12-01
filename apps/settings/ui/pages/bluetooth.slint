@@ -44,6 +44,7 @@ export component BluetoothPage inherits Page {
 export component PairPopup inherits Popup {
     heading: @tr("bluetooth.pair-title", Backend.pair-name);
     note: Backend.pair-code != "" ? @tr("bluetooth.pair-code", Backend.pair-code) : @tr("bluetooth.pair-no-code");
+    cancelled => { Backend.answer-pair(false); }
     HorizontalLayout {
         alignment: end;
         spacing: 12px;

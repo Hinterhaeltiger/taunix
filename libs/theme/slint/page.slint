@@ -7,11 +7,13 @@ export component Page inherits FocusScope {
     in property <string> title;
     in property <string> subtitle;
     in property <bool> back;
+    // Back calls `go-back` also without the arrow (a page with its own back button)
+    in property <bool> back-key: root.back;
     callback go-back;
     focus-on-click: false;
     focus-on-tab-navigation: false;
     key-pressed(e) => {
-        if e.text == Key.Escape && root.back {
+        if e.text == Key.Escape && root.back-key {
             root.go-back();
             return accept;
         }

@@ -71,6 +71,18 @@ fn default_of(scan: &Scan, scope: &[usize], within: Option<&ItemRc>) -> Option<u
     scope.iter().copied().find(|&i| tree::selected(&scan.stops[i].item)).or(scope.first().copied())
 }
 
+/// Where focus lands on coming into group `g`: its selected stop, the one used last, its default.
+fn entry(w: &slint::Window, scan: &Scan, scope: &[usize], g: &ItemRc) -> Option<usize> {
+    let inside: Vec<usize> = scope.iter().copied().filter(|&i| tree::within(&scan.stops[i].item, g)).collect();
+    let history = state::with(w, |s| s.history.clone()).unwrap_or_default();
+    inside
+        .iter()
+        .copied()
+        .find(|&i| tree::selected(&scan.stops[i].item))
+        .or_else(|| history.iter().filter_map(|h| h.upgrade()).find_map(|h| scan.stop_of(&h).filter(|i| inside.contains(i))))
+        .or_else(|| default_of(scan, &inside, None))
+}
+
 /// Make sure the focus is somewhere sensible (see the README of the crate for the order).
 pub fn settle(w: &slint::Window) {
     let scan = Scan::of(w);
@@ -149,7 +161,11 @@ pub fn step(w: &slint::Window, d: Dir, instant: bool) -> bool {
     let cands: Vec<usize> = scope.iter().copied().filter(|&i| Some(i) != from).collect();
     let rects: Vec<Rect> = cands.iter().map(|&i| scan.stops[i].rect).collect();
     if let Some(j) = pick::pick(src, d, &rects) {
-        focus(w, &scan.stops[cands[j]].item.clone(), instant);
+        let mut to = cands[j];
+        if let Some(g) = f.as_ref().and_then(|f| tree::entered_group(&scan.stops[to].item, f)) {
+            to = entry(w, &scan, &scope, &g).unwrap_or(to);
+        }
+        focus(w, &scan.stops[to].item.clone(), instant);
         return true;
     }
     f.is_some_and(|f| scroll_from(&f, d, 0.5, instant))

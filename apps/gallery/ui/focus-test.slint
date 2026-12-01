@@ -39,6 +39,9 @@ export component FocusPanes inherits Window {
     width: 1280px;
     height: 800px;
     out property <length> scrolled: -list.content-y;
+    focus-group := Rectangle {
+        x: 0;
+        width: 300px;
     for i in 3: Stop {
         name: "s" + i;
         selected: i == 1;
@@ -46,6 +49,7 @@ export component FocusPanes inherits Window {
         y: i * 60px;
         width: 300px;
         height: 56px;
+    }
     }
     focus-pane := Rectangle {
         x: 340px;

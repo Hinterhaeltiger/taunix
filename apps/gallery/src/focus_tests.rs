@@ -107,14 +107,18 @@ fn panes_scroll_and_back() {
     let w = ui.window();
     assert_eq!(at(w), "s1", "the selected row by default");
     key(w, Key::RightArrow);
-    assert_eq!(at(w), "c1", "the row level with it");
-    for _ in 0..8 {
+    assert_eq!(at(w), "c0", "into a pane: its first stop, not the row level with the sidebar's");
+    for _ in 0..9 {
         key(w, Key::DownArrow);
     }
     assert_eq!(at(w), "c9", "rows scrolled out of view are reached");
     std::thread::sleep(std::time::Duration::from_millis(400));
     tick(w);
     assert!(ui.get_scrolled() > 150.0, "the list scrolled: {}", ui.get_scrolled());
+    key(w, Key::LeftArrow);
+    assert_eq!(at(w), "s1", "Left enters the sidebar at its selected row");
+    key(w, Key::RightArrow);
+    assert_eq!(at(w), "c9", "and Right returns to the row used last");
     key(w, Key::Escape);
     assert_eq!(at(w), "s1", "Back in the pane: the selected sidebar row");
     key(w, Key::Escape);

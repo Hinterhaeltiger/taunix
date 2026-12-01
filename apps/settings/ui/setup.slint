@@ -1,4 +1,4 @@
-import { Theme, Icon, Button, ButtonKind, Glass, Wallpaper, ListGroup, ListRow, ControlRow, Slider, StepSlider, Trailing } from "@taunix/index.slint";
+import { Theme, Icon, Button, ButtonKind, Glass, Wallpaper, ListGroup, ListRow, ControlRow, Slider, StepSlider, Trailing, Focus, FocusTrap } from "@taunix/index.slint";
 import { Backend } from "backend.slint";
 import { WifiPage, PasswordPopup } from "pages/wifi.slint";
 import { PasscodeEntry } from "pages/security.slint";
@@ -10,7 +10,7 @@ import { Page } from "@taunix/index.slint";
 component SetupDisplay inherits Page {
     title: @tr("settings.display");
     subtitle: @tr("setup.display-sub");
-    ListGroup {
+    if Backend.has-backlight: ListGroup {
         title: @tr("display.brightness");
         ControlRow {
             Slider {
@@ -70,7 +70,8 @@ component SetupDisplay inherits Page {
 
 // The passcode is not optional: it has to be set to go on.
 component SetupSecurity inherits Rectangle {
-    if Backend.pc-step != "": PasscodeEntry { buttons: false; width: parent.width; height: parent.height; }
+    // with keys or a remote the prompt is modal, so it brings its own Cancel and Confirm
+    if Backend.pc-step != "": PasscodeEntry { buttons: Theme.tv || Focus.visible; width: parent.width; height: parent.height; }
     if Backend.pc-step == "": VerticalLayout {
         alignment: center;
         spacing: 18px;
@@ -117,7 +118,7 @@ component SetupSecurity inherits Rectangle {
 // ------------------------------------------------------------------ the flow
 
 // First start (and "Set up again"): welcome, the steps one at a time (Wi-Fi, display, security), "You're all set".
-export component SetupFlow inherits Rectangle {
+export component SetupFlow inherits FocusTrap {
     property <bool> welcome: Backend.setup-pos < 0;
     property <bool> done: Backend.setup-pos >= Backend.setup-count;
     // the passcode step while a code is being entered
@@ -130,7 +131,19 @@ export component SetupFlow inherits Rectangle {
     // steps that may be skipped say so until they are done
     property <string> next-label: Backend.setup-page == 0 && Backend.wifi-status != "Connected" ? @tr("common.skip") : @tr("common.next");
     property <bool> can-next: !root.busy && (Backend.setup-page != 5 || (Backend.pc-enabled && Backend.pc-step == ""));
-    background: Theme.background;
+    // Back (the remote's, Esc): one step back
+    function step-back() {
+        // entering a passcode: back leaves the entry, not the step
+        if root.entering-code { Backend.pc-cancel(); } else { Backend.pc-cancel(); Backend.setup-back(); }
+    }
+    key-pressed(e) => {
+        if e.text == Key.Escape {
+            if !root.welcome && !root.done && !root.busy { root.step-back(); }
+            return accept;
+        }
+        reject
+    }
+    Rectangle { background: Theme.background; }
 
     Timer {
         interval: 720ms;
@@ -143,10 +156,10 @@ export component SetupFlow inherits Rectangle {
 
     VerticalLayout {
         opacity: 1 - root.leave;
-        padding-top: 32px;
-        padding-left: 44px;
-        padding-right: 44px;
-        padding-bottom: 76px;   // above the system bar's pill
+        padding-top: Theme.tv ? Theme.safe-y : 32px;
+        padding-left: Theme.tv ? Theme.safe-x : 44px;
+        padding-right: Theme.tv ? Theme.safe-x : 44px;
+        padding-bottom: Theme.tv ? Theme.safe-y : 76px;   // above the system bar's pill
         spacing: 12px;
 
         // welcome and finish
@@ -169,7 +182,7 @@ export component SetupFlow inherits Rectangle {
                     clicked => { Backend.setup-a11y = true; }
                 }
                 if root.done: Rectangle { width: 1px; }
-                Button {
+                focus-default := Button {
                     text: Backend.setup-next-label;
                     enabled: !root.finishing;
                     clicked => {
@@ -199,10 +212,7 @@ export component SetupFlow inherits Rectangle {
                         kind: ButtonKind.text;
                         enabled: !root.busy;
                         width: parent.width;
-                        clicked => {
-                            // entering a passcode: back leaves the entry, not the step
-                            if root.entering-code { Backend.pc-cancel(); } else { Backend.pc-cancel(); Backend.setup-back(); }
-                        }
+                        clicked => { root.step-back(); }
                     }
                 }
                 HorizontalLayout {
@@ -222,7 +232,7 @@ export component SetupFlow inherits Rectangle {
                     width: 180px;
                     Button { text: root.next-label;enabled: root.can-next; width: parent.width; clicked => { Backend.setup-next(); } }
                 }
-                if root.entering-code: Rectangle {
+                if root.entering-code && !(Theme.tv || Focus.visible): Rectangle {
                     width: 180px;
                     Button {
                         text: @tr("common.confirm");
@@ -244,7 +254,15 @@ export component SetupFlow inherits Rectangle {
     }
 
     // accessibility, from the welcome page
-    if Backend.setup-a11y: Rectangle {
+    if Backend.setup-a11y: FocusTrap {
+        init => { Focus.settle(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                Backend.setup-a11y = false;
+                return accept;
+            }
+            reject
+        }
         TouchArea { clicked => { Backend.setup-a11y = false; } }
         Rectangle { background: #000000.with-alpha(0.55); }
         Glass {

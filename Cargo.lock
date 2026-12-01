@@ -5346,6 +5346,7 @@ dependencies = [
  "taunix-core",
  "taunix-device",
  "taunix-devtools",
+ "taunix-focus",
  "taunix-i18n",
  "taunix-net",
  "taunix-system",

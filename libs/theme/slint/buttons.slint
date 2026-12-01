@@ -109,6 +109,8 @@ export component IconButton inherits FocusScope {
     in property <length> size: Theme.touch;
     // what it does, for the screen reader and tests
     in property <string> label;
+    // against a clipping edge: the focus ring goes inside
+    in property <bool> flush;
     in property <FormFactor> form-factor: FormFactor.auto;
     callback clicked;
     width: root.size;
@@ -154,7 +156,8 @@ export component IconButton inherits FocusScope {
         FocusRing {
             show: root.focused && !root.inverse;
             tv: root.tv;
-            radius: parent.border-radius;
+            inner: root.flush;
+            radius: parent.border-radius - (root.flush ? Theme.focus-inset : 0px);
         }
     }
     touch := TouchArea { clicked => { root.clicked(); } }

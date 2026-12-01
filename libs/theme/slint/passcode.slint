@@ -3,7 +3,7 @@
 import { Theme } from "theme.slint";
 import { PinDots, Keypad } from "keypad.slint";
 import { Button, ButtonKind } from "buttons.slint";
-import { FocusTrap } from "focus.slint";
+import { Focus, FocusTrap } from "focus.slint";
 
 // A modal focus scope: digits and Backspace type from a keyboard, Back cancels (when there is a Cancel button;
 // otherwise it does nothing). The keypad's "5" has the focus first.
@@ -23,6 +23,7 @@ export component PasscodePrompt inherits FocusTrap {
     callback back();
     callback cancel();
     callback confirmed();
+    init => { Focus.settle(); }
     key-pressed(e) => {
         if e.text == Key.Escape {
             if root.cancel-text != "" { root.cancel(); }

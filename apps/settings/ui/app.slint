@@ -1,4 +1,4 @@
-import { Theme, Focus, FocusDir, FormFactor, Icon, PageHeader, ListGroup, ListRow, Trailing, Scroller } from "@taunix/index.slint";
+import { Theme, Focus, FocusDir, FormFactor, Icon, PageHeader, ListGroup, ListRow, Trailing, Scroller, FocusGroup, FocusPane } from "@taunix/index.slint";
 import { Backend, NetRow, InfoRow, KeyRow, AccountRow, CalRow } from "backend.slint";
 import { DisplayPage } from "pages/display.slint";
 import { SoundPage } from "pages/sound.slint";
@@ -25,55 +25,67 @@ export component SettingsWindow inherits Window {
     background: Theme.background;
 
     function go(p: int) { Backend.confirm = ""; Backend.acc-view = ""; Backend.display-view = ""; Backend.dev-view = ""; Backend.page = p; Backend.page-opened(p); }
+    // OK on a sidebar row: into the page (touch: the page from its start, as before)
+    function enter-page(p: int) {
+        if Backend.page != p || !Focus.visible { go(p); }
+        Focus.enter(FocusDir.right);
+    }
 
     if !Backend.setup: HorizontalLayout {
         width: parent.width;
         height: parent.height;
-        padding: 24px;
-        padding-top: 32px;
+        padding-left: Theme.window-pad-x;
+        padding-right: Theme.window-pad-x;
+        padding-top: Theme.window-pad-top;
+        padding-bottom: Theme.window-pad-bottom;
         spacing: 24px;
-        Scroller {
+        FocusGroup {
             width: 380px;
-            content-height: nav.preferred-height;
-            nav := VerticalLayout {
-                width: parent.width;
-                spacing: 20px;
-                alignment: start;
-                PageHeader { title: @tr("settings.title"); }
-                ListGroup {
-                    ListRow { divider: false; title: @tr("settings.wifi");icon: Icon.wifi; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 0; clicked => { go(0); } }
-                    ListRow { title: @tr("settings.bluetooth");icon: Icon.bluetooth; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 1; clicked => { go(1); } }
-                }
-                ListGroup {
-                    ListRow { divider: false; title: @tr("settings.accounts");icon: Icon.account-circle; icon-color: #e8a27c; trailing: Trailing.chevron; selected: Backend.page == 9; clicked => { go(9); } }
-                }
-                ListGroup {
-                    ListRow { divider: false; title: @tr("settings.display");icon: Icon.light-mode; icon-color: #ffb35c; trailing: Trailing.chevron; selected: Backend.page == 2; clicked => { go(2); } }
-                    ListRow { title: @tr("settings.sound");icon: Icon.volume-up; icon-color: #ff7a8a; trailing: Trailing.chevron; selected: Backend.page == 3; clicked => { go(3); } }
-                    ListRow { title: @tr("settings.casting");icon: Icon.cast; icon-color: #c39bff; trailing: Trailing.chevron; selected: Backend.page == 10; clicked => { go(10); } }
-                    ListRow { title: @tr("settings.keyboard");icon: Icon.keyboard; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 4; clicked => { go(4); } }
-                }
-                ListGroup {
-                    ListRow { divider: false; title: @tr("settings.security");icon: Icon.lock; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 5; clicked => { go(5); } }
-                    ListRow { title: @tr("settings.power");icon: Icon.power-settings-new; icon-color: #6fd49a; trailing: Trailing.chevron; selected: Backend.page == 6; clicked => { go(6); } }
-                    ListRow { title: @tr("settings.about");icon: Icon.info; icon-color: #c39bff; trailing: Trailing.chevron; selected: Backend.page == 7; clicked => { go(7); } }
-                    if Backend.developer: ListRow { title: @tr("settings.developer");icon: Icon.code; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 8; clicked => { go(8); } }
+            Scroller {
+                content-height: nav.preferred-height;
+                nav := VerticalLayout {
+                    width: parent.width;
+                    spacing: 20px;
+                    alignment: start;
+                    PageHeader { title: @tr("settings.title"); }
+                    ListGroup {
+                        ListRow { divider: false; title: @tr("settings.wifi");icon: Icon.wifi; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 0; preview-on-focus: true; previewed => { go(0); } clicked => { enter-page(0); } }
+                        ListRow { title: @tr("settings.bluetooth");icon: Icon.bluetooth; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 1; preview-on-focus: true; previewed => { go(1); } clicked => { enter-page(1); } }
+                    }
+                    ListGroup {
+                        ListRow { divider: false; title: @tr("settings.accounts");icon: Icon.account-circle; icon-color: #e8a27c; trailing: Trailing.chevron; selected: Backend.page == 9; preview-on-focus: true; previewed => { go(9); } clicked => { enter-page(9); } }
+                    }
+                    ListGroup {
+                        ListRow { divider: false; title: @tr("settings.display");icon: Icon.light-mode; icon-color: #ffb35c; trailing: Trailing.chevron; selected: Backend.page == 2; preview-on-focus: true; previewed => { go(2); } clicked => { enter-page(2); } }
+                        ListRow { title: @tr("settings.sound");icon: Icon.volume-up; icon-color: #ff7a8a; trailing: Trailing.chevron; selected: Backend.page == 3; preview-on-focus: true; previewed => { go(3); } clicked => { enter-page(3); } }
+                        ListRow { title: @tr("settings.casting");icon: Icon.cast; icon-color: #c39bff; trailing: Trailing.chevron; selected: Backend.page == 10; preview-on-focus: true; previewed => { go(10); } clicked => { enter-page(10); } }
+                        ListRow { title: @tr("settings.keyboard");icon: Icon.keyboard; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 4; preview-on-focus: true; previewed => { go(4); } clicked => { enter-page(4); } }
+                    }
+                    ListGroup {
+                        ListRow { divider: false; title: @tr("settings.security");icon: Icon.lock; icon-color: #6aa7ff; trailing: Trailing.chevron; selected: Backend.page == 5; preview-on-focus: true; previewed => { go(5); } clicked => { enter-page(5); } }
+                        ListRow { title: @tr("settings.power");icon: Icon.power-settings-new; icon-color: #6fd49a; trailing: Trailing.chevron; selected: Backend.page == 6; preview-on-focus: true; previewed => { go(6); } clicked => { enter-page(6); } }
+                        ListRow { title: @tr("settings.about");icon: Icon.info; icon-color: #c39bff; trailing: Trailing.chevron; selected: Backend.page == 7; preview-on-focus: true; previewed => { go(7); } clicked => { enter-page(7); } }
+                        if Backend.developer: ListRow { title: @tr("settings.developer");icon: Icon.code; icon-color: #a8b0bd; trailing: Trailing.chevron; selected: Backend.page == 8; preview-on-focus: true; previewed => { go(8); } clicked => { enter-page(8); } }
+                    }
                 }
             }
         }
-        VerticalLayout {
+        // Back in a page returns to its sidebar row
+        FocusPane {
             horizontal-stretch: 1;
-            if Backend.page == 2: DisplayPage { }
-            if Backend.page == 3: SoundPage { }
-            if Backend.page == 4: KeyboardPage { }
-            if Backend.page == 6: PowerPage { }
-            if Backend.page == 0: WifiPage { }
-            if Backend.page == 1: BluetoothPage { }
-            if Backend.page == 5: SecurityPage { }
-            if Backend.page == 7: AboutPage { }
-            if Backend.page == 8: DeveloperPage { }
-            if Backend.page == 9: AccountsPage { }
-            if Backend.page == 10: CastingPage { }
+            VerticalLayout {
+                if Backend.page == 2: DisplayPage { }
+                if Backend.page == 3: SoundPage { }
+                if Backend.page == 4: KeyboardPage { }
+                if Backend.page == 6: PowerPage { }
+                if Backend.page == 0: WifiPage { }
+                if Backend.page == 1: BluetoothPage { }
+                if Backend.page == 5: SecurityPage { }
+                if Backend.page == 7: AboutPage { }
+                if Backend.page == 8: DeveloperPage { }
+                if Backend.page == 9: AccountsPage { }
+                if Backend.page == 10: CastingPage { }
+            }
         }
     }
 

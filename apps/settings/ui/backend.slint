@@ -47,6 +47,7 @@ export global Backend {
     callback setup-back();
 
     // ---- display
+    in property <bool> has-backlight: true;
     in-out property <float> brightness: 0.6;
     callback set-brightness(float);
     in-out property <int> text-step: 1;
@@ -167,6 +168,9 @@ export global Backend {
     in property <[InfoRow]> dev-info;
     in property <[KeyRow]> dev-keys;
     in property <[LauncherApp]> launcher-apps;
+    in-out property <int> dev-form;         // Developer override: 0 device default | 1 tablet | 2 TV
+    in property <bool> dev-form-restart;    // what runs now differs from it
+    callback set-dev-form(int);
     in-out property <string> dev-view;   // "" Developer | "launcher" Launcher apps
     callback set-launcher-app(string, bool);
     callback set-developer-off();

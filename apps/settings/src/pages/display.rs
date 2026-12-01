@@ -15,6 +15,7 @@ pub fn connect(ui: &SettingsWindow) {
     let backlight = Backlight::new();
     let s = Settings::load();
     refresh(ui);
+    b.set_has_backlight(backlight.present());
     b.set_text_step(s.text_step() as i32);
     b.set_hud_step(HUD_STEPS.iter().position(|&v| v == s.hud_seconds()).unwrap_or(2) as i32);
     b.set_bar_right(s.bar_side() == "right");

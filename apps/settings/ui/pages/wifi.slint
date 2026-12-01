@@ -39,20 +39,33 @@ export component WifiPage inherits Page {
             }
         }
     }
-    if root.asking: VerticalLayout {
-        spacing: 20px;
-        padding-top: 48px;
-        Text { text: @tr("wifi.password-for", Backend.ask-password); color: Theme.text; font-size: Theme.headline; wrap: word-wrap; }
-        pw := TextField {
-            placeholder: @tr("wifi.password");
-            password: true;
-            accepted(t) => { if WifiRule.ok(t.character-count) { Backend.answer-password(t, true); self.text = ""; } }
+    if root.asking: FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                Backend.answer-password("", false);
+                return accept;
+            }
+            reject
         }
-        HorizontalLayout {
-            alignment: end;
-            spacing: 12px;
-            Button { text: @tr("common.cancel"); kind: ButtonKind.text; clicked => { Backend.answer-password("", false); pw.text = ""; } }
-            Button { text: @tr("wifi.connect");enabled: WifiRule.ok(pw.text.character-count); clicked => { Backend.answer-password(pw.text, true); pw.text = ""; } }
+        VerticalLayout {
+            spacing: 20px;
+            padding-top: 48px;
+            Text { text: @tr("wifi.password-for", Backend.ask-password); color: Theme.text; font-size: Theme.headline; wrap: word-wrap; }
+            pw := TextField {
+                placeholder: @tr("wifi.password");
+                password: true;
+                // from the sofa the field is typed into at once
+                init => { if Theme.tv { self.grab-focus(); } }
+                accepted(t) => { if WifiRule.ok(t.character-count) { Backend.answer-password(t, true); self.text = ""; } }
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 12px;
+                Button { text: @tr("common.cancel"); kind: ButtonKind.text; clicked => { Backend.answer-password("", false); pw.text = ""; } }
+                Button { text: @tr("wifi.connect");enabled: WifiRule.ok(pw.text.character-count); clicked => { Backend.answer-password(pw.text, true); pw.text = ""; } }
+            }
         }
     }
 }
@@ -62,6 +75,8 @@ export component PasswordPopup inherits Popup {
     callback skip();
     heading: @tr("wifi.password-for", Backend.ask-password);
     note: @tr("wifi.length-note");
+    // Back: not now (Skip leaves Wi-Fi out altogether)
+    cancelled => { field.text = ""; Backend.answer-password("", false); }
     function connect() {
         if WifiRule.ok(field.text.character-count) { Backend.answer-password(field.text, true); field.text = ""; }
     }
