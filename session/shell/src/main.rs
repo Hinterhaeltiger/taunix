@@ -370,6 +370,7 @@ impl Shell {
                 self.toplevels_changed();
             }
             proto::Event::TextInput(on) => self.kbd_follow_text_input(on),
+            proto::Event::GrabKey { code, pressed } => self.osk_grab_key(code, pressed),
         }
     }
 

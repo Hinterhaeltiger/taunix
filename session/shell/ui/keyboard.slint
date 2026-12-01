@@ -16,6 +16,8 @@ export struct KeyCap {
     fg: int,
     alpha: float,
     font: length,
+    // highlighted by the remote (TV)
+    focus: bool,
 }
 
 export struct KeyPopup {
@@ -72,6 +74,7 @@ export component KeyboardWindow inherits Window {
         drop-shadow-color: #000000.with-alpha(0.4);
         // handle: grabber and hide chevron
         Rectangle {
+            visible: !Theme.tv; // TV: docked only, no handle
             x: (parent.width - 64px) / 2;
             y: 12px;
             width: 64px;
@@ -85,6 +88,7 @@ export component KeyboardWindow inherits Window {
             width: 28px;
             height: 28px;
             source: Icon.keyboard-arrow-down;
+            visible: !Theme.tv;
             colorize: Theme.text-dim;
         }
     }
@@ -95,8 +99,9 @@ export component KeyboardWindow inherits Window {
         height: k.h;
         opacity: k.alpha;
         border-radius: min(14px, k.h * 0.22);
-        background: k.style == 2 ? Theme.accent : k.style == 3 ? Theme.accent.with-alpha(0.9) : k.style == 1 ? Theme.surface : Theme.surface-high;
-        property <color> fg: k.fg == 3 ? Theme.on-accent : k.fg == 2 ? Theme.accent : k.fg == 1 ? Theme.text-dim : Theme.text;
+        background: k.focus ? Theme.focus-ink : k.style == 2 ? Theme.accent : k.style == 3 ? Theme.accent.with-alpha(0.9) : k.style == 1 ? Theme.surface : Theme.surface-high;
+        animate background { duration: Theme.fast; }
+        property <color> fg: k.focus ? Theme.focus-on-ink : k.fg == 3 ? Theme.on-accent : k.fg == 2 ? Theme.accent : k.fg == 1 ? Theme.text-dim : Theme.text;
         if k.icon.width > 0: Image { source: k.icon; width: k.h * 0.42; height: k.h * 0.42; colorize: parent.fg; }
         if k.icon.width == 0 && k.label != "": Text { text: k.label; color: parent.fg; font-size: k.font; }
     }

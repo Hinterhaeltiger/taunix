@@ -94,6 +94,10 @@ impl Shell {
         set(self.key_window(self.keys_owner), KeyboardInteractivity::None);
         set(self.key_window(new), KeyboardInteractivity::Exclusive);
         self.keys_owner = new;
+        // a shell surface over the app takes the keys: the on-screen keyboard (and on TV its key grab) goes
+        if !matches!(new, Owner::None | Owner::Home) {
+            self.kbd_hide();
+        }
         if new == Owner::Stage {
             self.recents_keys_begin();
         }

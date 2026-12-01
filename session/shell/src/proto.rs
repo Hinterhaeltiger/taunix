@@ -46,6 +46,8 @@ pub enum Event {
     Closed(Handle),
     /// an app's text field got (true) or lost (false) focus
     TextInput(bool),
+    /// a hardware key while the keyboard grab is held (evdev code)
+    GrabKey { code: u32, pressed: bool },
 }
 
 #[derive(Default, Clone)]
@@ -62,6 +64,7 @@ pub struct Proto {
     ext: Arc<Mutex<HashMap<ObjectId, Ext>>>,
     /// WAYLAND_DISPLAY for apps (the sandbox socket), if the compositor supports it
     pub sandbox: Option<String>,
+    grab: grab::Grab,
     _keep: Vec<Box<dyn std::any::Any + Send + Sync>>,
 }
 
@@ -136,7 +139,12 @@ struct St {
     ext_pending: HashMap<ObjectId, Ext>,
     im_pending: bool,
     im_active: bool,
+    grab: grab::GrabSt,
+    pass: Arc<Mutex<Option<ZwpVirtualKeyboardV1>>>,
 }
+
+#[path = "proto_grab.rs"]
+mod grab;
 
 /// Connect, bind everything, start the dispatch thread. Blocks until the globals are known.
 pub fn start(sink: impl Fn(Event) + Send + 'static) -> Result<Arc<Proto>, String> {
@@ -152,6 +160,8 @@ pub fn start(sink: impl Fn(Event) + Send + 'static) -> Result<Arc<Proto>, String
                 ext_pending: HashMap::new(),
                 im_pending: false,
                 im_active: false,
+                grab: Default::default(),
+                pass: Default::default(),
             };
             let (proto, mut queue) = match init(&mut st) {
                 Ok(v) => v,
@@ -195,6 +205,8 @@ fn init(st: &mut St) -> Result<(Arc<Proto>, wayland_client::EventQueue<St>), Str
                 Ok((fd, len)) => vk.keymap(1, fd.as_fd(), len),
                 Err(e) => eprintln!("taunix-shell: keymap: {e}"),
             }
+            st.grab.vkm = Some(mgr.clone());
+            st.grab.seat = Some(seat.clone());
             keep.push(Box::new(mgr));
             Some(vk)
         }
@@ -204,8 +216,11 @@ fn init(st: &mut St) -> Result<(Arc<Proto>, wayland_client::EventQueue<St>), Str
         }
     };
 
+    let mut grab = grab::Grab { qh: Some(qh.clone()), pass: st.pass.clone(), ..Default::default() };
     if let (Some(seat), Ok(mgr)) = (&seat, globals.bind::<ZwpInputMethodManagerV2, _, _>(&qh, 1..=1, ())) {
-        keep.push(Box::new(mgr.get_input_method(seat, &qh, ())));
+        let im = mgr.get_input_method(seat, &qh, ());
+        grab.im = Some(im.clone());
+        keep.push(Box::new(im));
         keep.push(Box::new(mgr));
     } else {
         eprintln!("taunix-shell: no input-method support, the keyboard does not follow text fields");
@@ -231,7 +246,7 @@ fn init(st: &mut St) -> Result<(Arc<Proto>, wayland_client::EventQueue<St>), Str
 
     // registers the sandbox listener and brings in the windows that are already open
     queue.roundtrip(st).map_err(|e| e.to_string())?;
-    let proto = Arc::new(Proto { conn, seat, vk, ext, sandbox, _keep: keep });
+    let proto = Arc::new(Proto { conn, seat, vk, ext, sandbox, grab, _keep: keep });
     Ok((proto, queue))
 }
 

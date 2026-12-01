@@ -26,6 +26,10 @@ const HIDE_DELAY: Duration = Duration::from_millis(350);
 
 type Rect = (f32, f32, f32, f32);
 
+#[path = "osk_keys.rs"]
+mod osk_keys;
+pub use osk_keys::tv;
+
 /// Which key: (numpad?, row, index).
 type KeyId = (bool, usize, usize);
 
@@ -67,6 +71,7 @@ pub struct Kbd {
     hide_timer: Option<slint::Timer>,
     keys: Rc<VecModel<KeyCap>>,
     popups: Rc<VecModel<KeyPopup>>,
+    nav: osk_keys::KeyNav,
 }
 
 impl Kbd {
@@ -87,13 +92,14 @@ impl Kbd {
             pos: HashMap::new(),
             drag: None,
             snap_hint: false,
-            docked: s.bool("kbd_docked"),
+            docked: s.bool("kbd_docked") || tv(), // TV: docked only
             fx: f("kbd_x"),
             fy: f("kbd_y"),
             gen: 0,
             hide_timer: None,
             keys: Rc::new(VecModel::default()),
             popups: Rc::new(VecModel::default()),
+            nav: Default::default(),
         }
     }
 
@@ -174,7 +180,8 @@ impl Shell {
     fn layout(&self, (x, y, w, h): Rect) -> Vec<(kbd::Key, KeyId, Rect)> {
         let d = self.dockness(w);
         let pad = 10.0;
-        let bottom = lerp(10.0, PILL_HEIGHT + 6.0, d); // docked: room for the nav pill
+        // docked: room for the nav pill (TV: no pill, the safe area)
+        let bottom = if tv() { 40.0 } else { lerp(10.0, PILL_HEIGHT + 6.0, d) };
         let top = y + HANDLE;
         let key_h = (y + h - bottom - top - 3.0 * GAP) / 4.0;
         let num_w = d * w * NUM_SHARE;
@@ -229,6 +236,9 @@ impl Shell {
         }
         self.kbd_go((tx, ty, tw, th), false);
         self.kbd.a.to(1.0, None, None);
+        if tv() {
+            self.osk_keys_begin();
+        }
         self.kbd_render();
         self.animate();
     }
@@ -243,7 +253,8 @@ impl Shell {
         k.touches.clear();
         k.layer = "abc";
         k.shift = 0;
-        let (x, _, w, h) = k.rect();
+        self.osk_keys_end();
+        let (x, _, w, h) = self.kbd.rect();
         self.kbd_go((x, self.size.1, w, h), false);
         self.kbd.a.to(0.0, None, None);
         self.animate();
@@ -261,7 +272,9 @@ impl Shell {
     pub fn kbd_follow_text_input(&mut self, on: bool) {
         if on {
             // a hardware keyboard (or a remote session typing) makes the on-screen one pointless; the pill still toggles it
-            if taunix_core::hw::physical_keyboard_present() || taunix_core::hw::remote_control_active() {
+            // (TV: remotes often say they have letters; a keyboard's first key hides it there)
+            let hw = !tv() && taunix_core::hw::physical_keyboard_present();
+            if hw || taunix_core::hw::remote_control_active() {
                 return;
             }
             if !self.lock.locked && matches!(self.nav.state, taunix_nav::State::App | taunix_nav::State::Home) {
@@ -329,7 +342,8 @@ impl Shell {
             k.touches.values().filter_map(|t| if let T::Key { id, .. } = t { Some((*id, true)) } else { None }).collect();
         let mut caps = Vec::new();
         for (key, id, (kx, ky, kw, kh)) in self.layout((x, y, w, h)) {
-            let is_pressed = pressed.contains_key(&id);
+            let (focus, down) = self.osk_focus(id);
+            let is_pressed = pressed.contains_key(&id) || down;
             let special = matches!(key.kind, Kind::Shift | Kind::Back | Kind::Mode);
             let lock = key.kind == Kind::Shift && k.shift == 2;
             let style = if is_pressed || lock {
@@ -374,6 +388,7 @@ impl Shell {
                 fg,
                 alpha: a * if id.0 { d * d } else { 1.0 }, // the numpad fades in as the keyboard docks
                 font: font.max(8.0),
+                focus,
             });
         }
         if k.keys.row_count() == caps.len() {
@@ -404,6 +419,16 @@ impl Shell {
                 items: Rc::new(VecModel::from(items.iter().map(|c| slint::SharedString::from(c.to_string())).collect::<Vec<_>>())).into(),
                 sel: if popup.is_some() { *sel as i32 } else { -1 },
             });
+        }
+        // the focused key's alternates (TV: OK held)
+        if let (Some((items, sel)), Some(f)) = (&k.nav.popup, k.nav.focus) {
+            if let Some((_, _, (kx, ky, kw, kh))) = self.layout((x, y, w, h)).into_iter().find(|(_, id, _)| *id == f) {
+                let cell = kh * 0.9;
+                let (pw, ph) = (items.len() as f32 * cell, kh * 1.15);
+                let px = (kx + kw / 2.0 - pw / 2.0).clamp(4.0, (self.size.0 - pw - 4.0).max(4.0));
+                let it: Vec<slint::SharedString> = items.iter().map(|c| c.to_string().into()).collect();
+                pops.push(KeyPopup { x: px, y: ky - ph - 8.0, w: pw, h: ph, cell, items: Rc::new(VecModel::from(it)).into(), sel: *sel as i32 });
+            }
         }
         k.popups.set_vec(pops);
     }
@@ -438,6 +463,9 @@ impl Shell {
     fn t_down(&mut self, tid: i32, x: f32, y: f32) {
         let (rx, ry, rw, _) = self.kbd.rect();
         if y < ry + HANDLE {
+            if tv() {
+                return; // docked only
+            }
             if x > rx + rw - 80.0 {
                 self.kbd.touches.insert(tid, T::Hide);
             } else {
