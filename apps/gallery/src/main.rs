@@ -9,6 +9,9 @@ use taunix_wallpaper as wp;
 
 slint::include_modules!();
 
+#[cfg(test)]
+mod focus_tests;
+
 fn random_seed() -> u64 {
     let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
     (t ^ (t >> 17) ^ std::process::id() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) % 1_000_000

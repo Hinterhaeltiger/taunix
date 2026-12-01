@@ -4,7 +4,7 @@ members = [
     "apps/settings", "apps/chat", "apps/calendar", "apps/alarm", "apps/browser", "apps/gallery",
     "session/shell", "session/clockd", "session/accounts", "session/voice", "session/cast",
     "system/keyd", "system/services", "system/splash",
-    "libs/core", "libs/theme", "libs/wallpaper", "libs/wl", "libs/fb", "libs/net", "libs/camera", "libs/device", "libs/nav", "libs/kbd", "libs/privacy", "libs/llm", "libs/devtools", "libs/perf", "libs/ringtones", "libs/i18n",
+    "libs/core", "libs/theme", "libs/wallpaper", "libs/wl", "libs/fb", "libs/net", "libs/camera", "libs/device", "libs/nav", "libs/kbd", "libs/privacy", "libs/llm", "libs/devtools", "libs/focus", "libs/perf", "libs/ringtones", "libs/i18n",
 ]
 # tools/ are workspaces of their own
 exclude = ["tools"]

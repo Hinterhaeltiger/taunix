@@ -16,6 +16,7 @@ taunix-perf = { path = "../../libs/perf" }
 taunix-camera = { path = "../../libs/camera" }
 taunix-devtools = { path = "../../libs/devtools" }
 taunix-fb = { path = "../../libs/fb" }
+taunix-focus = { path = "../../libs/focus" }
 
 [build-dependencies]
 taunix-theme = { path = "../../libs/theme", features = ["build"] }

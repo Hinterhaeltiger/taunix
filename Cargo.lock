@@ -4653,6 +4653,7 @@ dependencies = [
  "const-field-offset",
  "i-slint-backend-linuxkms",
  "i-slint-backend-selector",
+ "i-slint-backend-winit",
  "i-slint-common",
  "i-slint-core",
  "i-slint-core-macros",
@@ -5235,6 +5236,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "taunix-focus"
+version = "0.1.0"
+dependencies = [
+ "i-slint-core",
+ "slint",
+]
+
+[[package]]
 name = "taunix-gallery"
 version = "0.1.0"
 dependencies = [
@@ -5243,6 +5252,7 @@ dependencies = [
  "taunix-core",
  "taunix-devtools",
  "taunix-fb",
+ "taunix-focus",
  "taunix-i18n",
  "taunix-perf",
  "taunix-theme",
