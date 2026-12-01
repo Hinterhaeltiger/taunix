@@ -336,7 +336,9 @@ impl Layer {
         r
     }
     fn set_active(&self, on: bool) {
-        match self.active_handler.borrow_mut().take() {
+        // not in the match head: its borrow would last the whole match
+        let h = self.active_handler.borrow_mut().take();
+        match h {
             Some(mut h) => {
                 h(on);
                 self.active_handler.borrow_mut().get_or_insert(h);
