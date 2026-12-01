@@ -85,8 +85,9 @@ export component ListRow inherits FocusScope {
         enabled: root.enabled;
         clicked => { root.activate(); }
     }
+    // on TV the focus highlight takes the place of the selection band (no band around the pill)
     Rectangle {
-        background: touch.pressed ? Theme.pressed : root.selected ? Theme.accent-soft : transparent;
+        background: touch.pressed ? Theme.pressed : root.selected && !root.inv ? Theme.accent-soft : transparent;
         animate background { duration: Theme.fast; }
     }
     FocusRing {
