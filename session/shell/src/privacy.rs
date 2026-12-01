@@ -234,8 +234,12 @@ impl Shell {
         let pr = &self.privacy;
         let width = window_width(pr.label_w);
         let (bar, left) = (pr.bar, pr.left);
+        // TV: the corner indicator stays inside the overscan-safe area
+        let t = self.w.privacy.global::<crate::Theme>();
+        let safe = (t.get_safe_y() as i32, t.get_safe_x() as i32);
         if let Some(l) = crate::layer_of(self.w.privacy.window()) {
             l.update(|s| {
+                s.margin = if bar { (0, 0, 0, 0) } else { (safe.0, safe.1, 0, 0) };
                 if bar {
                     s.size = (width, 0);
                     s.anchor = Anchor::TOP | Anchor::BOTTOM | if left { Anchor::LEFT } else { Anchor::RIGHT };

@@ -17,7 +17,7 @@ export component HudWindow inherits Window {
         width: root.bw;
         x: (root.width - self.width) / 2;
         height: max(88px, lay.preferred-height);
-        y: -(self.height + 10px) + root.p * (self.height + 28px);
+        y: -(self.height + 10px) + root.p * (self.height + 28px + Theme.safe-y);
         border-radius: min(30px, self.height / 2);
         background: Theme.surface.with-alpha(0.97);
         border-width: 1px;
@@ -219,6 +219,11 @@ export component PrivacyWindow inherits Window {
 }
 
 // transparent full-screen surface under the expanded system bar: a tap anywhere folds it
+// Takes the keyboard for home (which sits on the background layer, where it cannot): 1×1, transparent, no input.
+export component KeysWindow inherits Window {
+    background: transparent;
+}
+
 export component CatcherWindow inherits Window {
     background: transparent;
 }

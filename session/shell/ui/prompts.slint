@@ -1,5 +1,5 @@
 // Lock, system dialogs, alarm ringing, screen off (blackout, always-on display) and the app-lock passcode.
-import { Theme, Icon, Wallpaper, WallpaperImage, Glass, IconButton, AppIcon, FpsOverlay, PasscodePrompt, Button, ButtonKind, DoubleTap, Motion } from "@taunix/index.slint";
+import { Theme, Icon, Wallpaper, Glass, PasscodePrompt, Button, ButtonKind, Tappable } from "@taunix/index.slint";
 
 // ------------------------------------------------------------------ lock screen
 
@@ -160,20 +160,31 @@ export component RingWindow inherits Window {
         HorizontalLayout {
             alignment: center;
             spacing: 24px;
-            if root.can-snooze: Glass {
+            if root.can-snooze: Tappable {
                 width: 220px;
                 height: 72px;
                 radius: 36px;
-                Text { text: @tr("shell.snooze");color: #ffffff; font-size: Theme.headline; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-                TouchArea { clicked => { root.snooze(); } }
+                lift: Theme.lift-button;
+                label: @tr("shell.snooze");
+                clicked => { root.snooze(); }
+                Glass {
+                    radius: 36px;
+                    Text { text: @tr("shell.snooze");color: #ffffff; font-size: Theme.headline; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                }
             }
-            Rectangle {
+            // keys start on Stop
+            focus-default := Tappable {
                 width: 220px;
                 height: 72px;
-                border-radius: 36px;
-                background: stop-ta.pressed ? Theme.accent.darker(0.15) : Theme.accent;
-                Text { text: @tr("shell.stop");color: Theme.on-accent; font-size: Theme.headline; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-                stop-ta := TouchArea { clicked => { root.stop(); } }
+                radius: 36px;
+                lift: Theme.lift-button;
+                label: @tr("shell.stop");
+                clicked => { root.stop(); }
+                Rectangle {
+                    border-radius: 36px;
+                    background: focus-default.pressed ? Theme.accent.darker(0.15) : Theme.accent;
+                    Text { text: @tr("shell.stop");color: Theme.on-accent; font-size: Theme.headline; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                }
             }
         }
     }

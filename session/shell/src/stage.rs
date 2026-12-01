@@ -16,6 +16,10 @@ pub const CARD_W: f32 = 640.0;
 pub const CARD_H: f32 = 400.0;
 pub const CARD_GAP: f32 = 36.0;
 pub const PITCH: f32 = CARD_W + CARD_GAP;
+
+#[path = "recents_keys.rs"]
+mod recents_keys;
+pub use recents_keys::RecentsFocus;
 pub const MORPH_PX: f32 = 420.0;
 /// Pulling the bar down this far (px) after Recents opened, finger still down, closes Recents again.
 const REVERT_PX: f32 = 40.0;
@@ -57,6 +61,8 @@ pub struct Stage {
     /// after Recents was left by pulling the bar down again: the card follows the finger softly until then
     blend_until: Option<Instant>,
     model: Rc<VecModel<Card>>,
+    /// keys: what has the focus in Recents (recents_keys.rs)
+    kfocus: RecentsFocus,
 }
 
 impl Stage {
@@ -77,6 +83,7 @@ impl Stage {
             reset_when_settled: false,
             blend_until: None,
             model: Rc::new(VecModel::default()),
+            kfocus: RecentsFocus::default(),
         }
     }
 
@@ -459,6 +466,7 @@ impl Shell {
             }
             a *= clamp01(1.0 + c.y.value / (size.1 * 0.45));
             let thumb = self.key_thumb(&c.id);
+            let (focus, close_focus) = st.cards.iter().position(|x| x.id == c.id).map_or((false, false), |i| st.focus_flags(i));
             out.push(Card {
                 x,
                 y,
@@ -473,6 +481,8 @@ impl Shell {
                 name: c.name.clone().into(),
                 tint: c.tint,
                 head_alpha: if m > 0.55 { a * clamp01((m - 0.55) / 0.35) } else { 0.0 },
+                focus,
+                close_focus,
             });
         }
         let model = &st.model;
@@ -488,6 +498,7 @@ impl Shell {
         ui.set_rec(rec);
         ui.set_recents(st.mode == Mode::Recents);
         ui.set_empty(st.live() == 0);
+        ui.set_focus_row(st.focus_row());
     }
 
     // ---- touches while the carousel is up

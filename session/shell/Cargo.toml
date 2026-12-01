@@ -12,6 +12,7 @@ path = "src/main.rs"
 [dependencies]
 taunix-i18n = { path = "../../libs/i18n" }
 taunix-theme = { path = "../../libs/theme" }
+taunix-focus = { path = "../../libs/focus" }
 slint = { workspace = true }
 libc = "0.2"
 serde_json = { workspace = true }

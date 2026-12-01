@@ -31,6 +31,7 @@ mod boot;
 mod applock;
 mod commands;
 mod developer;
+mod keys;
 mod launch;
 mod lifecycle;
 mod osk;
@@ -169,6 +170,8 @@ pub struct Shell {
     /// the passcode as taunix-authd last told
     pub pc: passcode_state::Known,
     pub boot: boot::Boot,
+    /// the surface with the keyboard (keys.rs)
+    pub keys_owner: keys::Owner,
 }
 
 
@@ -266,6 +269,7 @@ impl Shell {
                 if f.changed {
                     eprintln!("taunix-shell: {} {} -> {} (under {})", e.name(), f.from.name(), f.to.name(), self.nav.under.name());
                     self.sync_wallpaper();
+                    self.keys_update();
                 }
                 true
             }
@@ -720,6 +724,7 @@ impl Shell {
             self.screen_on();
         }
         let _ = self.w.ring.show();
+        crate::keys::keys_soon();
         raise(self.w.ring.window());
         // the system bar stays visible above it
         self.raise_privacy_soon();
@@ -727,6 +732,7 @@ impl Shell {
 
     pub fn ring_hide(&mut self) {
         let _ = self.w.ring.hide();
+        crate::keys::keys_soon();
     }
 
     fn ring_answer(&mut self, what: &str) {
@@ -760,6 +766,7 @@ impl Shell {
         }
         self.lock_now();
         let _ = self.w.blackout.show();
+        crate::keys::keys_soon();
         self.raise_privacy_soon();
         slint::Timer::single_shot(Duration::from_millis(250), || {
             with(|sh| {
@@ -782,6 +789,7 @@ impl Shell {
             self.backlight.set(l.max(0.1));
         }
         let _ = self.w.blackout.hide();
+        crate::keys::keys_soon();
     }
 
     /// Stacking of the overlays: lock screen over everything but the system bar; the blackout
@@ -971,6 +979,7 @@ fn main() {
         applock: applock::AppLock::default(),
         pc: passcode_state::Known::default(),
         boot: boot::Boot::default(),
+        keys_owner: keys::Owner::None,
     };
     SHELL.with(|c| *c.borrow_mut() = Some(shell));
 
@@ -1009,6 +1018,7 @@ fn main() {
                 }
             })
         });
+        sh.setup_keys();
         sh.setup_stage();
         sh.setup_kbd();
         sh.setup_overlays();
@@ -1021,7 +1031,10 @@ fn main() {
         sh.w.ring.on_snooze(|| later(|sh| sh.ring_answer("snooze")));
 
         let _ = sh.w.home.show();
-        let _ = sh.w.pill.show();
+        // TV: no touch gestures, so no pill (the remote's Home key goes home)
+        if taunix_core::form::form_factor() != taunix_core::form::FormFactor::Tv {
+            let _ = sh.w.pill.show();
+        }
         sh.update_chrome();
         sh.apply_pill_input();
         input(sh.w.hud.window(), Some(&[]));

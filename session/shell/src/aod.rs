@@ -86,6 +86,7 @@ impl Shell {
         a.p.to(1.0, None, None);
         ui.set_p(a.p.value);
         let _ = ui.show();
+        crate::keys::keys_soon();
         crate::raise(ui.window());
         self.raise_privacy_soon();
         self.animate();
@@ -143,6 +144,7 @@ impl Shell {
             self.aod.leaving = false;
             self.backlight.set(self.aod.light_from.max(0.1));
             let _ = self.w.aod.hide();
+            crate::keys::keys_soon();
             self.w.home.set_clock_away(false);
             // the lock screen's own clock is exactly where the always-on display's ended
             self.w.lock.set_clock_away(false);
@@ -178,8 +180,10 @@ impl Shell {
                 sh.w.lock.set_veiled(false);
                 sh.lock_now();
                 let _ = sh.w.blackout.show();
+                crate::keys::keys_soon();
                 crate::raise(sh.w.blackout.window());
                 let _ = sh.w.aod.hide();
+                crate::keys::keys_soon();
                 sh.w.aod.set_dark(false);
                 sh.w.home.set_clock_away(false);
                 sh.w.lock.set_clock_away(false);
@@ -209,8 +213,10 @@ impl Shell {
         a.p = Spring::new(1.0, 0.55, 1.0, 0.002);
         ui.set_p(1.0);
         let _ = ui.show();
+        crate::keys::keys_soon();
         crate::raise(ui.window());
         let _ = self.w.blackout.hide();
+        crate::keys::keys_soon();
         self.backlight.set(a.light_to);
         self.raise_privacy_soon();
         // after the first black frame, so the fade runs

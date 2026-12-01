@@ -4,13 +4,21 @@
 /// to asks the shell) or `taunix_theme::attach!(win, back = move || …)` (own fallback). Sets the form factor,
 /// connects the focus engine (taunix-focus) and its `Focus` global, and follows the on-screen keyboard
 /// (`watch_keyboard!`). `Theme`, `Focus`, `FocusDir` and `FormFactor` must be in scope (export them from the
-/// app's main .slint file).
+/// app's main .slint file). Shell surfaces use `attach!(win, back = …, osk = false)`: they never move for the
+/// on-screen keyboard, so they skip following it.
 #[macro_export]
 macro_rules! attach {
     ($ui:expr) => {
         $crate::attach!($ui, back = || $crate::shell_back())
     };
     ($ui:expr, back = $back:expr) => {{
+        $crate::attach!(@core $ui, $back);
+        $crate::watch_keyboard!($ui);
+    }};
+    ($ui:expr, back = $back:expr, osk = false) => {
+        $crate::attach!(@core $ui, $back)
+    };
+    (@core $ui:expr, $back:expr) => {{
         use $crate::__slint::ComponentHandle as _;
         let ui = &$ui;
         let tv = $crate::__core::form::form_factor() == $crate::__core::form::FormFactor::Tv;
@@ -55,7 +63,6 @@ macro_rules! attach {
             },
             $back,
         );
-        $crate::watch_keyboard!(*ui);
     }};
 }
 

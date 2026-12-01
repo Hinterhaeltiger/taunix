@@ -2,7 +2,8 @@
 //!
 //! Rendering: EGL (libEGL loaded at runtime) + Slint's FemtoVG OpenGL renderer, one context per
 //! surface, paced by wl_surface frame callbacks. Input: touch and pointer go to Slint as pointer
-//! events (first finger); a window can take raw multi-touch with [`Layer::set_touch_handler`].
+//! events (first finger); a window can take raw multi-touch with [`Layer::set_touch_handler`]. Keys go to the
+//! surface with keyboard focus (`keyboard.rs`).
 //!
 //! ```ignore
 //! taunix_wl::init()?;
@@ -39,6 +40,9 @@ use wayland_client::protocol::{wl_output, wl_pointer, wl_seat, wl_surface::WlSur
 use wayland_client::{Connection, EventQueue, Proxy, QueueHandle};
 
 pub use sctk::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer as LayerKind};
+
+mod keyboard;
+pub use keyboard::{dispatch_key, set_key_filter, set_pointer_hook, KeyEv, KeyKind};
 
 type Egl = egl::DynamicInstance<egl::EGL1_4>;
 type BoxErr = Box<dyn Error + Send + Sync>;
@@ -154,6 +158,7 @@ pub fn init() -> Result<(), Box<dyn Error>> {
         shared: sh.clone(),
         touch: None,
         pointer: None,
+        kbd: Default::default(),
         touches: HashMap::new(),
         pointer_on: None,
         pointer_pos: (0.0, 0.0),
@@ -274,6 +279,8 @@ pub struct Layer {
     needs_redraw: Cell<bool>,
     frame_pending: Cell<Option<Instant>>,
     touch_handler: RefCell<Option<Box<dyn FnMut(Touch)>>>,
+    key_handler: RefCell<Option<Box<dyn FnMut(&KeyEv) -> bool>>>,
+    active_handler: RefCell<Option<Box<dyn FnMut(bool)>>>,
 }
 
 impl Layer {
@@ -313,6 +320,30 @@ impl Layer {
         *self.touch_handler.borrow_mut() = Some(Box::new(f));
     }
     /// It has drawn a frame since it was last shown (the compositor has a picture of it).
+    /// Keys reach this first while the surface has keyboard focus; `true` = handled (Slint never sees it).
+    pub fn set_key_handler(&self, f: impl FnMut(&KeyEv) -> bool + 'static) {
+        *self.key_handler.borrow_mut() = Some(Box::new(f));
+    }
+    /// Keyboard focus came or went; without a handler the window gets `WindowActiveChanged`.
+    pub fn set_active_handler(&self, f: impl FnMut(bool) + 'static) {
+        *self.active_handler.borrow_mut() = Some(Box::new(f));
+    }
+    fn handle_key(&self, ev: &KeyEv) -> bool {
+        // taken out while it runs: it may forward to another surface or replace itself
+        let Some(mut h) = self.key_handler.borrow_mut().take() else { return false };
+        let r = h(ev);
+        self.key_handler.borrow_mut().get_or_insert(h);
+        r
+    }
+    fn set_active(&self, on: bool) {
+        match self.active_handler.borrow_mut().take() {
+            Some(mut h) => {
+                h(on);
+                self.active_handler.borrow_mut().get_or_insert(h);
+            }
+            None => self.window.dispatch_event(WindowEvent::WindowActiveChanged(on)),
+        }
+    }
     pub fn drawn(&self) -> bool {
         self.mapped.get()
     }
@@ -500,6 +531,8 @@ impl slint::platform::Platform for WlPlatform {
                 needs_redraw: Cell::new(true),
                 frame_pending: Cell::new(None),
                 touch_handler: RefCell::new(None),
+                key_handler: RefCell::new(None),
+                active_handler: RefCell::new(None),
             }
         });
         sh.windows.borrow_mut().push(Rc::downgrade(&adapter));
@@ -590,6 +623,7 @@ struct State {
     shared: Rc<Shared>,
     touch: Option<WlTouch>,
     pointer: Option<wl_pointer::WlPointer>,
+    kbd: keyboard::Kbd,
     /// finger id -> (surface it went down on, last position)
     touches: HashMap<i32, (WlSurface, (f64, f64))>,
     pointer_on: Option<WlSurface>,
@@ -692,12 +726,18 @@ impl SeatHandler for State {
         if cap == Capability::Pointer && self.pointer.is_none() {
             self.pointer = self.seats.get_pointer(qh, &seat).ok();
         }
+        if cap == Capability::Keyboard && self.kbd.kb.is_none() {
+            self.kbd.kb = Some(seat.get_keyboard(qh, ()));
+        }
     }
     fn remove_capability(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat, cap: Capability) {
         if cap == Capability::Touch {
             if let Some(t) = self.touch.take() {
                 t.release();
             }
+        }
+        if cap == Capability::Keyboard {
+            self.kbd.release();
         }
         if cap == Capability::Pointer {
             if let Some(p) = self.pointer.take() {
@@ -713,6 +753,9 @@ impl TouchHandler for State {
         let Some(w) = self.shared.find(&surface) else { return };
         let first = self.touches.values().all(|(s, _)| s != &surface);
         self.touches.insert(id, (surface, p));
+        if first {
+            keyboard::pointer_down(&w.window, pos(p));
+        }
         if w.dispatch_touch(Touch::Down { id, x: p.0 as f32, y: p.1 as f32 }) || !first {
             return;
         }
@@ -763,6 +806,9 @@ impl PointerHandler for State {
         for ev in events {
             let Some(w) = self.shared.find(&ev.surface) else { continue };
             let p = pos(ev.position);
+            if matches!(ev.kind, PointerEventKind::Press { .. }) {
+                keyboard::pointer_down(&w.window, p);
+            }
             match ev.kind {
                 PointerEventKind::Enter { .. } => {
                     self.pointer_on = Some(ev.surface.clone());

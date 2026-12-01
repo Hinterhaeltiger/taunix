@@ -36,6 +36,9 @@ export struct Card {
     head-alpha: float,
     // symbolic icon (system apps): drawn white
     tint: bool,
+    // keys: the card, or its close button, has the focus
+    focus: bool,
+    close-focus: bool,
 }
 
 export component StageWindow inherits Window {
@@ -45,6 +48,8 @@ export component StageWindow inherits Window {
     in property <bool> recents;
     in property <bool> empty;
     in property <bool> shot-pressed;
+    // keys: 1 "Clear all" or 2 the screenshot button has the focus
+    in property <int> focus-row;
     background: transparent;
     default-font-family: "Inter";
 
@@ -75,6 +80,28 @@ export component StageWindow inherits Window {
             border-color: #ffffff.with-alpha(0.07);
         }
     }
+    // keys: a white ring around the focused card, its close button in the corner
+    for c in root.cards: Rectangle {
+        visible: c.focus;
+        x: c.x - 8px;
+        y: c.y - 8px;
+        width: c.w + 16px;
+        height: c.h + 16px;
+        border-radius: c.radius + 8px;
+        border-width: Theme.tv ? 4px : 3px;
+        border-color: #ffffff;
+    }
+    for c in root.cards: Rectangle {
+        visible: c.focus || c.close-focus;
+        x: c.x + c.w - 60px;
+        y: c.y + 12px;
+        width: 48px;
+        height: 48px;
+        border-radius: 24px;
+        background: c.close-focus ? #ffffff : #000000.with-alpha(0.55);
+        transform-scale: c.close-focus && Theme.tv ? Theme.lift-icon : 1;
+        Image { source: Icon.close; width: 26px; height: 26px; colorize: c.close-focus ? #1b1b1f : #ffffff; }
+    }
     for c in root.cards: HorizontalLayout {
         x: c.x + 4px;
         y: c.y - 44px;
@@ -100,8 +127,10 @@ export component StageWindow inherits Window {
         height: 54px;
         opacity: root.rec;
         border-radius: 27px;
-        background: Theme.surface-high;
-        Text { text: @tr("shell.clear-all");color: Theme.text; font-size: Theme.body; font-weight: 600; }
+        background: root.focus-row == 1 && Theme.tv ? #ffffff : Theme.surface-high;
+        border-width: root.focus-row == 1 && !Theme.tv ? 3px : 0;
+        border-color: #ffffff;
+        Text { text: @tr("shell.clear-all");color: root.focus-row == 1 && Theme.tv ? #1b1b1f : Theme.text; font-size: Theme.body; font-weight: 600; }
     }
     // screenshot of the app that was in front (next to "Clear all")
     if root.recents && !root.empty: Rectangle {
@@ -111,9 +140,11 @@ export component StageWindow inherits Window {
         height: 54px;
         opacity: root.rec;
         border-radius: 27px;
-        background: root.shot-pressed ? Theme.surface-high.mix(#ffffff, 0.9) : Theme.surface-high;
+        background: root.focus-row == 2 && Theme.tv ? #ffffff : root.shot-pressed ? Theme.surface-high.mix(#ffffff, 0.9) : Theme.surface-high;
+        border-width: root.focus-row == 2 && !Theme.tv ? 3px : 0;
+        border-color: #ffffff;
         animate background { duration: Theme.fast; }
-        Image { source: Icon.screenshot; width: 26px; height: 26px; x: 14px; y: 14px; colorize: Theme.text; }
+        Image { source: Icon.screenshot; width: 26px; height: 26px; x: 14px; y: 14px; colorize: root.focus-row == 2 && Theme.tv ? #1b1b1f : Theme.text; }
     }
     if root.recents && root.empty: Text {
         opacity: root.rec;

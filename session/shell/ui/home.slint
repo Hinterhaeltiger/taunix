@@ -1,5 +1,5 @@
 // Home: the background layer (wallpaper, clock, app grid, power menu, voice panel).
-import { Theme, Icon, Wallpaper, WallpaperImage, Glass, IconButton, AppIcon, FpsOverlay, PasscodePrompt, Button, ButtonKind, DoubleTap, Motion } from "@taunix/index.slint";
+import { Theme, Icon, Wallpaper, Glass, IconButton, AppIcon, FpsOverlay, DoubleTap, Menu, MenuItem, FocusTrap } from "@taunix/index.slint";
 
 // ------------------------------------------------------------------ home (background layer)
 
@@ -37,6 +37,8 @@ export component HomeWindow inherits Window {
     in property <string> voice-heard;
     in property <string> voice-answer;
     callback voice-dismiss();
+    // Home key on home: the grid back to its start
+    public function scroll-top() { area.content-y = 0; }
 
     background: Theme.background;
     default-font-family: "Inter";
@@ -97,11 +99,13 @@ export component HomeWindow inherits Window {
             }
         }
 
-        area := Flickable {
-            x: 0;
-            y: head.y + head.height + 24px;
-            width: root.width;
-            height: root.height - self.y - 56px;
+        // keys start on the first app
+        focus-default := Rectangle {
+          x: 0;
+          y: head.y + head.height + 24px;
+          width: root.width;
+          height: root.height - self.y - 56px;
+          area := Flickable {
             // few apps: they sit at the bottom like a dock; many: start at the top and scroll
             property <length> needed: root.rows * root.cell-h;
             content-height: max(self.height, self.needed);
@@ -119,6 +123,7 @@ export component HomeWindow inherits Window {
                 tile: app.has-icon ? transparent : Theme.surface-high;
                 clicked => { root.open(app.id, self.tile-x, self.tile-y, app.has-icon); }
             }
+          }
         }
     }
 
@@ -128,48 +133,23 @@ export component HomeWindow inherits Window {
         Rectangle {
             opacity: root.power-t;
             Rectangle { background: #000000.with-alpha(0.30); }
-            Glass {
+            Menu {
                 x: root.width - root.margin - self.width;
                 y: 64px + 56px + 12px - (1 - root.power-t) * 10px;
                 width: 300px;
-                height: 3 * 64px + 16px;
-                radius: 24px;
-                TouchArea { }
-                VerticalLayout {
-                    padding: 8px;
-                    for item[i] in [
-                        { id: "screenoff", name: @tr("shell.screen-off"), icon: Icon.dark-mode, danger: false },
-                        { id: "reboot", name: @tr("shell.restart"), icon: Icon.restart-alt, danger: false },
-                        { id: "off", name: @tr("shell.power-off"), icon: Icon.power-settings-new, danger: true },
-                    ]: Rectangle {
-                        height: 64px;
-                        border-radius: 16px;
-                        background: row.pressed ? #ffffff.with-alpha(0.14) : transparent;
-                        animate background { duration: Theme.fast; }
-                        HorizontalLayout {
-                            padding-left: 16px;
-                            spacing: 16px;
-                            Image {
-                                source: item.icon;
-                                width: 26px;
-                                height: 26px;
-                                y: (parent.height - self.height) / 2;
-                                colorize: item.danger ? Theme.danger : #ffffff;
-                            }
-                            Text {
-                                text: item.name;
-                                color: item.danger ? Theme.danger : #ffffff;
-                                font-size: Theme.body;
-                                font-weight: 500;
-                                vertical-alignment: center;
-                            }
-                        }
-                        row := TouchArea {
-                            clicked => {
-                                root.power-open = false;
-                                root.power(item.id);
-                            }
-                        }
+                opaque: false;
+                closed => { root.power-open = false; }
+                for item in [
+                    { id: "screenoff", name: @tr("shell.screen-off"), icon: Icon.dark-mode, danger: false },
+                    { id: "reboot", name: @tr("shell.restart"), icon: Icon.restart-alt, danger: false },
+                    { id: "off", name: @tr("shell.power-off"), icon: Icon.power-settings-new, danger: true },
+                ]: MenuItem {
+                    text: item.name;
+                    icon: item.icon;
+                    danger: item.danger;
+                    activated => {
+                        root.power-open = false;
+                        root.power(item.id);
                     }
                 }
             }
@@ -180,6 +160,17 @@ export component HomeWindow inherits Window {
     if root.voice-shown && !root.in-app: TouchArea {
         clicked => { root.voice-dismiss(); }
         Rectangle { background: #000000.with-alpha(0.35); }
+        // nothing behind it is reachable by keys; Back dismisses
+        FocusTrap {
+            init => { self.focus(); }
+            key-pressed(e) => {
+                if e.text == Key.Escape {
+                    root.voice-dismiss();
+                    return accept;
+                }
+                reject
+            }
+        }
         Glass {
             x: (root.width - self.width) / 2;
             y: root.height - self.height - 72px;

@@ -267,10 +267,8 @@ impl Shell {
             with(|sh| sh.lock_tick());
         });
         self.lock.timer = Some(t);
-        if let Some(l) = crate::layer_of(self.w.lock.window()) {
-            l.update(|s| s.keyboard = crate::KeyboardInteractivity::Exclusive);
-        }
         let _ = self.w.lock.show();
+        self.keys_update();
         self.raise_privacy_soon();
         eprintln!("taunix-shell: locked");
     }
@@ -280,9 +278,7 @@ impl Shell {
         self.w.lock.set_veiled(false);
         self.lock.timer = None;
         let _ = self.w.lock.hide();
-        if let Some(l) = crate::layer_of(self.w.lock.window()) {
-            l.update(|s| s.keyboard = crate::KeyboardInteractivity::None);
-        }
+        self.keys_update();
         eprintln!("taunix-shell: unlocked");
     }
 
@@ -376,6 +372,7 @@ impl Shell {
     fn dialog_next(&mut self) {
         if self.dialogs.queue.is_empty() {
             let _ = self.w.dialog.hide();
+            crate::keys::keys_soon();
             return;
         }
         let a = self.dialogs.queue.remove(0);
@@ -502,6 +499,7 @@ impl Shell {
         self.dialogs.current = Some((a, values, serial));
         let was = ui.window().is_visible();
         let _ = ui.show();
+        crate::keys::keys_soon();
         if !was {
             // lock screen (if locked) and system bar stay above
             slint::Timer::single_shot(Duration::from_millis(60), || {
@@ -524,6 +522,7 @@ impl Shell {
     pub fn factory_reset_erasing(&mut self) {
         eprintln!("taunix-shell: factory reset");
         let _ = self.w.dialog.hide();
+        crate::keys::keys_soon();
         self.dialogs.current = None;
         self.dialogs.queue.clear();
         self.ask(Ask::Erasing);
@@ -543,7 +542,7 @@ impl Shell {
         });
     }
 
-    fn dialog_answer(&mut self, button: Option<usize>) {
+    pub(crate) fn dialog_answer(&mut self, button: Option<usize>) {
         let Some((ask, values, _)) = self.dialogs.current.take() else { return };
         let v = button.and_then(|i| values.get(i).copied()).flatten();
         match ask {
@@ -607,6 +606,7 @@ impl Shell {
         }
         if self.dialogs.queue.is_empty() {
             let _ = self.w.dialog.hide();
+            crate::keys::keys_soon();
         } else {
             self.dialog_next();
         }

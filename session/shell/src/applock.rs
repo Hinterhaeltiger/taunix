@@ -247,11 +247,9 @@ impl Shell {
         });
         self.applock.timer = Some(t);
         let ui = &self.w.auth;
-        if let Some(l) = crate::layer_of(ui.window()) {
-            l.update(|s| s.keyboard = crate::KeyboardInteractivity::Exclusive);
-        }
         let _ = ui.show();
         crate::raise(ui.window());
+        self.keys_update();
         // fade in on the next frame (the window has to be up first)
         slint::Timer::single_shot(Duration::from_millis(16), || {
             with(|sh| sh.w.auth.set_shown(true));
@@ -265,12 +263,10 @@ impl Shell {
         self.applock.code.clear();
         self.w.auth.set_shown(false);
         let _ = self.w.auth.hide();
-        if let Some(l) = crate::layer_of(self.w.auth.window()) {
-            l.update(|s| s.keyboard = crate::KeyboardInteractivity::None);
-        }
+        self.keys_update();
     }
 
-    fn auth_cancel(&mut self) {
+    pub(crate) fn auth_cancel(&mut self) {
         if self.applock.checking {
             return;
         }

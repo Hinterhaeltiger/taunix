@@ -16,6 +16,8 @@ pub struct Wins {
     pub catcher: CatcherWindow,
     pub privacy: PrivacyWindow,
     pub ring: RingWindow,
+    /// takes the keys for home (keys.rs)
+    pub keys: KeysWindow,
     /// the end of the boot screen, until it has faded (boot.rs)
     pub boot: Option<BootWindow>,
 }
@@ -71,6 +73,10 @@ pub fn create_windows(boot: Option<BootWindow>) -> Wins {
     let launch = make(layer_spec(LayerKind::Top, all, "taunix-launch"), LaunchWindow::new);
     let catcher = make(layer_spec(LayerKind::Overlay, all, "taunix-privacy-dismiss"), CatcherWindow::new);
     let ring = make(layer_spec(LayerKind::Overlay, all, "taunix-ring"), RingWindow::new);
+    let keys = make(
+        LayerSpec { size: (1, 1), ..layer_spec(LayerKind::Top, Anchor::TOP | Anchor::LEFT, "taunix-keys") },
+        KeysWindow::new,
+    );
     let privacy = make(
         // placed for its mode (corner pill / experimental system bar) in setup_privacy
         LayerSpec {
@@ -99,7 +105,7 @@ pub fn create_windows(boot: Option<BootWindow>) -> Wins {
         boot::on_top(b);
         taunix_devtools::register("boot", b);
     }
-    Wins { home, stage, kbd, pill, hud, dialog, lock, blackout, launch, aod, auth, catcher, privacy, ring, boot }
+    Wins { home, stage, kbd, pill, hud, dialog, lock, blackout, launch, aod, auth, catcher, privacy, ring, keys, boot }
 }
 
 /// Colours, wallpaper and text size go into every window (Slint globals are per window).
