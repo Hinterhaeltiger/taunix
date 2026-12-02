@@ -8,7 +8,7 @@ enum Sdk {
     Git(String),
 }
 
-const DEFAULT_GIT: &str = "https://github.com/Hinterhaeltiger/taunix";
+const DEFAULT_GIT: &str = "https://github.com/taunus-linux/taunix";
 
 impl Sdk {
     /// The dependency's value; a git repository is searched for the crate by the dependency's name.

@@ -16,6 +16,7 @@ screen works both ways.
 
 ## Where to start
 
+- **[Devices](/devices)**: which devices are supported and how to install Taunus on each.
 - **[User guide](/user)**: using a Taunus device: setup, the home screen, the apps, settings, the remote.
 - **[Developers](/developer)**: building the system, writing apps with the Taunus design system, and the APIs
   of the platform's services.
@@ -23,4 +24,4 @@ screen works both ways.
 ## About these docs
 
 Passages marked `//2bi` ("to be improved") describe how something *should* work. Today it works differently, or not
-yet; the open work is in the project's [TODO list](https://github.com/Hinterhaeltiger/taunix/blob/main/docs/TODO.md).
+yet; the open work is in the project's [TODO list](https://github.com/taunus-linux/taunix/blob/main/docs/TODO.md).

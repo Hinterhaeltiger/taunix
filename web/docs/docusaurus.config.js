@@ -2,7 +2,7 @@
 // The Taunus Linux documentation (docs.taunus-linux.org). Content: docs/ (Markdown).
 import {themes as prismThemes} from 'prism-react-renderer';
 
-const repo = 'https://github.com/Hinterhaeltiger/taunix';
+const repo = 'https://github.com/taunus-linux/taunix';
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -39,6 +39,7 @@ const config = {
         title: 'Taunus Linux',
         logo: {alt: 'Taunus Linux', src: 'img/logo.png'},
         items: [
+          {type: 'docSidebar', sidebarId: 'devices', position: 'left', label: 'Devices'},
           {type: 'docSidebar', sidebarId: 'user', position: 'left', label: 'User guide'},
           {type: 'docSidebar', sidebarId: 'developer', position: 'left', label: 'Developers'},
           {href: 'https://taunus-linux.org', label: 'Website', position: 'right'},
@@ -48,7 +49,7 @@ const config = {
       footer: {
         style: 'dark',
         links: [
-          {title: 'Docs', items: [{label: 'User guide', to: '/user'}, {label: 'Developers', to: '/developer'}]},
+          {title: 'Docs', items: [{label: 'Devices', to: '/devices'}, {label: 'User guide', to: '/user'}, {label: 'Developers', to: '/developer'}]},
           {title: 'Project', items: [{label: 'Website', href: 'https://taunus-linux.org'}, {label: 'GitHub', href: repo}]},
           {title: 'Built with', items: [{label: 'Slint', href: 'https://slint.dev'}, {label: 'Alpine Linux', href: 'https://alpinelinux.org'}]},
         ],

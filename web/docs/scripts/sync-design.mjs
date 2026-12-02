@@ -7,7 +7,7 @@ const body = readFileSync(src, 'utf8').replace(/^# .*\n/, '').replace(/^# /gm, '
 const head = `---
 title: Design guidelines
 sidebar_position: 1
-custom_edit_url: https://github.com/Hinterhaeltiger/taunix/edit/main/docs/DESIGN.md
+custom_edit_url: https://github.com/taunus-linux/taunix/edit/main/docs/DESIGN.md
 ---
 
 <!-- Generated from docs/DESIGN.md by scripts/sync-design.mjs; edit that file. -->
