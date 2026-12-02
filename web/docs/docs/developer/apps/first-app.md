@@ -24,13 +24,13 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
-taunus-core = { path = "../../libs/core" }
-taunus-i18n = { path = "../../libs/i18n" }
-taunus-theme = { path = "../../libs/theme", features = ["winit"] }
-taunus-devtools = { path = "../../libs/devtools" }
+taunus-core = { path = "../../libs/platform/core" }
+taunus-i18n = { path = "../../libs/ui/i18n" }
+taunus-theme = { path = "../../libs/ui/theme", features = ["winit"] }
+taunus-devtools = { path = "../../libs/platform/devtools" }
 
 [build-dependencies]
-taunus-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/ui/theme", features = ["build"] }
 ```
 
 Add `"apps/hello"` to the `members` of the root `Cargo.toml`.
@@ -127,10 +127,10 @@ app-id = "org.taunus.Hello"
 name = "Hello"
 
 [dependencies]
-taunus-app = { path = "../../libs/app" }
+taunus-app = { path = "../../libs/framework/app" }
 
 [build-dependencies]
-taunus-app-build = { path = "../../libs/app-build" }
+taunus-app-build = { path = "../../libs/framework/app-build" }
 ```
 
 ```rust

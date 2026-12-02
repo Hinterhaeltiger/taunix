@@ -6,16 +6,16 @@ description = "Taunus Clock: alarms, timer and stopwatch (the model lives in tau
 license = "GPL-3.0-or-later"
 
 [dependencies]
-taunus-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/ui/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 libc = "0.2"
 serde_json = { workspace = true }
-taunus-core = { path = "../../libs/core" }
+taunus-core = { path = "../../libs/platform/core" }
 taunus-clockd = { path = "../../session/clockd" }
-taunus-devtools = { path = "../../libs/devtools" }
-taunus-ringtones = { path = "../../libs/ringtones" }
-taunus-theme = { path = "../../libs/theme", features = ["winit"] }
-taunus-wallpaper = { path = "../../libs/wallpaper" }
+taunus-devtools = { path = "../../libs/platform/devtools" }
+taunus-ringtones = { path = "../../libs/media/ringtones" }
+taunus-theme = { path = "../../libs/ui/theme", features = ["winit"] }
+taunus-wallpaper = { path = "../../libs/ui/wallpaper" }
 
 [build-dependencies]
-taunus-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/ui/theme", features = ["build"] }

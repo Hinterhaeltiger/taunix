@@ -70,4 +70,4 @@ Never write colours, font sizes, radii or durations as literals: use these. The 
 Available: `add`, `alarm`, `arrow-back`, `bluetooth`, `calendar-month`, `cast`, `chat`, `check`, `chevron-right`,
 `close`, `delete`, `home`, `info`, `keyboard`, `language`, `lock`, `mic`, `more-vert`, `palette`, `refresh`,
 `search`, `settings`, `timer`, `tune`, `visibility`, `volume-up`, `wallpaper`, `warning`, `wifi` and more: see
-`libs/theme/slint/icons.slint`. How to add one is in the repository README ("icon regeneration").
+`libs/ui/theme/slint/icons.slint`. How to add one is in the repository README ("icon regeneration").

@@ -10,18 +10,18 @@ name = "taunus-settings"
 path = "src/main.rs"
 
 [dependencies]
-taunus-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/ui/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 libc = "0.2"
 serde_json = { workspace = true }
-taunus-core = { path = "../../libs/core" }
-taunus-device = { path = "../../libs/device" }
-taunus-net = { path = "../../libs/net" }
+taunus-core = { path = "../../libs/platform/core" }
+taunus-device = { path = "../../libs/platform/device" }
+taunus-net = { path = "../../libs/platform/net" }
 taunus-system = { path = "../../system/services" }
-taunus-devtools = { path = "../../libs/devtools" }
-taunus-theme = { path = "../../libs/theme", features = ["winit"] }
+taunus-devtools = { path = "../../libs/platform/devtools" }
+taunus-theme = { path = "../../libs/ui/theme", features = ["winit"] }
 taunus-browser = { path = "../browser" }
-taunus-wallpaper = { path = "../../libs/wallpaper" }
+taunus-wallpaper = { path = "../../libs/ui/wallpaper" }
 
 [features]
 # built without a Google OAuth client (cargo xtask passes this when build.conf has none): Google is greyed out
@@ -30,7 +30,7 @@ no-google = []
 shot = ["slint/renderer-software", "slint/software-renderer-path", "slint/software-renderer-systemfonts"]
 
 [dev-dependencies]
-taunus-focus = { path = "../../libs/focus" }
+taunus-focus = { path = "../../libs/ui/focus" }
 
 [build-dependencies]
-taunus-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/ui/theme", features = ["build"] }

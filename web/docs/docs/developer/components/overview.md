@@ -5,7 +5,7 @@ title: Overview
 
 # UI components
 
-The Taunus design system is a Slint library in `libs/theme/slint`, imported as one file:
+The Taunus design system is a Slint library in `libs/ui/theme/slint`, imported as one file:
 
 ```slint
 import { Theme, Icon, Button, ListGroup, ListRow, Page, Popup, … } from "@taunus/index.slint";

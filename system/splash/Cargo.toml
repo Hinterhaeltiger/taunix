@@ -7,4 +7,4 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 libc = "0.2"
-taunus-device = { path = "../../libs/device" }
+taunus-device = { path = "../../libs/platform/device" }

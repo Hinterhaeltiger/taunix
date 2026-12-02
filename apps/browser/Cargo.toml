@@ -18,24 +18,24 @@ name = "taunus-webview"
 path = "src/bin/taunus-webview.rs"
 
 [dependencies]
-taunus-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/ui/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 smithay = { version = "0.7", default-features = false, features = ["wayland_frontend"] }
 libc = "0.2"
 libloading = "0.8"
 ring = "0.17"
 serde_json = { workspace = true }
-taunus-core = { path = "../../libs/core" }
-taunus-kbd = { path = "../../libs/kbd" }
-taunus-devtools = { path = "../../libs/devtools" }
-taunus-theme = { path = "../../libs/theme", features = ["winit"] }
-taunus-wallpaper = { path = "../../libs/wallpaper" }
+taunus-core = { path = "../../libs/platform/core" }
+taunus-kbd = { path = "../../libs/ui/kbd" }
+taunus-devtools = { path = "../../libs/platform/devtools" }
+taunus-theme = { path = "../../libs/ui/theme", features = ["winit"] }
+taunus-wallpaper = { path = "../../libs/ui/wallpaper" }
 
 [features]
 # --shot PAGE.png OUT.png: the window drawn offscreen with PAGE.png as the page (PC previews)
 shot = ["slint/renderer-software", "slint/software-renderer-path", "slint/software-renderer-systemfonts"]
 
 [build-dependencies]
-taunus-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/ui/theme", features = ["build"] }
 
 [dev-dependencies]

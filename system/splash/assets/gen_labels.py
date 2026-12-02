@@ -4,7 +4,7 @@ then width*height alpha bytes. Run from this directory after changing a text:  p
 import struct
 from PIL import Image, ImageDraw, ImageFont
 
-FONT = "../../libs/theme/slint/fonts/InterVariable.ttf"
+FONT = "../../libs/ui/theme/slint/fonts/InterVariable.ttf"
 LABELS = {
     # name: (text, pixel size, weight)
     "update_title": ("Installing update", 34, 600),

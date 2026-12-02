@@ -15,7 +15,7 @@ title: The source tree
 | `image/` | the root filesystem: `packages.txt`, `rootfs/` (files copied over it), build scripts |
 | `devices/<id>/` | one device: `device.toml`, `overlay/` (files), `kernel/` |
 | `assets/` | ringtones and other files for the image |
-| `brand/` | the wordmark (`gen_wordmark.py`) |
+| `res/brand/` | the wordmark (`gen_wordmark.py`) |
 | `docs/` | design guideline and TODO list |
 | `web/` | this documentation and the website |
 

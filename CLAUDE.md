@@ -58,14 +58,14 @@ persistent `userdata` partition at `/data` (`/home /root /var/lib/iwd /var/lib/b
 the system partition keeps user data), runs first-boot setup, then OpenRC.
 
 **Device-specific facts go in the device profile only** (`devices/<id>/device.toml` → `/usr/share/taunus/device.toml`,
-read through the `libs/device` crate; static per-device files in `devices/<id>/overlay/`, audio routing as ALSA
+read through the `libs/platform/device` crate; static per-device files in `devices/<id>/overlay/`, audio routing as ALSA
 UCM). Apps, services and tdt must stay identical across devices: no hard-coded panel names, rotations, input
 device names, partitions or mixer controls. (Being introduced now; see docs/TODO.md "In progress".)
 
 **Session.** `pad` autologs in on tty1 → `dbus-run-session labwc` → `image/rootfs/etc/xdg/labwc/autostart` starts
 `taunus-shell` (restart loop), PipeWire/WirePlumber, Setup, and the user daemons (`taunus-clockd`,
 `taunus-accountsd`, `taunus-voice`). The shell is one process with many layer-shell surfaces (home, nav pill,
-recents, lock, on-screen keyboard, dialogs, HUD) on the custom Slint platform in `libs/wl`; normal apps
+recents, lock, on-screen keyboard, dialogs, HUD) on the custom Slint platform in `libs/platform/wl`; normal apps
 (settings, chat, calendar, alarm, browser) are winit windows started through a security-context socket so
 they cannot use layer-shell/virtual input. Apps and tools steer the shell through its control socket
 (`$XDG_RUNTIME_DIR/taunus-shell.sock`, `tdt ui ...`). User daemons talk JSON lines over Unix sockets.

@@ -1,4 +1,4 @@
-// Renders wallpapers off the main thread with the device's own renderer (wallpaper.wasm, from libs/wallpaper).
+// Renders wallpapers off the main thread with the device's own renderer (wallpaper.wasm, from libs/ui/wallpaper).
 const ready = WebAssembly.instantiateStreaming(fetch('wallpaper.wasm')).then((r) => r.instance.exports);
 onmessage = async ({ data: { seed, w, h } }) => {
   const e = await ready;

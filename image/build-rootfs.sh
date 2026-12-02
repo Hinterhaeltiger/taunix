@@ -104,7 +104,7 @@ cp -a "$HERE/rootfs/." "$R/"
 cp -a "$STAGE/." "$R/"
 [ ! -d "$ROOT/devices/$DEVICE/overlay" ] || cp -a "$ROOT/devices/$DEVICE/overlay/." "$R/"
 install -D -m 644 "$ROOT/devices/$DEVICE/device.toml" "$R/usr/share/taunus/device.toml"
-# the ringtones (assets/ringtones): readable by everyone, whatever mode the files have here
+# the ringtones (res/ringtones): readable by everyone, whatever mode the files have here
 mkdir -p "$R/usr/share/taunus/ringtones"
 cp -R "$ROOT/assets/ringtones/." "$R/usr/share/taunus/ringtones/"
 rm -f "$R/usr/share/taunus/ringtones/.gitignore"

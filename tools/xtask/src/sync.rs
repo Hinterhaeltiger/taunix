@@ -59,7 +59,7 @@ pub fn live(c: &Config, force: bool) -> Result<()> {
     }
     // the device has exactly these ringtones: removed ones go too
     root_shell("rm -rf /usr/share/taunus/ringtones && mkdir -p /usr/share/taunus/ringtones")?;
-    copy(&c.root.join("assets/ringtones"), "/usr/share/taunus/ringtones", &["--exclude=.gitignore", "--mode=u=rwX,go=rX"])?;
+    copy(&c.root.join("res/ringtones"), "/usr/share/taunus/ringtones", &["--exclude=.gitignore", "--mode=u=rwX,go=rX"])?;
     device::push(&[&c.devdir.join("device.toml")], "/usr/share/taunus/device.toml")?;
     root_script(include_str!("../scripts/sync-cleanup.sh"))?;
     if c.debug {

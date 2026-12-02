@@ -33,7 +33,7 @@ Branch `tabs6lite-port`. Status: groundwork only. Nothing is built, flashed or d
 Taunus's UI is Slint on labwc (Wayland, DRM). This kernel has no DRM, so labwc cannot run. The working path is:
 
 1. **Slint on the framebuffer, software renderer.** Slint 1.19 has a `linuxkms` (DRM) backend but no linuxfb backend. A small platform on `MinimalSoftwareWindow` (as in the headless UI tests) that writes to `/dev/graphics/fb0` is needed. Touch comes from evdev.
-2. **No Wayland.** Shell, apps and tools use the layer-shell and control socket of `libs/wl`. On this device that needs its own platform. The Show's shell can't be reused unchanged.
+2. **No Wayland.** Shell, apps and tools use the layer-shell and control socket of `libs/platform/wl`. On this device that needs its own platform. The Show's shell can't be reused unchanged.
 3. **GPU not used.** The Mali blob is Android-linked (bionic), so it won't run on musl. Software rendering is slower; check it on this CPU first (Exynos 9611: 4×A73 + 4×A53).
 4. **Wi-Fi.** The SCSC driver is proprietary and needs `/vendor/etc/wifi` firmware. Test whether iwd works with it once booted.
 5. **Boot.** Samsung boots an Android boot image (header v2, DTB in the image, separate DTBO) via Odin. The image needs our ramdisk (init). `super` holds system and vendor.

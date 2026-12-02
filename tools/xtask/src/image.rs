@@ -37,7 +37,7 @@ pub fn kernel_stale(c: &Config) -> bool {
 fn inputs(c: &Config) -> Result<String> {
     let mut h = Hash::default();
     h.text(c.build_type()).text(&c.device);
-    for p in ["image/rootfs", "image/packages.txt", "image/build-rootfs.sh", "assets/ringtones"] {
+    for p in ["image/rootfs", "image/packages.txt", "image/build-rootfs.sh", "res/ringtones"] {
         h.path(&c.root.join(p))?;
     }
     h.path(&c.stage(""))?;

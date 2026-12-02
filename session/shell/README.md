@@ -1,7 +1,7 @@
 # taunus-shell
 
 The touch shell on labwc: everything on screen that is not an app. One process, one layer-shell surface per job,
-on the custom Slint platform in `../../libs/wl`.
+on the custom Slint platform in `../../libs/platform/wl`.
 
 | Surface | What it does |
 |---|---|
@@ -39,7 +39,7 @@ commands as `taunus-shell --…` and, from the PC, `tdt ui …`:
 `overlays.rs` (banner, lock, dialogs, screen off) · `applock.rs` · `passcode_state.rs` · `privacy.rs` · `aod.rs` ·
 `boot.rs` · `voice.rs` · `rotate.rs` · `proto.rs` (second Wayland connection) · `ui/*.slint`
 
-Navigation rules live in `../../libs/nav`: every action asks the state machine first.
+Navigation rules live in `../../libs/ui/nav`: every action asks the state machine first.
 
 Started by `image/rootfs/etc/xdg/labwc/autostart`, restarted if it dies. Logs: `/tmp/taunus-shell.log`, and
 `taunus-shell.crash.log` for a run that died.

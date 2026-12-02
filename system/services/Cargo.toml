@@ -46,7 +46,7 @@ path = "src/bin/reboot.rs"
 libc = "0.2"
 sha2 = "0.10"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
-taunus-device = { path = "../../libs/device" }
+taunus-device = { path = "../../libs/platform/device" }
 
 [dev-dependencies]
 tempfile = "3"

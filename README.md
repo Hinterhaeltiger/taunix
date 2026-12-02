@@ -30,7 +30,7 @@ Alpine Linux (aarch64, musl) for touch devices. Everything on screen and every T
 | `devtools` | layout-bounds overlay and the socket `tdt layout` reads |
 | `llm` | the on-device language model (`llama-server`) |
 | `perf` | frame timing |
-| `ringtones` | the device's ringtones (`assets/ringtones/`): list with name and artist from the files' tags, looping player |
+| `ringtones` | the device's ringtones (`res/ringtones/`): list with name and artist from the files' tags, looping player |
 | `i18n` | translations: `lang/` files per program, `@tr` / `t!`, one language for the whole system |
 | `wl` | Slint platform for layer-shell surfaces (shell, OSK) |
 | `theme` | **global theming**: the design system (`theme/slint`: Theme, Icon, controls, lists, surfaces, keypad) imported as `@taunus/index.slint`, `Look` (colours + wallpaper + text size) and `apply!` for every app's `Theme` |
@@ -52,15 +52,15 @@ all tests in Alpine on arm64. A warning fails it. The compiler version is pinned
 ## Theming (every Slint app)
 
     # Cargo.toml                                    # build.rs
-    [dependencies]    taunus-theme = { path = "../../libs/theme" }        fn main() { taunus_theme::build::compile("ui/app.slint").unwrap(); }
-    [build-dependencies] taunus-theme = { path = "../../libs/theme", features = ["build"] }
+    [dependencies]    taunus-theme = { path = "../../libs/ui/theme" }        fn main() { taunus_theme::build::compile("ui/app.slint").unwrap(); }
+    [build-dependencies] taunus-theme = { path = "../../libs/ui/theme", features = ["build"] }
 
 In the `.slint` files: `import { Theme, Button, ListGroup, ... } from "@taunus/index.slint";` and `export { Theme }`
 from the window file. In Rust, once per window (Slint globals live per window component):
 `taunus_theme::apply!(ui.global::<Theme>(), &Look::current((1280, 800))?)` (render `Look` on a worker thread), and
 `taunus_theme::attach!(ui)` once per window: form factor, the focus engine (keys and remote), the Back fallback and
 the on-screen keyboard insets. Apps enable `taunus-theme/winit` so remote keys reach the engine.
-Tokens live in `libs/theme/slint/theme.slint`; how colours derive from the wallpaper lives in `taunus-wallpaper`.
+Tokens live in `libs/ui/theme/slint/theme.slint`; how colours derive from the wallpaper lives in `taunus-wallpaper`.
 
 ## Form factors
 
@@ -74,13 +74,13 @@ sends a key like a remote does.
 
 Colours come from the wallpaper: `taunus_wallpaper::scheme()` gives accent (≥ 4.5:1 on surfaces), tinted
 surfaces and background; Rust sets them on the `Theme` global. Glass = blurred wallpaper at the element's
-screen position + tint + light edge (`Glass`), `opaque: true` over apps. Inter (`libs/theme/slint/fonts`, OFL),
-Material Symbols Rounded (`libs/theme/slint/icons`, Apache-2.0).
+screen position + tint + light edge (`Glass`), `opaque: true` over apps. Inter (`libs/ui/theme/slint/fonts`, OFL),
+Material Symbols Rounded (`libs/ui/theme/slint/icons`, Apache-2.0).
 
 Icons: drop more SVGs from `@material-symbols/svg-400` (`rounded/<name>.svg`, version 0.48.3) into
-`libs/theme/slint/icons/` and regenerate `libs/theme/slint/icons.slint`:
+`libs/ui/theme/slint/icons/` and regenerate `libs/ui/theme/slint/icons.slint`:
 
-    cd libs/theme/slint && { echo '// Generated from icons/*.svg (Material Symbols Rounded, weight 400, Apache-2.0: icons/LICENSE).'; \
+    cd libs/ui/theme/slint && { echo '// Generated from icons/*.svg (Material Symbols Rounded, weight 400, Apache-2.0: icons/LICENSE).'; \
       echo '// Regenerate: see README.md at the repository root. Use with Image { source: Icon.wifi; colorize: Theme.text; }'; echo 'export global Icon {'; \
       for f in icons/*.svg; do n=$(basename $f .svg); echo "    out property <image> ${n//_/-}: @image-url(\"$f\");"; done; echo '}'; } > icons.slint
 
@@ -100,4 +100,4 @@ Copyright (C) 2026 the Taunus authors.
 
 Taunus is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
-It is distributed without any warranty; see [LICENSE](LICENSE). Third-party material: [THIRD-PARTY.md](THIRD-PARTY.md).
+It is distributed without any warranty; see [LICENSE](LICENSE). Third-party material: [THIRD-PARTY.md](docs/THIRD-PARTY.md).

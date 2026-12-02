@@ -10,7 +10,7 @@ app-id = "org.taunus.Hello"
 name = "Hello"
 
 [dependencies]
-taunus-app = { path = "../../libs/app" }
+taunus-app = { path = "../../libs/framework/app" }
 
 [build-dependencies]
-taunus-app-build = { path = "../../libs/app-build" }
+taunus-app-build = { path = "../../libs/framework/app-build" }

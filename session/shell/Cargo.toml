@@ -10,23 +10,23 @@ name = "taunus-shell"
 path = "src/main.rs"
 
 [dependencies]
-taunus-i18n = { path = "../../libs/i18n" }
-taunus-theme = { path = "../../libs/theme" }
-taunus-focus = { path = "../../libs/focus" }
-taunus-net = { path = "../../libs/net" }
+taunus-i18n = { path = "../../libs/ui/i18n" }
+taunus-theme = { path = "../../libs/ui/theme" }
+taunus-focus = { path = "../../libs/ui/focus" }
+taunus-net = { path = "../../libs/platform/net" }
 slint = { workspace = true }
 libc = "0.2"
 serde_json = { workspace = true }
-taunus-core = { path = "../../libs/core" }
-taunus-kbd = { path = "../../libs/kbd" }
-taunus-nav = { path = "../../libs/nav" }
-taunus-privacy = { path = "../../libs/privacy" }
-taunus-perf = { path = "../../libs/perf" }
-taunus-devtools = { path = "../../libs/devtools" }
-taunus-wallpaper = { path = "../../libs/wallpaper" }
-taunus-wl = { path = "../../libs/wl" }
+taunus-core = { path = "../../libs/platform/core" }
+taunus-kbd = { path = "../../libs/ui/kbd" }
+taunus-nav = { path = "../../libs/ui/nav" }
+taunus-privacy = { path = "../../libs/platform/privacy" }
+taunus-perf = { path = "../../libs/platform/perf" }
+taunus-devtools = { path = "../../libs/platform/devtools" }
+taunus-wallpaper = { path = "../../libs/ui/wallpaper" }
+taunus-wl = { path = "../../libs/platform/wl" }
 taunus-system = { path = "../../system/services" }
-taunus-device = { path = "../../libs/device" }
+taunus-device = { path = "../../libs/platform/device" }
 wayland-client = "0.31"
 wayland-backend = { version = "0.3", features = ["client_system", "dlopen"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
@@ -34,4 +34,4 @@ wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 wayland-protocols-misc = { version = "0.3", features = ["client"] }
 
 [build-dependencies]
-taunus-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/ui/theme", features = ["build"] }

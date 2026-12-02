@@ -10,13 +10,13 @@ Line numbers are from the review and may have moved. "(unconfirmed)" means the r
 - [x] **Factory reset behind the passcode**: `factory-reset CODE` in `taunus-authd`.
 - [x] **Macropad, Flatpak, portals removed; app IDs `org.taunus.*`, D-Bus agent paths `/org/taunus/*`**.
 - [x] **Experimental refresh rate** setting (Settings › Developer › Experimental features): enabled by `[display.refresh]` (control file, min, max) in `device.toml`, else greyed out; `taunus-hwd` `refresh <Hz>` writes the file. athena has no variable refresh rate (greyed out); the enabled path has not run on any device.
-- [x] **Device profile** (`devices/<id>/`, crate `libs/device`), **sbin scripts in Rust** (`system/services`: usb, datamount, firstboot, flash (static), resolvconf, hwd, poweroff/reboot), **audio via ALSA UCM**.
+- [x] **Device profile** (`devices/<id>/`, crate `libs/platform/device`), **sbin scripts in Rust** (`system/services`: usb, datamount, firstboot, flash (static), resolvconf, hwd, poweroff/reboot), **audio via ALSA UCM**.
 - [x] **Debug-only packages** (`@debug`: libinput-tools, evtest, wayland-utils, fastfetch, wlr-randr, firefox).
 - [x] **Release tdtd refuses everything but `info` while locked** (user daemon). Root daemon: see P1.
 
 Follow-ups from that work:
 
-- [ ] **PipeWire node names under UCM unverified**: the privacy fixture assumes `alsa_input.platform-sound.HiFi__Mic__source` → check `pw-dump` on the device and fix the fixture/matching (`libs/privacy`)
+- [ ] **PipeWire node names under UCM unverified**: the privacy fixture assumes `alsa_input.platform-sound.HiFi__Mic__source` → check `pw-dump` on the device and fix the fixture/matching (`libs/platform/privacy`)
 - [ ] **`50-athena.conf` match unverified**: matches `alsa.card_name`; if the rule doesn't apply, match `api.alsa.card.name` or the node name (`devices/athena/overlay/etc/wireplumber/wireplumber.conf.d/50-athena.conf`)
 - [ ] **After `sync`, the running session keeps the `input` group** until the next login → note in the sync output, or restart the session
 - [ ] **`apk del` in sync can fail quietly** when another package still needs the removed one → check the result (`tools/xtask/src/sync.rs`)
@@ -96,15 +96,15 @@ Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Dev
 - [ ] **#3 Google sheet**: 8 s blank white panel; Next hidden by the keyboard; panel runs under the nav pill → height capped by keyboard; `Theme.surface` + centred Spinner + "Opening Google…" until loaded; 24 px bottom padding (`apps/settings/ui/pages/accounts.slint:206-240`)
 - [ ] **#4 Three ways back in Settings**: arrow scrolls away, text "‹ Accounts", "‹ Cancel" → fixed `PageHeader` above the `Scroller`; remove `BackButton`; set `back` on the page (`apps/settings/ui/pages/page.slint:16`, `accounts.slint:63-68,285`)
 - [ ] **#5 Four confirmation styles; home menu "Power off" has none**: → one `Dialog` everywhere; send "off" and "reboot" to a `DialogWindow` (`session/shell/src/main.rs:1484-1494`, `power.slint:18-37`, `accounts.slint:268-274`)
-- [ ] **#6 Title barely bigger than headline at Larger/Largest** → scale `title` more (`24px * (1 + (text-scale - 1) * 0.75)`); check the sidebar still fits (`libs/theme/slint/theme.slint:51`)
-- [ ] **#7 Faint text at 3.2:1** (footers, Accounts note, calendar weekdays) → use `Theme.text-dim` (`libs/theme/slint/lists.slint:36`, `accounts.slint:57`, `apps/calendar/ui/app.slint:92`)
+- [ ] **#6 Title barely bigger than headline at Larger/Largest** → scale `title` more (`24px * (1 + (text-scale - 1) * 0.75)`); check the sidebar still fits (`libs/ui/theme/slint/theme.slint:51`)
+- [ ] **#7 Faint text at 3.2:1** (footers, Accounts note, calendar weekdays) → use `Theme.text-dim` (`libs/ui/theme/slint/lists.slint:36`, `accounts.slint:57`, `apps/calendar/ui/app.slint:92`)
 - [ ] **#8 Microsoft row is a dead end** with developer jargon and only "Cancel" → `enabled: Backend.acc-ms-ready`, hint "Not available on this device"; move the text to docs (`apps/settings/ui/pages/accounts.slint:91,170`)
 - [ ] **#9 Settings sidebar overflows at Larger**: About and Developer hidden, no scroll hint → fixed row height 56 or tighter groups; keep the header outside the `Scroller`; bottom fade (`apps/settings/ui/app.slint:34-61`)
 - [ ] **#10 Connected Wi-Fi has no check mark** → add `checked: entry.connected;` (`apps/settings/ui/pages/rows.slint:13`)
 - [ ] **#11 Bluetooth search looks frozen** → `trailing: busy` while discovering; a row "No devices found yet — put your device in pairing mode" (`apps/settings/ui/pages/bluetooth.slint:10-28`)
 - [ ] **#12 Placeholders are the only labels in popups** → caption label above each field; keep the example as placeholder (`apps/settings/ui/pages/accounts.slint:111-137`)
-- [ ] **#13 Disabled "Try it" row looks tappable** → `opacity: root.enabled ? 1 : 0.38` on the content (`libs/theme/slint/lists.slint:106-136`)
-- [ ] **#14 Red titles with teal chips** (Power off, Factory reset) → chip colour `root.danger ? Theme.danger : root.icon-color` (`libs/theme/slint/lists.slint:98,103`)
+- [ ] **#13 Disabled "Try it" row looks tappable** → `opacity: root.enabled ? 1 : 0.38` on the content (`libs/ui/theme/slint/lists.slint:106-136`)
+- [ ] **#14 Red titles with teal chips** (Power off, Factory reset) → chip colour `root.danger ? Theme.danger : root.icon-color` (`libs/ui/theme/slint/lists.slint:98,103`)
 - [ ] **#15 Calendar "Next up" starts a sync, with a chevron** → tap selects the event's day; sync gets a refresh `IconButton` with Spinner (`apps/calendar/ui/app.slint:237-245`)
 - [ ] **#16 Calendar → Add account lands on the overview** → open `taunus-settings accounts add`; return to the caller afterwards (`apps/calendar/src/main.rs:381-383`)
 - [ ] **#17 Icons repeat or mislead** (power for screen-off, `grid-view` for three things) → `Icon.dark-mode` for screen off, `Icon.apps` for Launcher apps, a picture icon for Pictures (`apps/settings/ui/pages/display.slint:87-89`, `power.slint:11-12`, `developer.slint:34`, `setup.slint:56`)
@@ -128,19 +128,19 @@ Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Dev
 - [ ] **#34 One-button popups say "Cancel"** → "Close", or disable the row (see #8)
 - [ ] **#35 Home power menu radii off-token (24/16)** → 28/20; `tint: 1.4` on the menu `Glass`
 - [ ] **#36 "Turn screen off" in both Display and Power** → remove it from Display (`apps/settings/ui/pages/display.slint:86-91`)
-- [ ] **#37 Text-field lift uses a one-off 260 ms animation** → `Theme.normal`; scroll the field into view first (`libs/theme/slint/controls.slint:317`)
+- [ ] **#37 Text-field lift uses a one-off 260 ms animation** → `Theme.normal`; scroll the field into view first (`libs/ui/theme/slint/controls.slint:317`)
 
 ## 6. Performance and cleanup
 
-- [ ] **Privacy polling**: `pw-dump` every second (the mic is always held by taunus-voice) and a scan of every process's fds, also with the screen off → subscribe once (`pw-mon` / registry listener); scan `/proc` only on a hint (sensor power, inotify on `/dev/video*`); poll slower with the screen off (`session/shell/src/privacy.rs:507-521`, `libs/privacy/src/lib.rs:70-78,98-118`)
+- [ ] **Privacy polling**: `pw-dump` every second (the mic is always held by taunus-voice) and a scan of every process's fds, also with the screen off → subscribe once (`pw-mon` / registry listener); scan `/proc` only on a hint (sensor power, inotify on `/dev/video*`); poll slower with the screen off (`session/shell/src/privacy.rs:507-521`, `libs/platform/privacy/src/lib.rs:70-78,98-118`)
 - [ ] **Compositor copies full frames per commit**: new 4 MB buffer plus a `Vec` per surface for the swizzle → reuse buffers; copy damaged rectangles only (`apps/browser/src/compositor.rs:363-386,515-531`)
-- [ ] **Model downloads are not verified**: wget of GGUF/GGML files; whisper has no size check either → pin a SHA-256 per model; verify before the rename (`libs/llm/src/lib.rs:408-443`, `session/voice/src/main.rs:471-481`)
-- [ ] **`/tmp/tdt-control.pid` is a fixed path**: written through symlinks, any pad process can fake it, a second session's exit deletes the first's. Pad-to-pad only (root refuses `control`) → use the runtime dir with `O_NOFOLLOW` and `O_EXCL`; count sessions (`tools/tdt/src/control/serve.rs:14,57,79`, `libs/core/src/hw.rs:138`)
-- [ ] **Clippy errors block the run**: `approx_constant` on `6.28` (`libs/wallpaper/src/lib.rs:273,277`); `verbose || true` (`tools/tdt/src/bin/tdt.rs:104`)
+- [ ] **Model downloads are not verified**: wget of GGUF/GGML files; whisper has no size check either → pin a SHA-256 per model; verify before the rename (`libs/media/llm/src/lib.rs:408-443`, `session/voice/src/main.rs:471-481`)
+- [ ] **`/tmp/tdt-control.pid` is a fixed path**: written through symlinks, any pad process can fake it, a second session's exit deletes the first's. Pad-to-pad only (root refuses `control`) → use the runtime dir with `O_NOFOLLOW` and `O_EXCL`; count sessions (`tools/tdt/src/control/serve.rs:14,57,79`, `libs/platform/core/src/hw.rs:138`)
+- [ ] **Clippy errors block the run**: `approx_constant` on `6.28` (`libs/ui/wallpaper/src/lib.rs:273,277`); `verbose || true` (`tools/tdt/src/bin/tdt.rs:104`)
 - [ ] **Google button comes from the cargo feature**: builds without a client ID show Google, then fail → expose `google_ready` in the daemon state like `microsoft_ready` (`apps/settings/src/pages/accounts.rs:270`)
 - [ ] **Alarm 25 Hz UI timer runs when idle or hidden** (`apps/alarm/src/main.rs:270`)
 - [ ] **Calendar rebuilds the whole model every 30 s** (about 70k time-zone conversions for 500 events) (`apps/calendar/src/main.rs:414`)
-- [ ] **`system_prompt()` spawns `date` per prompt** → use chrono (`libs/llm/src/lib.rs:36`)
+- [ ] **`system_prompt()` spawns `date` per prompt** → use chrono (`libs/media/llm/src/lib.rs:36`)
 - [ ] **Chat `on_terminate` blocks the UI thread on `SERVER.lock()`** during generation; the 2.5 s fallback hides it → set `stop` first (`apps/chat/src/main.rs:79`)
 
 ## 7. Later / design-level
@@ -154,17 +154,17 @@ Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Dev
 
 ## 7a. TV mode (branch `tv-mode`; rules in DESIGN.md §18)
 
-Done, tested on athena with the TV override and a Chromecast remote: focus engine (`libs/focus`), theme widgets,
+Done, tested on athena with the TV override and a Chromecast remote: focus engine (`libs/ui/focus`), theme widgets,
 Settings, shell keyboard (home, recents, dialogs, lock), system keys (labwc → `taunus-shell --key`), TV on-screen
 keyboard, remote auto-pairing, browser arrow (the last two not yet tried by hand).
 
-- [ ] **Real TV hardware**: a device profile with `form_factor = "tv"`, HDMI output, CEC, screen off by DPMS/CEC instead of the backlight, fractional scale (`wp_fractional_scale_v1` in `libs/wl`, profile `display.scale`: 1.5 on 1080p, 3.0 on 4K)
+- [ ] **Real TV hardware**: a device profile with `form_factor = "tv"`, HDMI output, CEC, screen off by DPMS/CEC instead of the backlight, fractional scale (`wp_fractional_scale_v1` in `libs/platform/wl`, profile `display.scale`: 1.5 on 1080p, 3.0 on 4K)
 - [ ] **Recents by holding Home** (labwc `onRelease`); **Assistant/search key** → voice panel; **media keys**
 - [ ] **Google sign-in on TV** by device code instead of typing in the web view
 - [ ] **Bare `TouchArea` targets in apps** → `Tappable`: `apps/alarm/ui/widgets.slint`, `alarms.slint`, `apps/chat/ui/app.slint`, `apps/calendar/ui/app.slint`; Clock and Calendar sidebars → `FocusGroup`
 - [ ] **Privacy panel by keys** (shell; touch only today)
 - [ ] **Browser arrow, top of page**: "can't scroll further up" is guessed from no new frame for 250 ms, so on a page with video or animation at the top Up keeps scrolling instead of reaching the toolbar → ask the engine for the scroll position (`apps/browser/src/cursor.rs`)
-- [ ] **Auto-pairing accepts any advertising input device** while no remote or keyboard is connected (`libs/net/src/autopair.rs`) → consider a confirm step (OK on the new remote) or a short window after boot
+- [ ] **Auto-pairing accepts any advertising input device** while no remote or keyboard is connected (`libs/platform/net/src/autopair.rs`) → consider a confirm step (OK on the new remote) or a short window after boot
 - [ ] **`taunus-flash` phase 2 logs "verify failed" for the system partition** (mmcblk0p21) twice, yet the system boots → find out what it compares
 - [ ] **Bluetooth pairings move to `/data` on the first boot of the new image**: a device updated from an older image needs one plain reboot before the next image install, or it loses its pairings once
 
@@ -184,7 +184,7 @@ App interface:
 - [ ] **Lifecycle**: apps can't say "don't end me" or get a "trim memory" notice before SIGTERM → manifest flag + notice
 - [ ] **App logs**: apps launched by the shell have stdout/stderr discarded (`taunus_core::apps::App::launch`) → per-app log in the runtime dir, `tdt logs [APP] [-f]`
 - [ ] **Web view storage key**: every embedding app shares the `browser` keyd key → per-app key from the manifest
-- [ ] **Component reference generated** from doc comments in `libs/theme/slint/*.slint` instead of hand-written pages (`web/docs/docs/developer/components`)
+- [ ] **Component reference generated** from doc comments in `libs/ui/theme/slint/*.slint` instead of hand-written pages (`web/docs/docs/developer/components`)
 
 Features named in the user guide:
 - [ ] **Calendar**: create and edit events (accountsd writes: CalDAV PUT, Graph, Google)
@@ -197,7 +197,7 @@ System:
 - [ ] (already above) first passcode needs a presence proof (§2); TV auto-pairing confirm step (§7a)
 
 Cleanup:
-- [ ] **Stale "Python" references** in doc comments (`libs/core/src/{lib,paths,apps,passcode}.rs`, `libs/net/src/lib.rs`, DESIGN.md intro)
+- [ ] **Stale "Python" references** in doc comments (`libs/platform/core/src/{lib,paths,apps,passcode}.rs`, `libs/platform/net/src/lib.rs`, DESIGN.md intro)
 
 ## 8. Test on the device: debug image first, then release
 

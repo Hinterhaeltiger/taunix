@@ -1,7 +1,7 @@
 # taunus-chat
 
 Chat with a language model that runs on the device. The model runs in llama.cpp's `llama-server`, started as a child
-process by `../../libs/llm`; it ends with the app, which frees its memory.
+process by `../../libs/media/llm`; it ends with the app, which frees its memory.
 
 - Model: Qwen3 1.7B (about 1.1 GB), downloaded from the app on first use to `~/.local/share/taunus/models/`.
 - Conversation: `~/.local/share/taunus/chat.json`. Unsent input is kept too, so Chat can be ended in the background.

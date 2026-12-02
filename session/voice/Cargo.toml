@@ -10,13 +10,13 @@ name = "taunus-voice"
 path = "src/main.rs"
 
 [dependencies]
-taunus-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/ui/i18n" }
 tract-onnx = "0.21"
 libc = "0.2"
 serde_json = { workspace = true }
-taunus-core = { path = "../../libs/core" }
-taunus-llm = { path = "../../libs/llm" }
+taunus-core = { path = "../../libs/platform/core" }
+taunus-llm = { path = "../../libs/media/llm" }
 
 [build-dependencies]
-taunus-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/ui/i18n" }
 cc = "1"

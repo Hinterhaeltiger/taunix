@@ -48,8 +48,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
             .replace("{key}", &names::key(&name))
             .replace("{title}", &pascal)
             .replace("{app_id}", &app_id)
-            .replace("{sdk_build}", &sdk.dep("libs/app-build"))
-            .replace("{sdk}", &sdk.dep("libs/app"))
+            .replace("{sdk_build}", &sdk.dep("libs/framework/app-build"))
+            .replace("{sdk}", &sdk.dep("libs/framework/app"))
     };
     let files: [(&str, &str); 7] = [
         ("Cargo.toml", include_str!("../template/Cargo.toml")),

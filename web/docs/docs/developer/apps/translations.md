@@ -53,7 +53,7 @@ Crates without `.slint` call `taunus_i18n::generate::rust()` in their `build.rs`
 
 ## A new language
 
-One more `<code>.json` per crate and an entry in `LANGUAGES` (`libs/i18n/src/lib.rs`). Missing keys show
+One more `<code>.json` per crate and an entry in `LANGUAGES` (`libs/ui/i18n/src/lib.rs`). Missing keys show
 English.
 
 ## Copy

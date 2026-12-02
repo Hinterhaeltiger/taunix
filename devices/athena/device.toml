@@ -1,6 +1,6 @@
 # Device profile: Amazon Echo Show 8 (2nd gen), codename athena (MediaTek MT8183).
 # Everything the apps and services need to know about the hardware. The image ships it as
-# /usr/share/taunus/device.toml; programs read it through taunus-device (libs/device).
+# /usr/share/taunus/device.toml; programs read it through taunus-device (libs/platform/device).
 # Files that must stay files (udev rules, ALSA UCM, fstab, iwd quirks) are in overlay/ next to this one.
 
 # short name: hostname, USB serial number when the boot loader gives none

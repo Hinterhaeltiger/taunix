@@ -10,7 +10,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-taunus-wallpaper = { path = "../../libs/wallpaper", default-features = false }
+taunus-wallpaper = { path = "../../libs/ui/wallpaper", default-features = false }
 
 [profile.release]
 opt-level = 3

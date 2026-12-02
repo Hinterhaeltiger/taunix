@@ -1,7 +1,7 @@
 # System services (root)
 
 Small root programs, one binary each in `src/bin/`; testable logic in `src/`. Hardware facts come from the device
-profile (`../../libs/device`).
+profile (`../../libs/platform/device`).
 
 | Program | Job | Run by |
 |---|---|---|

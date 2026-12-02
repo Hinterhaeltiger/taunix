@@ -20,7 +20,7 @@ title: Architecture
 ```text
 labwc (wlroots compositor)
 ├── taunus-shell ─ layer-shell surfaces: home, nav pill, recents, lock, keyboard, dialogs, HUD
-│                  Slint on its own Wayland platform (libs/wl); control socket; launches apps
+│                  Slint on its own Wayland platform (libs/platform/wl); control socket; launches apps
 ├── apps ───────── winit windows, connected through a security-context socket ($XDG_RUNTIME_DIR/taunus-apps.sock):
 │                  they cannot create layer surfaces or inject input
 └── user daemons ─ JSON lines over Unix sockets
