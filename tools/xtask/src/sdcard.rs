@@ -189,7 +189,25 @@ fn boot_volume(c: &Config, root_img: &Path, signature: u32, to: &Path) -> Result
         );
     }
     fs.unmount().map_err(fail("unmount"))?;
+    patch_hidden_sectors(to, (FIRST / SECTOR) as u32)?;
     let _ = std::fs::remove_dir_all(&tmp);
+    Ok(())
+}
+
+/// `fatfs` formats the boot volume as a standalone disk, so BPB_HiddSec (sectors before this partition) comes out 0.
+/// Once the volume is embedded in the SD card image at `hidden`, the Pi's firmware reads clusters at an absolute LBA
+/// computed from that field and fails ("unable to read partition as FAT") unless it matches. Patch it in the boot
+/// sector and its backup (BPB_BkBootSec) after formatting: offset 28, a 4 byte little-endian sector count.
+fn patch_hidden_sectors(path: &Path, hidden: u32) -> Result<()> {
+    let mut f = OpenOptions::new().read(true).write(true).open(path).map_err(fail("open"))?;
+    let mut boot = [0u8; 512];
+    f.read_exact(&mut boot).map_err(fail("read boot sector"))?;
+    let bps = u16::from_le_bytes([boot[11], boot[12]]) as u64;
+    let backup = u16::from_le_bytes([boot[50], boot[51]]);
+    for sector in [0u64].into_iter().chain((backup != 0 && backup != 0xFFFF).then(|| backup as u64)) {
+        f.seek(SeekFrom::Start(sector * bps + 28)).map_err(fail("seek"))?;
+        f.write_all(&hidden.to_le_bytes()).map_err(fail("write"))?;
+    }
     Ok(())
 }
 
@@ -319,6 +337,28 @@ pub fn build(c: &Config, force: bool, no_test: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hidden_sectors_patched_in_boot_and_backup() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("boot.fat");
+        let file = OpenOptions::new().read(true).write(true).create(true).truncate(true).open(&p).unwrap();
+        file.set_len(BOOT_SIZE).unwrap();
+        let mut buf = fscommon::BufStream::new(file);
+        fatfs::format_volume(&mut buf, fatfs::FormatVolumeOptions::new().fat_type(fatfs::FatType::Fat32)).unwrap();
+        drop(buf);
+        patch_hidden_sectors(&p, 2048).unwrap();
+        let mut f = File::open(&p).unwrap();
+        let mut boot = [0u8; 512];
+        f.read_exact(&mut boot).unwrap();
+        assert_eq!(u32::from_le_bytes(boot[28..32].try_into().unwrap()), 2048);
+        let backup = u16::from_le_bytes([boot[50], boot[51]]);
+        assert_ne!(backup, 0, "a formatted volume has a backup boot sector");
+        f.seek(SeekFrom::Start(backup as u64 * 512)).unwrap();
+        let mut bb = [0u8; 512];
+        f.read_exact(&mut bb).unwrap();
+        assert_eq!(u32::from_le_bytes(bb[28..32].try_into().unwrap()), 2048);
+    }
 
     #[test]
     fn partition_table() {
