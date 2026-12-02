@@ -8,5 +8,8 @@
   "theme.camera-off": "The camera is off",
   "theme.camera-off-hint": "Press the microphone and camera button to turn it on",
   "theme.confirm": "Confirm",
-  "theme.delete": "Delete"
+  "theme.delete": "Delete",
+  "theme.hours": "Hours",
+  "theme.minutes": "Minutes",
+  "theme.seconds": "Seconds"
 }

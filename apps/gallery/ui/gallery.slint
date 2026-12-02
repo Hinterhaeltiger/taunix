@@ -2,10 +2,10 @@
 import {
     Theme, Icon, Button, ButtonKind, IconButton, Switch, Slider, StepSlider, Segmented, TextField, Spinner, Chip,
     ListGroup, ListRow, ControlRow, PageHeader, Trailing, Glass, Wallpaper, Dialog, Hud, Toast, NavPill, AppIcon,
-    PasscodePrompt, FpsOverlay, Scroller, CameraView, CameraState, TimeStepper, Focus, FocusDir, FormFactor
+    PasscodePrompt, FpsOverlay, Scroller, CameraView, CameraState, TimeStepper, TimePicker, Focus, FocusDir, FormFactor
 } from "@taunus/index.slint";
 export { Theme, CameraState, Focus, FocusDir, FormFactor }
-export { FocusGrid, FocusPanes, FocusModal, FocusRows, FocusText } from "focus-test.slint";
+export { FocusGrid, FocusPanes, FocusModal, FocusRows, FocusText, FocusTime } from "focus-test.slint";
 
 component HomePage {
     in property <string> time;
@@ -197,7 +197,12 @@ component ControlsPage {
                 Segmented { options: [@tr("gallery.left"), @tr("gallery.right")]; selected <=> root.seg; }
                 TextField { placeholder: @tr("gallery.network-name"); }
                 TextField { placeholder: @tr("gallery.password"); password: true; }
-                HorizontalLayout { alignment: start; TimeStepper { minutes <=> root.alarm; } }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 32px;
+                    VerticalLayout { alignment: center; TimeStepper { minutes <=> root.alarm; } }
+                    TimePicker { hour: 7; minute: 30; }
+                }
             }
         }
         Glass {

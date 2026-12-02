@@ -1,7 +1,7 @@
 // The timer.
-import { Theme, Icon, Button, ButtonKind, ListGroup, ListRow, Trailing } from "@taunus/index.slint";
+import { Theme, Icon, Button, ButtonKind, ListGroup, ListRow, Trailing, TimePicker } from "@taunus/index.slint";
 import { Clock } from "model.slint";
-import { ClockPage, Card, Wheel, Colon } from "widgets.slint";
+import { ClockPage, Card } from "widgets.slint";
 
 export component TimerPage inherits ClockPage {
     title: @tr("alarm.timer");
@@ -9,15 +9,15 @@ export component TimerPage inherits ClockPage {
     property <int> ms: ((Clock.t-hour * 60 + Clock.t-minute) * 60 + Clock.t-second) * 1000;
 
     if Clock.timer-state == "idle": Card {
-        HorizontalLayout {
-            alignment: center;
+        TimePicker {
             padding: 16px;
-            spacing: 24px;
-            Wheel { value <=> Clock.t-hour; max: 24; unit: @tr("alarm.hours"); }
-            Colon { }
-            Wheel { value <=> Clock.t-minute; max: 60; unit: @tr("alarm.minutes"); }
-            Colon { }
-            Wheel { value <=> Clock.t-second; max: 60; unit: @tr("alarm.seconds"); }
+            seconds: true;
+            hour <=> Clock.t-hour;
+            minute <=> Clock.t-minute;
+            second <=> Clock.t-second;
+            hour-unit: @tr("alarm.hours");
+            minute-unit: @tr("alarm.minutes");
+            second-unit: @tr("alarm.seconds");
         }
     }
     if Clock.timer-state == "idle": HorizontalLayout {

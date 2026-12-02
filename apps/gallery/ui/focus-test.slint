@@ -1,5 +1,5 @@
-// Scenes for the focus engine's tests (src/focus_tests.rs): plain FocusScopes; of the theme only FocusTrap.
-import { FocusTrap } from "@taunus/index.slint";
+// Scenes for the focus engine's tests (src/focus_tests.rs): plain FocusScopes; of the theme only FocusTrap and TimePicker.
+import { FocusTrap, TimePicker } from "@taunus/index.slint";
 
 component Stop inherits FocusScope {
     in property <string> name;
@@ -119,4 +119,17 @@ export component FocusText inherits Window {
         accessible-label: "field";
     }
     Stop { name: "below"; x: 0; y: 200px; width: 300px; height: 60px; }
+}
+
+export component FocusTime inherits Window {
+    width: 1280px;
+    height: 800px;
+    in-out property <int> hour: 7;
+    in-out property <int> minute: 30;
+    in-out property <int> second;
+    VerticalLayout {
+        alignment: start;
+        TimePicker { seconds: true; hour <=> root.hour; minute <=> root.minute; second <=> root.second; }
+        Stop { name: "after"; height: 60px; }
+    }
 }

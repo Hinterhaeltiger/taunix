@@ -203,6 +203,7 @@ Rules:
 | `Segmented` | 2–3 unordered short choices, all visible (Left / Right) | Not used in the apps yet. Prefer it over a StepSlider for unordered options. |
 | Radio rows (`trailing: radio`) | choices that need a subtitle each | Setup wallpaper |
 | `TimeStepper` in a row | a time of day | 48 px repeat buttons, 15 min steps, value in `headline`. |
+| `TimePicker` | the time a screen is about (alarm, timer) | wheels in `display` × 1.3; drag or tap the neighbours; keys: OK edits a number, Up/Down change it, Left/Right move to the next, OK/Back stop. |
 | `PasscodePrompt` | every passcode entry (lock screen, app lock, Settings, Setup) | The lock screen's layout: lead content (clock, app icon or lock), title, text, dots and Cancel/Confirm in a 380 px column on the left, keypad on the right, centred as one group. Full screen: Settings hides its pages while it shows. Don't place `Keypad` + `PinDots` by hand. |
 | `CameraView` | a live camera picture (video calls, photos, QR codes) | Feed it from `taunus_camera::Viewfinder`; start the viewfinder only while the view is on screen and drop it right after. Shows the reason when there is no picture (cover closed, camera switch off, no camera, error). Black in both themes. |
 
@@ -346,7 +347,7 @@ One curve everywhere: `cubic-bezier(0.2, 0, 0, 1)`.
 ## 16. Component checklist (what to use)
 
 `Page` (Settings) → `PageHeader` + `Scroller` + `ListGroup` / `ListRow` / `ControlRow`; controls `Button`,
-`IconButton`, `Switch`, `Slider`, `StepSlider`, `Segmented`, `TimeStepper`, `TextField`, `Spinner`, `Chip`;
+`IconButton`, `Switch`, `Slider`, `StepSlider`, `Segmented`, `TimeStepper`, `TimePicker`, `TextField`, `Spinner`, `Chip`;
 modal `Dialog`, `Popup`; feedback `Toast`, `Hud`; shell `Glass`, `Wallpaper`, `AppIcon`, `NavPill`;
 navigation `PushStack`, `PushPage`, `Hero`, `Page` (header + scroller + Back); modal `Popup` (top-anchored form),
 `Menu` / `MenuItem`; focus `Tappable` (any custom tap target: makes it a focus stop), `FocusRing`, `FocusTrap`,

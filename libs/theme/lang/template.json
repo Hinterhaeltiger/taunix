@@ -8,5 +8,8 @@
   "theme.camera-off": "theme.camera-off",
   "theme.camera-off-hint": "theme.camera-off-hint",
   "theme.confirm": "theme.confirm",
-  "theme.delete": "theme.delete"
+  "theme.delete": "theme.delete",
+  "theme.hours": "theme.hours",
+  "theme.minutes": "theme.minutes",
+  "theme.seconds": "theme.seconds"
 }

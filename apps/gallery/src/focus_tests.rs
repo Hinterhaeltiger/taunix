@@ -175,3 +175,37 @@ fn text_input_keeps_its_caret_and_lets_go_at_the_ends() {
     keys(w, &[Key::LeftArrow, Key::LeftArrow, Key::UpArrow]);
     assert_eq!(at(w), "above");
 }
+
+#[test]
+fn time_picker_edits_by_remote() {
+    let ui = show(|| FocusTime::new().unwrap(), true);
+    let w = ui.window();
+    let weak = ui.as_weak();
+    ui.global::<Focus>().on_step(move |d| {
+        let d = match d {
+            FocusDir::Up => taunus_focus::Dir::Up,
+            FocusDir::Down => taunus_focus::Dir::Down,
+            FocusDir::Left => taunus_focus::Dir::Left,
+            FocusDir::Right => taunus_focus::Dir::Right,
+        };
+        weak.upgrade().is_some_and(|ui| taunus_focus::step(ui.window(), d))
+    });
+    assert_eq!(at(w), "Hours");
+    key(w, Key::UpArrow);
+    assert_eq!((at(w).as_str(), ui.get_hour()), ("Hours", 7), "not editing: Up is navigation");
+    keys(w, &[Key::Return, Key::UpArrow, Key::DownArrow, Key::DownArrow]);
+    assert_eq!(ui.get_hour(), 6, "editing: Up/Down change the number");
+    keys(w, &[Key::DownArrow; 7]);
+    assert_eq!(ui.get_hour(), 23, "wraps");
+    keys(w, &[Key::RightArrow, Key::UpArrow]);
+    assert_eq!((at(w).as_str(), ui.get_minute()), ("Minutes", 31), "Right edits the next number");
+    keys(w, &[Key::RightArrow, Key::RightArrow, Key::DownArrow]);
+    assert_eq!((at(w).as_str(), ui.get_second()), ("Seconds", 59), "the last number stays");
+    keys(w, &[Key::LeftArrow, Key::Escape]);
+    assert_eq!(at(w), "Minutes");
+    assert_eq!(BACKS.with(|b| b.get()), 0, "Back ends editing, nothing more");
+    key(w, Key::DownArrow);
+    assert_eq!((at(w).as_str(), ui.get_minute()), ("after", 31), "navigation again");
+    keys(w, &[Key::UpArrow, Key::Return, Key::UpArrow, Key::Return, Key::UpArrow]);
+    assert_eq!((at(w).as_str(), ui.get_minute()), ("Minutes", 32), "OK ends editing too");
+}

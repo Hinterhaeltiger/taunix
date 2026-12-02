@@ -47,6 +47,25 @@ change the choice.
 
 Minutes with − and + : `minutes`, `step`, `label`; `changed(int)`.
 
+## TimePicker
+
+Big hours and minutes (and seconds) on wheels, for the main thing a screen sets (an alarm, a timer):
+
+```slint
+TimePicker {
+    hour <=> Backend.hour;
+    minute <=> Backend.minute;
+    seconds: true;                    // a third wheel
+    second <=> Backend.second;
+    hour-unit: @tr("x.hours");        // optional captions under the numbers
+}
+```
+
+- Touch: drag a number like a list, tap the faded number above or below, or use a mouse wheel.
+- Keys and remote: each number is a focus stop. OK starts editing it, Up/Down change it, Left/Right edit the
+  neighbouring number, OK or Back stop editing.
+- `changed()` after every change. One wheel alone is `NumberWheel` (`value`, `max`, `label`).
+
 ## TextField
 
 ```slint

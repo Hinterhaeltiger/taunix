@@ -1,7 +1,7 @@
 // The alarm list and the editor of one alarm.
-import { Theme, Icon, Button, ButtonKind, ListGroup, ListRow, Trailing, Switch, TextField } from "@taunus/index.slint";
+import { Theme, Icon, Button, ButtonKind, ListGroup, ListRow, Trailing, Switch, TextField, TimePicker } from "@taunus/index.slint";
 import { Clock, AlarmItem } from "model.slint";
-import { ClockPage, Card, Wheel, Colon } from "widgets.slint";
+import { ClockPage, Card } from "widgets.slint";
 
 component AlarmRow inherits Rectangle {
     in property <AlarmItem> item;
@@ -72,13 +72,10 @@ export component EditPage inherits ClockPage {
     back: true;
     go-back => { Clock.edit-id = -1; }
     Card {
-        HorizontalLayout {
-            alignment: center;
+        TimePicker {
             padding: 16px;
-            spacing: 24px;
-            Wheel { value <=> Clock.edit-hour; max: 24; }
-            Colon { }
-            Wheel { value <=> Clock.edit-minute; max: 60; }
+            hour <=> Clock.edit-hour;
+            minute <=> Clock.edit-minute;
         }
     }
     ListGroup {

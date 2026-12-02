@@ -21,7 +21,7 @@ Every widget:
 | Page | Widgets |
 |---|---|
 | [Tokens](tokens) | `Theme`, `Icon`, `FormFactor` |
-| [Buttons and values](controls) | `Button`, `IconButton`, `Switch`, `Slider`, `StepSlider`, `Segmented`, `TimeStepper`, `TextField`, `Tappable` |
+| [Buttons and values](controls) | `Button`, `IconButton`, `Switch`, `Slider`, `StepSlider`, `Segmented`, `TimeStepper`, `TimePicker`, `TextField`, `Tappable` |
 | [Lists and pages](lists) | `Page`, `PageHeader`, `ListGroup`, `ListRow`, `ControlRow`, `Scroller` |
 | [Popups and surfaces](surfaces) | `Popup`, `Dialog`, `Menu`, `MenuItem`, `Glass`, `Wallpaper`, `Toast`, `Hud`, `AppIcon` |
 | [Motion, passcode, camera](more) | `PushStack`, `PushPage`, `Hero`, `PasscodePrompt`, `Keypad`, `CameraView`, `Spinner`, `Chip`, `DoubleTap`, focus helpers |
