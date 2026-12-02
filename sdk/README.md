@@ -6,6 +6,8 @@ The system's own sockets (keyd, authd, tdtd, devtools, the compositor) are not p
 JSON-line sockets, generated from each service's `api.toml` by `tools/apigen`.
 Nothing here is written by hand except the runtime that the generated clients share (`tools/apigen/runtime/`).
 
+    cargo xtask sdk      # same, only when an input changed; `cargo xtask test` and `rootfs` run it first
+
     cargo run --manifest-path tools/apigen/Cargo.toml -- csharp sdk/csharp/src @sdk/apis.txt
     cargo run --manifest-path tools/apigen/Cargo.toml -- ruby sdk/ruby/lib @sdk/apis.txt
 

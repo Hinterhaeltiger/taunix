@@ -8,6 +8,7 @@ mod flash;
 mod image;
 mod programs;
 mod run;
+mod sdk;
 mod stamp;
 mod sync;
 mod tests_run;
@@ -23,6 +24,7 @@ cargo xtask <command> [--force]
   all             kernel (only if missing or its inputs are newer) + rootfs
   check           sanity-check the built image without booting it
   tdt             build tdt (PC tool, symlinked into ~/.local/bin) and tdtd (device daemon)
+  sdk             generate the C# and Ruby bindings (sdk/) from the api.toml files; also run by test and rootfs
   ui              build the Rust programs (apps, session, system -> work/stage)
   test [--all]    unit tests of the crates that changed (or depend on a changed one) since they last passed;
                   also run by rootfs and sync
@@ -65,7 +67,7 @@ fn parse(args: &[String]) -> Result<Args> {
 }
 
 fn execute(a: &Args) -> Result<()> {
-    let known = ["kernel", "rootfs", "all", "check", "tdt", "ui", "test", "sync", "deploy", "flash", "status"];
+    let known = ["kernel", "rootfs", "all", "check", "tdt", "ui", "sdk", "test", "sync", "deploy", "flash", "status"];
     if !known.contains(&a.command.as_str()) {
         eprintln!("{HELP}");
         std::process::exit(2);
@@ -93,6 +95,7 @@ fn execute(a: &Args) -> Result<()> {
         "check" => check::image(&c),
         "tdt" => programs::tdt(&c),
         "ui" => programs::ui(&c),
+        "sdk" => sdk::generate(&c, a.force),
         "test" => tests_run::all(&c, a.force),
         "sync" => sync::live(&c, a.force),
         "deploy" => device::deploy(&c, a.boot, a.wipe_data),

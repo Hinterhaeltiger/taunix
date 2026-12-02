@@ -195,6 +195,7 @@ fn tool(c: &Config, force: bool, name: &str, extra: &[&str]) -> Result<()> {
 }
 
 pub fn all(c: &Config, force: bool) -> Result<()> {
+    crate::sdk::generate(c, force)?;
     ui(c, force)?;
     TOOLS.iter().try_for_each(|(name, extra)| tool(c, force, name, extra))
 }
