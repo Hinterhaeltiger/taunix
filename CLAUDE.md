@@ -73,9 +73,14 @@ they cannot use layer-shell/virtual input. Apps and tools steer the shell throug
 **Shared crates.** `core` (settings.json, passcode, attest tokens, control socket, hw helpers, apps from
 .desktop, `DEBUG_BUILD`), `theme` (design system: `.slint` tokens/widgets imported as `@taunix/index.slint`,
 `Look` from the wallpaper palette; every app compiles via `taunix_theme::build::compile` and applies
-`taunix_theme::apply!` per window), `devtools` (layout-bounds overlay + the socket `tdt layout` reads; every
+`taunix_theme::apply!` and `taunix_theme::attach!` per window), `focus` (keyboard/remote focus engine behind
+`attach!`; theme widgets are its stops, element ids `focus-trap/-default/-group/-pane` mark containers), `devtools` (layout-bounds overlay + the socket `tdt layout` reads; every
 window registers), `nav` (navigation state machine), `wallpaper` (on-device renderer, accent colours).
 See `README.md` for the theming recipe and icon regeneration.
+
+**Form factors.** One UI for touch (`tab`) and remote (`tv`): profile `form_factor`, Developer override,
+`TAUNIX_FORM_FACTOR`; Slint `Theme.tv`, Rust `taunix_core::form::form_factor()`. Every screen must work by keys:
+use theme widgets or `Tappable`, never a bare `TouchArea` for a target. Rules in `docs/DESIGN.md` §18.
 
 **Root services and the trust model.** Root has no password. Root-only daemons in `system/keyd`: `taunix-keyd`
 (per-app encryption keys) and `taunix-authd` (passcode copy, persistent wrong-code backoff, rooted debugging:

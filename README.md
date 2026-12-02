@@ -18,8 +18,9 @@ Alpine Linux (aarch64, musl) for touch devices. Everything on screen and every T
 
 | crate | what |
 |---|---|
-| `device` | the device profile (`/usr/share/taunix/device.toml`, from `devices/<id>/`): the only place programs learn about the hardware |
+| `device` | the device profile (`/usr/share/taunix/device.toml`, from `devices/<id>/`): the only place programs learn about the hardware, including `form_factor = "tab" \| "tv"` |
 | `nav` | navigation state machine |
+| `focus` | keyboard and remote navigation for every Slint window: spatial focus moves, default focus, traps, Back, scrolling, when focus shows ([DESIGN.md §18](docs/DESIGN.md#18-form-factors-remote-and-keyboard)) |
 | `core` | settings.json, text steps, passcode (same file format as ui.py), tdt keys, backlight, volume, apps (.desktop), control socket, springs/gestures |
 | `kbd` | on-screen keyboard layers and key codes (us altgr-intl) |
 | `privacy` | mic / camera / location in use (kernel state, GeoClue) |
@@ -45,6 +46,9 @@ From the repository root, see [xtask](tools/xtask/README.md). Big outputs live b
     cargo run --release -p taunix-gallery -- --shot DIR          # PNG per page, no window
     cargo build --release --target aarch64-unknown-linux-musl -p taunix-gallery
 
+GitHub builds every push and pull request (`.github/workflows/build.yml` → `tools/ci/check.sh`): both build types and
+all tests in Alpine on arm64. A warning fails it. The compiler version is pinned in the script.
+
 ## Theming (every Slint app)
 
     # Cargo.toml                                    # build.rs
@@ -53,8 +57,18 @@ From the repository root, see [xtask](tools/xtask/README.md). Big outputs live b
 
 In the `.slint` files: `import { Theme, Button, ListGroup, ... } from "@taunix/index.slint";` and `export { Theme }`
 from the window file. In Rust, once per window (Slint globals live per window component):
-`taunix_theme::apply!(ui.global::<Theme>(), &Look::current((1280, 800))?)` (render `Look` on a worker thread).
+`taunix_theme::apply!(ui.global::<Theme>(), &Look::current((1280, 800))?)` (render `Look` on a worker thread), and
+`taunix_theme::attach!(ui)` once per window: form factor, the focus engine (keys and remote), the Back fallback and
+the on-screen keyboard insets. Apps enable `taunix-theme/winit` so remote keys reach the engine.
 Tokens live in `libs/theme/slint/theme.slint`; how colours derive from the wallpaper lives in `taunix-wallpaper`.
+
+## Form factors
+
+`form_factor` in the device profile is `tab` (touch) or `tv` (remote, seen from afar). Settings › Developer › Form
+factor overrides it on a device (after a restart); `TAUNIX_FORM_FACTOR=tv` does on the PC
+(`TAUNIX_FORM_FACTOR=tv cargo run --release -p taunix-settings`). The gallery's toolbar switches it live. Rules:
+[DESIGN.md §18](docs/DESIGN.md#18-form-factors-remote-and-keyboard). `tdt press up|down|left|right|ok|back|home|…`
+sends a key like a remote does.
 
 ## Look
 

@@ -143,6 +143,22 @@ Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Dev
 - [ ] **UI taps are not proof of user presence**: labwc gives wlr-virtual-pointer and zwp-virtual-keyboard to any client, so pad can drive the confirm dialogs → restrict both protocols to a privileged client, or keep the passcode as the real proof; check what the installed labwc allows
 - [ ] **Bootloader**: check that an unlocked LK/fastboot does not undo the physical-access guarantees
 
+## 7a. TV mode (branch `tv-mode`; rules in DESIGN.md §18)
+
+Done, tested on athena with the TV override and a Chromecast remote: focus engine (`libs/focus`), theme widgets,
+Settings, shell keyboard (home, recents, dialogs, lock), system keys (labwc → `taunix-shell --key`), TV on-screen
+keyboard, remote auto-pairing, browser arrow (the last two not yet tried by hand).
+
+- [ ] **Real TV hardware**: a device profile with `form_factor = "tv"`, HDMI output, CEC, screen off by DPMS/CEC instead of the backlight, fractional scale (`wp_fractional_scale_v1` in `libs/wl`, profile `display.scale`: 1.5 on 1080p, 3.0 on 4K)
+- [ ] **Recents by holding Home** (labwc `onRelease`); **Assistant/search key** → voice panel; **media keys**
+- [ ] **Google sign-in on TV** by device code instead of typing in the web view
+- [ ] **Bare `TouchArea` targets in apps** → `Tappable`: `apps/alarm/ui/widgets.slint`, `alarms.slint`, `apps/chat/ui/app.slint`, `apps/calendar/ui/app.slint`; Clock and Calendar sidebars → `FocusGroup`
+- [ ] **Privacy panel by keys** (shell; touch only today)
+- [ ] **Browser arrow, top of page**: "can't scroll further up" is guessed from no new frame for 250 ms, so on a page with video or animation at the top Up keeps scrolling instead of reaching the toolbar → ask the engine for the scroll position (`apps/browser/src/cursor.rs`)
+- [ ] **Auto-pairing accepts any advertising input device** while no remote or keyboard is connected (`libs/net/src/autopair.rs`) → consider a confirm step (OK on the new remote) or a short window after boot
+- [ ] **`taunix-flash` phase 2 logs "verify failed" for the system partition** (mmcblk0p21) twice, yet the system boots → find out what it compares
+- [ ] **Bluetooth pairings move to `/data` on the first boot of the new image**: a device updated from an older image needs one plain reboot before the next image install, or it loses its pairings once
+
 ## 8. Test on the device: debug image first, then release
 
 Not yet run on hardware: OpenRC start/stop of tdtd-root from authd, `SO_BINDTODEVICE` on usb0, apk resolving the release package set (`alpine-base` without `busybox-suid`), `check_rootfs` on a built image, the exec-race timing for the peer check. The 8 h expiry is covered by unit tests only.

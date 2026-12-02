@@ -1,7 +1,14 @@
 # Taunix design guideline
 
-For every screen on the Echo Show 8 (2nd gen): 8" touch display, 1280 × 800 landscape, about 189 ppi, seen from
-arm's length or across a kitchen counter, touch only, on-screen keyboard only.
+For every screen of Taunix, in both form factors (the device profile's `form_factor`, see
+[section 18](#18-form-factors-remote-and-keyboard)):
+
+- **Tablet** (`tab`): the Echo Show 8 (2nd gen), 8" touch display, 1280 × 800 landscape, about 189 ppi, seen
+  from arm's length or across a kitchen counter, touch plus the on-screen keyboard. A Bluetooth keyboard works too.
+- **TV** (`tv`): a remote (D-pad, OK, Back, Home, volume, power) or a keyboard, seen from the sofa.
+
+There is one UI: every screen works by touch and by keys on both. Sections 1–17 describe the tablet look; section
+18 says what changes with keys and on TV.
 
 Based on Settings (`settings/`), the home screen and Recents (`shell/ui/shell.slint`; `home/` is the older
 launcher for the Python shell) and Calendar (`calendar/`), studied in code and live on the device (text size
@@ -49,6 +56,7 @@ as a token. Suggestion: add `Theme.inset: 20px`.
 | Top-right corner, x ≥ 1060, y ≤ 48 | privacy indicator (46 × 28 at 1230, 10; it expands to about 180 × 170) | Keep controls out of it. The home buttons start at y 64. |
 | Keyboard, y ≥ `Theme.keyboard-y` (docked: 470) | on-screen keyboard (docked height 330 px) | See [section 10](#10-text-fields-and-the-on-screen-keyboard). |
 | Top 0–140 px, centre | info banner (`HudWindow`), shown for a short time | Nothing important that must stay visible while it shows. |
+| TV: 64 px left/right, 40 px top/bottom (`Theme.safe-x`, `safe-y`) | overscan | Everything interactive and all text inside. Wallpaper and backgrounds bleed to the edges. The nav pill is not there on TV. |
 
 ## 3. Type scale
 
@@ -231,18 +239,30 @@ Common rules:
 - The first field takes focus when a popup opens (`init => { self.grab-focus(); }`). Enter moves to the next
   field. Enter on the last field submits if the form is valid (`FormFields` in `accounts.slint` is the model).
 - **Keyboard:** docked, 330 px high from y 470 (it can also float). `TextField` lifts itself above the keyboard
-  (`Theme.keyboard-*`, set by `taunix_theme::watch_keyboard!`). That is the safety net, not the layout:
+  (`Theme.keyboard-*`, set by `taunix_theme::attach!`). That is the safety net, not the layout:
   - Popups sit at the top (D3). Their buttons must also stay above the keyboard.
   - Sheets and pages shrink or scroll so that the focused field **and** its submit button are visible.
   - Validation and errors show under the field, above the keyboard.
 - Fields for e-mail, URLs and numbers should ask for the matching keyboard layer (`@`, `.`, `/`, `:`). See
   Audit.
 - Never auto-submit while typing. Keep a disabled primary button until the input is valid.
+- **With keys** a `TextField` has two states. **Selected**: a focus stop with the focus look. **Editing**: caret,
+  input method and on-screen keyboard. Touch goes straight to editing.
+  - From selected: OK edits with the caret at the end; a printable key edits and is typed.
+  - While editing: Left/Right move the caret and leave the field at its ends; Up/Down leave a single-line field;
+    Back returns to selected (the text stays); Enter is `accepted`.
+- **TV keyboard:** docked only (no float, drag or snap). While it is up the shell takes the remote's keys
+  (input-method keyboard grab): the D-pad moves a highlight over the keys (wrapping along a row), OK types,
+  OK held 450 ms opens the alternates, Back leaves editing. A key from a hardware keyboard hides it and is typed
+  into the field. On the tablet the keyboard stays touch-only; a hardware keyboard types into the field.
 
 ## 11. Navigation and back
 
 - **System:** the pill handles navigation. Swipe up for Home, swipe up and hold for Recents, flick sideways for the
   previous app. Double-tap the home background to turn the screen off. There is **no back gesture**.
+- **Keys:** Back (remote) or Esc goes back one level ([18.5](#185-back)); in an app with nothing left to close it
+  returns to the app that opened it, else home. Home goes home; Home twice within 400 ms opens Recents. The
+  `PageHeader` arrow and the Back key do the same thing; on TV the arrow is hidden.
 - **Two-pane apps:** the sidebar picks top-level pages and the selected row shows `accent-soft`. Choosing a sidebar
   row resets the sub-views (`go()` in `settings/ui/app.slint:26`).
 - **Sub-pages** push in the content pane with `PushStack` / `PushPage` (optionally a `Hero`). They are left with
@@ -328,7 +348,9 @@ One curve everywhere: `cubic-bezier(0.2, 0, 0, 1)`.
 `Page` (Settings) → `PageHeader` + `Scroller` + `ListGroup` / `ListRow` / `ControlRow`; controls `Button`,
 `IconButton`, `Switch`, `Slider`, `StepSlider`, `Segmented`, `TimeStepper`, `TextField`, `Spinner`, `Chip`;
 modal `Dialog`, `Popup`; feedback `Toast`, `Hud`; shell `Glass`, `Wallpaper`, `AppIcon`, `NavPill`;
-navigation `PushStack`, `PushPage`, `Hero`. If an app needs something new, add it to `@taunix` first, then use
+navigation `PushStack`, `PushPage`, `Hero`, `Page` (header + scroller + Back); modal `Popup` (top-anchored form),
+`Menu` / `MenuItem`; focus `Tappable` (any custom tap target: makes it a focus stop), `FocusRing`, `FocusTrap`,
+`FocusGroup`, `FocusPane`. A raw `TouchArea` cannot be reached with keys: wrap it in `Tappable`. If an app needs something new, add it to `@taunix` first, then use
 it. Today `Dialog`, `Hud`, `Toast`, `Segmented` and `Chip` exist in the theme but the apps redraw their own
 versions (Audit #29).
 
@@ -352,6 +374,152 @@ versions (Audit #29).
 | D14 | Button spacing | 12 px | It was 8, 10, 12 and 16 in different places. 12 keeps adjacent pills clearly separate. | `theme/slint/surfaces.slint` `Dialog` (8), `wifi.slint:77` (10), `shell.slint` `DialogWindow` (10, in flux), `power.slint:29` (16) |
 | D15 | Where "Turn screen off" lives | Power page, home power menu and double-tap. Not in Display. | Put an action where people expect it, once in Settings. | `display.slint:86-91` |
 | D16 | Home screen code | `shell/ui/shell.slint` `HomeWindow` is the reference | `home/` is the old launcher for the Python shell. It already differs (no power button, header width). | `home/ui/home.slint:46,52-64` |
+
+## 18. Form factors, remote and keyboard
+
+One UI, focus everywhere. Theme widgets bring their keys and their focus look with them, so an app built from
+`@taunix` needs no TV code. If an app has to write `if tv` for navigation, the platform is missing something.
+
+The form factor comes from, in order: `$TAUNIX_FORM_FACTOR` (PC, tests), the Developer override (Settings ›
+Developer › Form factor, after a restart), the device profile's `form_factor`, else `tab`. Slint reads it as
+`Theme.tv`; Rust as `taunix_core::form::form_factor()`.
+
+### 18.1 Keys
+
+Keys mean the same on both form factors, so a keyboard on the tablet behaves like the remote.
+
+| Remote | Keyboard | Meaning |
+|---|---|---|
+| D-pad | arrows | Move the focus. In a value control (slider, segmented, stepper) Left/Right change the value. |
+| OK | Enter, Space | Activate the focused element, on release. Repeats are ignored. |
+| Back | Esc | Back one level ([18.5](#185-back)), once per press |
+| Home | – | Home; twice within 400 ms: Recents ([18.6](#186-home-and-recents)) |
+| Vol +/−, mute | media keys | Volume step with the HUD; mute toggles the speaker |
+| Power | – | Screen off/on |
+| – | Tab / Shift-Tab | Next/previous stop in reading order, wrapping inside the topmost modal |
+| – | PgUp/PgDn | Scroll a page, focus the first stop in view |
+
+System keys go through labwc keybinds to `taunix-shell --key …`, whatever has the focus. `tdt press KEY` sends a
+key like a real one (for trying TV mode without a remote).
+
+### 18.2 When the focus shows
+
+- Two modalities per process: **pointer** (touch or mouse used last) and **keys**. TV starts in keys, the tablet
+  in pointer.
+- A touch hides the focus look (the focused element stays). The first arrow or OK after a touch only **shows**
+  the focus, on the element last touched if it is still there, and is swallowed. Back and typing are never
+  swallowed.
+- Touch never moves the keyboard focus (`focus-on-click: false`) and never hides the on-screen keyboard.
+
+### 18.3 The focus look
+
+| Element | Tablet (keys) | TV |
+|---|---|---|
+| Compact controls (Button, IconButton, Switch, Slider, Segmented, TimeStepper, keypad key, TextField) | 3 px accent ring outside, 3 px gap | Buttons and keys: inverse (fill `focus-ink`, content `focus-on-ink`) and a lift (`lift-button` 1.06, `lift-icon` 1.1); danger buttons keep red. Value controls: 4 px ring, knob 1.15. |
+| Rows (ListRow, MenuItem) | Highlight inside the row (inset 4, concentric radius), 10 % text tint, 2 px accent ring | Same shape, inverse, content recoloured, no lift |
+| Tiles (AppIcon, Recents card) | 3 px white ring | Lift (`lift-tile` 1.1, `lift-card` 1.05) + 4 px white ring |
+
+- Selected and focused differ: a selected row is `accent-soft`; focus draws over it.
+- Outer rings are cut off by a clipping edge. Anything flush with a scroller edge uses the inner style.
+- Colour and opacity animate with `Theme.fast`, none with animations off.
+
+### 18.4 Moving the focus
+
+- **Spatial:** the next stop must lie in the pressed direction; stops overlapping the focused one's extent
+  across that direction win, then the nearest (13·major² + minor²), then reading order. No wrap at edges (the TV
+  keyboard wraps along a row).
+- **Value controls** keep their axis also at their limits: holding Right on a slider never jumps away.
+- **Scrolling:** the focused stop is scrolled into view with `Theme.focus-margin` around it, so the next one
+  peeks in. With nothing focusable that way, the scroller moves half a page (text pages, footers).
+- Out of view counts as reachable; hidden, transparent, disabled and zero-size elements do not.
+- **Containers** (element ids, or inherit the component when it is a component root):
+  - `focus-trap` / `FocusTrap`: modal; only stops inside the topmost one count. Popup, Dialog, Menu, passcode.
+  - `focus-default`: where the focus starts (the element or its first stop).
+  - `focus-group` / `FocusGroup`: entered at its selected stop, else the one used last (sidebars, lists).
+  - `focus-pane` / `FocusPane`: a group that Back leaves, back to where the focus came from.
+
+**Where the focus starts:** current focus if valid → a page that just opened: its first stop → the stop nearest
+one that was removed → history → `focus-default` → a selected stop → the first stop.
+
+| Situation | Lands on |
+|---|---|
+| App opens | Its default (Settings: the selected sidebar row; Browser: the page) |
+| Dialog | First button (the safe one comes first) |
+| Popup with a field | The field, editing; on TV the keyboard comes up |
+| Sub-page pushed / popped | Its first stop / the row that opened it |
+| Popup closed | The element that opened it |
+| Recents | The previous app's card (from home: the first card) |
+| Lock or passcode keypad | Key 5 |
+| Alarm ringing | Stop |
+| Home | First app |
+
+### 18.5 Back
+
+The first level that applies wins; none needs app code.
+
+1. The focused widget: a TextField being edited stops editing.
+2. The topmost modal (Popup, Dialog, Menu, sheet): cancel, like its Cancel button. A system question answers
+   with its safe button; with none, Back does nothing.
+3. A sub-page (`Page { back: true }`): go back, like the header arrow.
+4. A `focus-pane`: the focus returns to where it came from (the selected sidebar row).
+5. The window: an app asks the shell (`back`), which returns to the app that opened it if that still runs, else
+   goes home. Shell surfaces have their own (Recents closes; lock and setup ignore it).
+
+Example in Settings: Display › Always-on display → Back → Display → Back → sidebar row "Display" → Back → home.
+
+### 18.6 Home and Recents
+
+| Where | Home | Home twice |
+|---|---|---|
+| In an app | Home | Recents, the app just left focused |
+| On home | Focus the first app, close menus, scroll to the top | Recents |
+| Locked, a system question, a passcode, Setup | Ignored | – |
+| Screen off | Wake | – |
+
+The first press never waits for a second one. In Recents: Left/Right move between cards, Up reaches a card's close
+chip, Down the bottom row (Clear all, Screenshot), OK selects, Back closes.
+
+### 18.7 TV layout and copy
+
+- Logical canvas 1280 × 720; the athena override stays 1280 × 800 (fine for testing).
+- Everything interactive and all text inside the safe area (`Theme.safe-x` 64, `safe-y` 40).
+  `Theme.window-pad-*` gives app windows the right margins on both.
+- Hidden on TV: the nav pill, gesture hints, double-tap to sleep (`DoubleTap` is inert), `PageHeader` arrows,
+  keyboard float/drag, the Display › Navigation settings.
+- Default text size Large; the user can change it.
+- Copy names no gesture where it can ("Select", "Choose"). A string that must name one gets a `.tv` variant,
+  chosen with `Theme.tv ? @tr("x.tv") : @tr("x")` and added with `tools/add-translation.py`.
+
+### 18.8 Pinning a form factor
+
+- Every theme widget has `form-factor: FormFactor.auto | tab | tv`. A pin changes the look and touch-only
+  behaviour (ring vs inverse, lift, sizes, DoubleTap, the PageHeader arrow), never the keys: a pinned element is
+  still a stop. Containers pass their value to parts they draw (ListRow → its Switch), not to `@children`.
+- A window pins itself with `Theme.window-form-factor` (the gallery toolbar stays tablet while it previews TV).
+
+### 18.9 Remote, browser
+
+- **Pairing a remote:** on TV, while no remote or keyboard is connected, the shell keeps Bluetooth on and looking;
+  an unpaired input device that advertises (a remote in pairing mode) is paired, trusted and connected by itself.
+  Pairings live in `/var/lib/bluetooth` on `/data`, so they survive updates.
+- **Browser:** a remote has no pointer, so on TV the D-pad moves an arrow over the page (faster while held; pushed
+  against an edge it scrolls). OK taps where it points, held while moving it drags. Back goes back a page, then
+  the app's Back. Up at the top of a page that no longer scrolls moves to the toolbar. Every embedded `WebView`
+  gets it (`taunix_browser::bind!`).
+
+### 18.10 Writing a widget that works with keys
+
+- An input widget inherits `FocusScope` (a stop) or wraps its target in `Tappable`; `focus-on-click: false`.
+- OK/Space: the press arms, the release fires (so the press that opened a popup never fires its default button).
+  Reject keys you don't use: arrows and Escape must bubble to the engine and containers.
+- Value controls accept Left/Right always, also at their limits, and reject Up/Down.
+- Draw the focus with `FocusRing { show: (has-focus && Focus.visible) || Focus.preview-all; tv: …; inner: … }`;
+  `inner: true` when flush with a clipping edge.
+- Add `form-factor` and resolve `tv` from it (`Theme.is-tv(form-factor)`); set `accessible-role` and
+  `accessible-label` (tests and `tdt layout` use them).
+- Modal containers inherit `FocusTrap` and handle Escape; sidebars `FocusGroup` or `FocusPane`.
+- Every window calls `taunix_theme::attach!` once (apps: `attach!(ui)`; shell windows pass their own `back`).
+- Check it in the gallery (`cargo run --release -p taunix-gallery`, toolbar Tablet · TV) with arrows, Enter, Esc.
 
 ---
 
