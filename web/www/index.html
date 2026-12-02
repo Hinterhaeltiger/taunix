@@ -5,69 +5,96 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Taunus Linux</title>
   <meta name="description" content="An open operating system for smart displays, tablets and TVs. Alpine Linux underneath, every pixel in Rust.">
+  <meta name="theme-color" content="#e4e7e3">
   <link rel="icon" href="favicon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
     <a class="mark" href="/">Taunus Linux</a>
-    <nav>
+    <nav aria-label="Main">
       <a href="https://docs.taunus-linux.org/user">User guide</a>
       <a href="https://docs.taunus-linux.org/developer">Developers</a>
-      <a href="https://github.com/Hinterhaeltiger/taunix">GitHub</a>
+      <a href="https://github.com/Hinterhaeltiger/taunix">Source</a>
     </nav>
   </header>
 
   <main>
     <section class="hero">
-      <p class="eyebrow">Open source · early development</p>
-      <h1>Your screen,<br>your system.</h1>
-      <p class="lead">
-        Taunus Linux turns smart displays, tablets and TVs into devices you own: an open operating system on
-        Alpine Linux, with an interface and services written entirely in Rust.
-      </p>
-      <div class="actions">
-        <a class="button primary" href="https://docs.taunus-linux.org/">Read the docs</a>
-        <a class="button" href="https://github.com/Hinterhaeltiger/taunix">Source code</a>
+      <div class="intro">
+        <h1>The smart display you actually own.</h1>
+        <p class="lead">
+          Taunus Linux replaces the software on smart displays, tablets and TVs with an open system. Clock, calendar,
+          browser, and a voice assistant whose wake word and speech recognition never leave the device.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="https://docs.taunus-linux.org/">Read the docs</a>
+          <a class="button" href="https://github.com/Hinterhaeltiger/taunix">Get the source</a>
+        </div>
       </div>
+
+      <figure class="device">
+        <div class="bezel">
+          <div class="screen" id="screen" aria-label="The Taunus home screen">
+            <svg class="wall" id="wall" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+            <div class="clock">
+              <time id="time">12:00</time>
+              <span id="date">Wednesday, 2 December</span>
+            </div>
+            <div class="corner" aria-hidden="true">
+              <span class="round dim"><img src="icons/power_settings_new.svg" alt=""></span>
+              <span class="round light"><img src="icons/settings.svg" alt=""></span>
+            </div>
+            <ul class="apps" aria-label="Apps">
+              <li><img src="icons/taunus-browser.svg" alt="">Browser</li>
+              <li><img src="icons/taunus-calendar.svg" alt="">Calendar</li>
+              <li><img src="icons/taunus-chat.svg" alt="">Chat</li>
+              <li><img src="icons/taunus-alarm.svg" alt="">Clock</li>
+            </ul>
+          </div>
+        </div>
+        <figcaption>
+          <button type="button" id="new-wallpaper" class="button">New wallpaper</button>
+          <span>Generated like on the device. The whole system, and this page, take their colours from it.</span>
+        </figcaption>
+      </figure>
     </section>
 
-    <section class="grid">
-      <article>
-        <h2>Private by design</h2>
-        <p>Wake word, speech recognition and a chat model run on the device. A privacy indicator shows when the
-          microphone or camera is in use, read from the kernel, not from what apps claim.</p>
-      </article>
-      <article>
-        <h2>One interface, touch and remote</h2>
-        <p>Every screen works by touch on a tablet and with a D-pad on a TV. Apps get both for free from the
-          design system.</p>
-      </article>
-      <article>
-        <h2>Rust all the way</h2>
-        <p>The shell, the apps and every service are Rust, drawn with Slint. Root services trust binaries,
-          not names; secrets stay in one place.</p>
-      </article>
-      <article>
-        <h2>Useful out of the box</h2>
-        <p>Clock and alarms, calendars from iCloud, Google, Outlook or CalDAV, a browser, a voice assistant,
-          and a speaker for your phone over Bluetooth or AirPlay.</p>
-      </article>
+    <section class="facts" aria-labelledby="facts-h">
+      <h2 id="facts-h">What you get</h2>
+      <dl>
+        <dt>Private by default</dt>
+        <dd>The wake word, speech recognition and a chat model run on the device. An indicator shows whenever the
+          microphone or camera is on, and it reads that from the kernel, not from what apps say.</dd>
+        <dt>Touch or remote</dt>
+        <dd>Every screen works with your finger on a tablet and with a D-pad on a TV. Hold a remote in pairing mode
+          near a TV and it connects by itself.</dd>
+        <dt>The everyday apps</dt>
+        <dd>Alarms that ring with the screen off, calendars from iCloud, Google, Outlook or any CalDAV server, a
+          browser, and a speaker for your phone over Bluetooth or AirPlay.</dd>
+        <dt>Built to be read</dt>
+        <dd>Alpine Linux underneath. The interface and every service are Rust, drawn with Slint, and the source is
+          GPL. Your data lives on its own partition and survives updates.</dd>
+      </dl>
     </section>
 
-    <section class="devices">
-      <h2>Runs on</h2>
-      <ul>
-        <li><strong>Amazon Echo Show 8 (2nd gen)</strong> <span>supported</span></li>
-        <li><strong>Samsung Galaxy Tab S6 Lite</strong> <span>port in progress</span></li>
-        <li><strong>TVs</strong> <span>TV mode ready, hardware next</span></li>
-      </ul>
+    <section class="devices" aria-labelledby="devices-h">
+      <h2 id="devices-h">Where it runs</h2>
+      <table>
+        <tr><th scope="row">Amazon Echo Show 8 (2nd gen)</th><td>Supported</td></tr>
+        <tr><th scope="row">Samsung Galaxy Tab S6 Lite</th><td>Port in progress</td></tr>
+        <tr><th scope="row">TVs</th><td>Interface ready, waiting for hardware</td></tr>
+      </table>
+      <p class="more">Porting a device means one profile file and an overlay folder.
+        <a href="https://docs.taunus-linux.org/developer/system/porting">How to port Taunus</a></p>
     </section>
   </main>
 
   <footer>
-    <span>Taunus Linux · GPL-3.0-or-later</span>
+    <span>Taunus Linux is free software under the GPL 3.0 or later.</span>
     <a href="https://docs.taunus-linux.org/">docs.taunus-linux.org</a>
   </footer>
+
+  <script src="wallpaper.js"></script>
 </body>
 </html>
