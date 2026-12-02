@@ -79,6 +79,14 @@ Done, not yet tested on the device (see D26-D28):
 - [x] **`warm()` timeout**: 10 min overall deadline.
 - [x] **tdtd-root start failure**: authd starts it before answering, says `failed` (and turns rooted debugging off) when it did not start; the HUD says "Connect the USB cable" when usb0 has no carrier.
 
+Open:
+
+- [ ] **`tdt reboot recovery` boots the normal system on athena**: `reboot_to("recovery")` (LINUX_REBOOT_CMD_RESTART2)
+  passes the reason, but athena's device tree has no reboot-mode node (kernel has `CONFIG_SYSCON_REBOOT_MODE=y`), so
+  the bootloader never sees it. → reboot-mode node for MT8183 (the boot-mode register lk reads: RTC/toprgu, check
+  the stock kernel), per device in the profile/kernel fragment; until then TWRP only by the button combination.
+  Also check the Tab S6 Lite.
+
 ## 5. UX (from DESIGN.md Audit; keep its ranking)
 
 Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Developer and Security pages and the lock screen are still in flux.
