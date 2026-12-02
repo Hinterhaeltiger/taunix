@@ -34,8 +34,9 @@ It replaces the `.desktop` file, the entry in `tools/xtask/src/programs.rs`, the
 
 1. **Framework crate** `libs/framework/app` (`taunus-app`): `App`, `main!`, the build helper, the manifest. The apps in this
    repository move onto it one by one. A `hello` app proves it.
-2. **`cargo taunus`** (`tools/cargo-taunus`, done: `new` and `run`): `new` (the template; framework crates by `--sdk-path` or git), `run` (PC window, `--tv`, `--lang`), outside
-   the repository.
+2. **`cargo taunus`** (`tools/cargo-taunus`, done: `new` and `run`): `new` (the template; framework crates by `--sdk-path` or git;
+   `--lang rust|csharp|ruby` — Rust is a GUI app, C#/Ruby are service-client programs on the generated SDK, needing `--sdk-path`),
+   `run` (PC window, `--tv`, `--lang`), outside the repository.
 3. **Device build**: `cargo taunus build --device` cross-compiles for aarch64 musl against an SDK bundle (the Alpine
    sysroot and the cross linker).
 4. **Packages**: `cargo taunus package` makes a `.tpk` (binary, manifest, icon, texts); an installer service puts it

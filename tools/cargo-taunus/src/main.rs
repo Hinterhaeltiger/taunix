@@ -5,10 +5,14 @@ mod run;
 
 const HELP: &str = "cargo taunus: create and run Taunus apps
 
-  cargo taunus new PATH [--id com.example.Name] [--sdk-path DIR | --sdk-git URL]
-                  a new app in PATH (the folder name is the package name)
+  cargo taunus new PATH [--lang rust|csharp|ruby] [--id com.example.Name]
+                        [--sdk-path DIR | --sdk-git URL]
+                  a new project in PATH (the folder name is the package name).
+                  rust (default): a full GUI app on the framework.
+                  csharp, ruby: a service-client program on the generated SDK (needs --sdk-path
+                  to a checkout of taunix; GUI apps are Rust).
   cargo taunus run [--tv] [--lang CODE] [-- cargo run args]
-                  build and run the app in a window on this computer
+                  build and run the Rust app in a window on this computer
   cargo taunus help";
 
 fn main() {
