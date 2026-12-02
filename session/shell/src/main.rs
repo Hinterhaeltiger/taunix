@@ -1023,9 +1023,17 @@ fn main() {
                 "screenoff" => sh.screen_off(),
                 other => {
                     // they ask taunus-hwd (only root may signal init); the menu tap was the confirmation
-                    let cmd = if other == "reboot" { "reboot" } else { "poweroff" };
+                    let (cmd, arg) = match other {
+                        "reboot" => ("reboot", None),
+                        // only offered in debug builds; a release shell never acts on it
+                        "recovery" if taunus_core::DEBUG_BUILD => ("reboot", Some("recovery")),
+                        "recovery" => return,
+                        _ => ("poweroff", None),
+                    };
                     std::thread::spawn(move || {
-                        let _ = std::process::Command::new(format!("/usr/local/bin/{cmd}")).status();
+                        let mut c = std::process::Command::new(format!("/usr/local/bin/{cmd}"));
+                        c.args(arg);
+                        let _ = c.status();
                     });
                 }
             })

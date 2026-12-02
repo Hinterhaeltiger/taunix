@@ -51,6 +51,7 @@ pub fn raise(w: &slint::Window) {
 pub fn create_windows(boot: Option<BootWindow>) -> Wins {
     let all = Anchor::all();
     let home = make(layer_spec(LayerKind::Background, all, "taunus-home"), HomeWindow::new);
+    home.set_debug_build(taunus_core::DEBUG_BUILD);
     // the stage and the keyboard sit on the top layer: every overlay (pill, banner, lock, system
     // bar) stays above them without restacking
     let stage = make(layer_spec(LayerKind::Top, all, "taunus-stage"), StageWindow::new);

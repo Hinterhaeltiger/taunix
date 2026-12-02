@@ -28,6 +28,7 @@ export component HomeWindow inherits Window {
     callback sleep();
     // power menu: "off" | "reboot" | "screenoff"
     in-out property <bool> power-open;
+    in property <bool> debug-build; // adds "Restart to recovery" to the power menu
     callback power(string);
     property <float> power-t: root.power-open ? 1 : 0;
     animate power-t { duration: Theme.normal; easing: cubic-bezier(0.2, 0, 0, 1); }
@@ -141,7 +142,12 @@ export component HomeWindow inherits Window {
                 width: 300px;
                 opaque: false;
                 closed => { root.power-open = false; }
-                for item in [
+                for item in root.debug-build ? [
+                    { id: "screenoff", name: @tr("shell.screen-off"), icon: Icon.dark-mode, danger: false },
+                    { id: "reboot", name: @tr("shell.restart"), icon: Icon.restart-alt, danger: false },
+                    { id: "recovery", name: @tr("shell.restart-recovery"), icon: Icon.terminal, danger: false },
+                    { id: "off", name: @tr("shell.power-off"), icon: Icon.power-settings-new, danger: true },
+                ] : [
                     { id: "screenoff", name: @tr("shell.screen-off"), icon: Icon.dark-mode, danger: false },
                     { id: "reboot", name: @tr("shell.restart"), icon: Icon.restart-alt, danger: false },
                     { id: "off", name: @tr("shell.power-off"), icon: Icon.power-settings-new, danger: true },

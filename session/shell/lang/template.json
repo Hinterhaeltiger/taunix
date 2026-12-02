@@ -73,6 +73,7 @@
   "shell.privacy-location": "shell.privacy-location",
   "shell.privacy-microphone": "shell.privacy-microphone",
   "shell.restart": "shell.restart",
+  "shell.restart-recovery": "shell.restart-recovery",
   "shell.root-hours": "shell.root-hours",
   "shell.root-on": "shell.root-on",
   "shell.screen-off": "shell.screen-off",

@@ -73,6 +73,7 @@
   "shell.privacy-location": "Location",
   "shell.privacy-microphone": "Microphone",
   "shell.restart": "Restart",
+  "shell.restart-recovery": "Restart to recovery",
   "shell.root-hours": "tdt --root, for {} hours",
   "shell.root-on": "Rooted debugging is on",
   "shell.screen-off": "Screen off",
