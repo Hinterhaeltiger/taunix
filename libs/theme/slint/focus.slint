@@ -20,6 +20,8 @@ export global Focus {
     callback settle();
     // step once the layout is done (into a page that just opened); nothing while touch is in use
     callback enter(FocusDir);
+    // a finger is down on a wheel: scrollers leave it alone (set before Slint sees the press, cleared on release)
+    in-out property <bool> hold;
 }
 
 // The focus of an element: fills its parent. Outer ring (compact controls) or, with `inner`, a highlight

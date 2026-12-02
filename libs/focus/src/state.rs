@@ -13,6 +13,8 @@ pub struct Win {
     pub adapter: Weak<dyn WindowAdapter>,
     pub on_visible: Rc<dyn Fn(bool)>,
     pub back: Rc<dyn Fn()>,
+    // sets Focus.hold (a press on a wheel)
+    pub hold: Option<Rc<dyn Fn(bool)>>,
     /// stops that had focus before, newest first
     pub history: VecDeque<ItemWeak>,
     /// the focus the engine saw last, and where it was

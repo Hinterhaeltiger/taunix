@@ -166,6 +166,7 @@ export component NumberWheel inherits FocusScope {
             }
             if e.kind == PointerEventKind.up {
                 Gesture.held = false;
+                Focus.hold = false;
                 if !root.dragging {
                     // a tap on the faded number above or below picks it
                     if self.pressed-y < parent.height / 2 - root.pitch / 2 { root.go(1); }
@@ -181,6 +182,7 @@ export component NumberWheel inherits FocusScope {
             }
             if e.kind == PointerEventKind.cancel {
                 Gesture.held = false;
+                Focus.hold = false;
                 root.settle();
             }
         }

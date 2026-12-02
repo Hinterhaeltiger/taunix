@@ -3,7 +3,7 @@
 use crate::keys::{classify, Class};
 use crate::state::{self, Win, ST};
 use crate::{nav, tree, Dir, KeyKind, Verdict};
-use i_slint_core::items::TextInput;
+use i_slint_core::items::{AccessibleRole, TextInput};
 use i_slint_core::platform::{WindowAdapter, WindowEvent, WindowEventDispatchResult};
 use i_slint_core::window::WindowInner;
 use std::cell::Cell;
@@ -45,6 +45,7 @@ pub fn register(w: &slint::Window, keys_first: bool, on_visible: impl Fn(bool) +
         adapter,
         on_visible: Rc::new(on_visible),
         back: Rc::new(back),
+        hold: None,
         history: Default::default(),
         last: Default::default(),
         last_rect: None,
@@ -132,8 +133,29 @@ pub fn pointer(w: &slint::Window, pos: slint::LogicalPosition) {
         return;
     }
     let scan = tree::Scan::of(w);
-    let hit = scan.stops.iter().rev().find(|s| s.rect.contains(pos.x, pos.y)).map(|s| s.item.downgrade());
-    state::with(w, |s| s.anchor = hit.unwrap_or_default());
+    let hit = scan.stops.iter().rev().find(|s| s.rect.contains(pos.x, pos.y));
+    // a wheel drags vertically: the page's Flickable must not take the gesture, and it decides before the wheel
+    // even sees the press
+    let wheel = hit.is_some_and(|s| s.item.accessible_role() == AccessibleRole::Spinbox);
+    let hold = state::with(w, |s| {
+        s.anchor = hit.map(|s| s.item.downgrade()).unwrap_or_default();
+        s.hold.clone()
+    });
+    if let Some(hold) = hold.flatten() {
+        hold(wheel);
+    }
+}
+
+/// The finger or button is up: scrollers are free again.
+pub fn release(w: &slint::Window) {
+    if let Some(hold) = state::with(w, |s| s.hold.clone()).flatten() {
+        hold(false);
+    }
+}
+
+/// How the window's Focus.hold is set.
+pub fn set_hold(w: &slint::Window, f: impl Fn(bool) + 'static) {
+    state::with(w, |s| s.hold = Some(Rc::new(f)));
 }
 
 /// A key from Rust-drawn surfaces (Recents, the TV keyboard): focus shows everywhere.

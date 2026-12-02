@@ -1,5 +1,6 @@
 // Taunus controls: gestures, scrolling, small indicators.
 import { Theme, FormFactor } from "theme.slint";
+import { Focus } from "focus.slint";
 
 // Anything that tracks a finger drag (sliders, knobs) sets `held` while the finger is down, and every
 // scrolling container (Scroller) stops scrolling meanwhile. Without it a Flickable takes over the drag as soon
@@ -11,7 +12,7 @@ export global Gesture {
 // A Flickable that leaves the finger alone while a slider (or anything else that sets Gesture.held) is dragged.
 // Use this for every scrolling page or list instead of a bare Flickable.
 export component Scroller inherits Flickable {
-    interactive: !Gesture.held;
+    interactive: !Gesture.held && !Focus.hold;
 }
 
 // Spinning arc (busy).

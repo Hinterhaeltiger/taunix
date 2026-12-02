@@ -1,6 +1,6 @@
 //! Apps on winit: remote keys Slint does not know (Back, Select, OK) become Escape and Return, every key passes
 //! `pre_key`, and touch and mouse presses reach `pointer` (Slint's event hook never sees touch).
-use crate::{pointer, pre_key, KeyKind, Verdict};
+use crate::{pointer, pre_key, release, KeyKind, Verdict};
 use slint::platform::{Key, WindowEvent};
 use slint::winit_030::winit::event::{ElementState, KeyEvent, TouchPhase, WindowEvent as W};
 use slint::winit_030::winit::keyboard::{Key as WKey, NamedKey};
@@ -53,8 +53,10 @@ pub fn install(w: &slint::Window) {
     w.on_winit_window_event(move |w, ev| {
         match ev {
             W::Touch(t) if t.phase == TouchPhase::Started => pointer(w, logical(w, t.location)),
+            W::Touch(t) if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) => release(w),
             W::CursorMoved { position, .. } => cursor = logical(w, *position),
             W::MouseInput { state: ElementState::Pressed, .. } => pointer(w, cursor),
+            W::MouseInput { state: ElementState::Released, .. } => release(w),
             W::ModifiersChanged(m) => shift = m.state().shift_key(),
             W::KeyboardInput { event, .. } => {
                 let kind = match (event.state, event.repeat) {

@@ -209,3 +209,22 @@ fn time_picker_edits_by_remote() {
     keys(w, &[Key::UpArrow, Key::Return, Key::UpArrow, Key::Return, Key::UpArrow]);
     assert_eq!((at(w).as_str(), ui.get_minute()), ("Minutes", 32), "OK ends editing too");
 }
+
+#[test]
+fn a_press_on_a_wheel_holds_the_scrollers() {
+    let ui = show(|| FocusTime::new().unwrap(), false);
+    let w = ui.window();
+    let weak = ui.as_weak();
+    taunus_focus::set_hold(w, move |v| {
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<Focus>().set_hold(v);
+        }
+    });
+    // the hours wheel is the first of the three, centred at the top; "after" is the row below the picker
+    taunus_focus::pointer(w, slint::LogicalPosition::new(420., 120.));
+    assert!(ui.global::<Focus>().get_hold(), "a press on a wheel holds");
+    taunus_focus::release(w);
+    assert!(!ui.global::<Focus>().get_hold(), "released");
+    taunus_focus::pointer(w, slint::LogicalPosition::new(640., 290.));
+    assert!(!ui.global::<Focus>().get_hold(), "a press elsewhere does not");
+}

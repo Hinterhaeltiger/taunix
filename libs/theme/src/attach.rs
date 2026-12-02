@@ -63,6 +63,12 @@ macro_rules! attach {
             },
             $back,
         );
+        let h = ui.as_weak();
+        $crate::__focus::set_hold(ui.window(), move |v| {
+            if let Some(ui) = h.upgrade() {
+                ui.global::<Focus>().set_hold(v);
+            }
+        });
     }};
 }
 
