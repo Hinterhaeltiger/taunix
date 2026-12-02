@@ -175,6 +175,8 @@ jobs:
             [ -e "$gz" ] || continue
             f=$(basename "$gz"); dev=${f#taunus-}; dev=${dev%-rootfs.img.gz}
             build=$(tr -d '[:space:]' < "dist/taunus-$dev-rootfs.build")
+            # taunus-updated takes only <yyyymmdd-hhmmss>-release (docs/OTA.md)
+            echo "$build" | grep -Eq '^[0-9]{8}-[0-9]{6}-release$' || { echo "bad build id '$build' ($dev)"; exit 1; }
             jq -n --arg dev "$dev" --arg ver "$TAG" --arg build "$build" --arg file "$f" \
               --arg released "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
               --argjson size "$(stat -c %s "$gz")" \

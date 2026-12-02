@@ -89,8 +89,8 @@ pub fn rootfs(c: &Config, force: bool, no_test: bool) -> Result<()> {
     for p in [&gz, &c.rootfs("sha256"), &c.rootfs("build")] {
         let _ = std::fs::remove_file(p);
     }
-    let suffix = if c.debug { "-debug" } else { "" };
-    let id = run::output(Command::new("date").arg("+%Y%m%d-%H%M%S"))? + suffix;
+    // <stamp>-<build type>: taunus-updated reads both parts (docs/OTA.md)
+    let id = format!("{}-{}", run::output(Command::new("date").arg("+%Y%m%d-%H%M%S"))?, c.build_type());
     say(&format!("rootfs {id}, {} build for {} ({} packages from image/packages.txt)", c.build_type(), c.device, c.packages()?.len()));
     run::run(Command::new(c.root.join("image/build-rootfs.sh"))
         .arg("-o")
