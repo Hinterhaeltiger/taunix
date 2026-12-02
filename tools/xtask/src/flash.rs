@@ -71,7 +71,9 @@ fn write_part(image: &Path, part: &str, tmp: &Path) -> Result<()> {
         }
     }
     eprintln!();
-    if first_word(&shell(&format!("head -c {size} {dev} | sha256sum"))?) != want {
+    // dd in whole blocks: TWRP's `head -c` fails beyond 2 GiB
+    let bs = [1u64 << 20, 4096, 512, 1].into_iter().find(|b| size % b == 0).unwrap_or(1);
+    if first_word(&shell(&format!("dd if={dev} bs={bs} count={} 2>/dev/null | sha256sum", size / bs))?) != want {
         return Err(format!("verify failed after writing {part}"));
     }
     eprintln!("   ok, verified");
@@ -88,6 +90,9 @@ fn write(parts: &[(&Path, &str)], tmp: &Path) -> Result<()> {
 }
 
 pub fn images(c: &Config) -> Result<()> {
+    if c.device != "athena" {
+        return Err(format!("{}: DEVICE={}, but flash installs athena images (TAUNUS_BUILD_CONF?)", c.conf_file.display(), c.device));
+    }
     let (boot, root) = (c.out.join("boot.img"), c.rootfs("img"));
     if !boot.is_file() || !root.is_file() {
         return Err("build first (cargo xtask all)".into());

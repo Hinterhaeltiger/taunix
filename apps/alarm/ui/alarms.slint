@@ -1,14 +1,37 @@
 // The alarm list and the editor of one alarm.
-import { Theme, Icon, Button, ButtonKind, ListGroup, ListRow, Trailing, Switch, TextField, TimePicker } from "@taunus/index.slint";
+import { Theme, Icon, Button, ButtonKind, ListGroup, ListRow, Trailing, Switch, TextField, TimePicker, Tappable, FocusRing, Focus } from "@taunus/index.slint";
 import { Clock, AlarmItem } from "model.slint";
 import { ClockPage, Card } from "widgets.slint";
 
-component AlarmRow inherits Rectangle {
+// A focus stop of its own (OK opens the editor) that holds the on/off Switch, another stop: so not a Tappable,
+// whose touch area would cover the switch.
+component AlarmRow inherits FocusScope {
     in property <AlarmItem> item;
     in property <bool> divider;
     min-height: 88px;
+    focus-on-click: false;
+    accessible-role: button;
+    accessible-label: root.item.time;
+    property <bool> armed;
+    key-pressed(e) => {
+        if e.text == Key.Return || e.text == Key.Space {
+            if !e.repeat { root.armed = true; }
+            return accept;
+        }
+        reject
+    }
+    key-released(e) => {
+        if (e.text == Key.Return || e.text == Key.Space) && root.armed {
+            root.armed = false;
+            Clock.edit(root.item.id);
+            return accept;
+        }
+        reject
+    }
+    focus-lost(_) => { root.armed = false; }
     ta := TouchArea { clicked => { Clock.edit(root.item.id); } }
-    Rectangle { background: ta.pressed ? Theme.pressed : transparent; animate background { duration: Theme.fast; } }
+    Rectangle { background: ta.pressed || root.armed ? Theme.pressed : transparent; animate background { duration: Theme.fast; } }
+    FocusRing { show: root.has-focus && Focus.visible; inner: true; tv: Theme.tv; radius: Theme.radius-group - Theme.focus-inset; }
     if root.divider: Rectangle { x: 20px; y: 0; width: parent.width - 20px; height: 1px; background: Theme.outline; }
     HorizontalLayout {
         padding-left: 24px;
@@ -33,17 +56,21 @@ component AlarmRow inherits Rectangle {
     }
 }
 
-component DayToggle inherits Rectangle {
+component DayToggle inherits Tappable {
     in property <string> letter;
     in property <bool> on;
-    callback clicked();
     width: 52px;
     height: 52px;
-    border-radius: 26px;
-    background: root.on ? Theme.accent : dt.pressed ? Theme.pressed : Theme.surface-high;
-    animate background { duration: Theme.fast; }
-    Text { text: root.letter; color: root.on ? Theme.on-accent : Theme.text; font-size: Theme.body; font-weight: 600; }
-    dt := TouchArea { clicked => { root.clicked(); } }
+    radius: 26px;
+    label: root.letter;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    Rectangle {
+        border-radius: 26px;
+        background: root.on ? Theme.accent : root.pressed ? Theme.pressed : Theme.surface-high;
+        animate background { duration: Theme.fast; }
+        Text { text: root.letter; color: root.on ? Theme.on-accent : Theme.text; font-size: Theme.body; font-weight: 600; }
+    }
 }
 
 export component AlarmsPage inherits ClockPage {
