@@ -34,7 +34,7 @@ It replaces the `.desktop` file, the entry in `tools/xtask/src/programs.rs`, the
 
 1. **Framework crate** `libs/app` (`taunus-app`): `App`, `main!`, the build helper, the manifest. The apps in this
    repository move onto it one by one. A `hello` app proves it.
-2. **`cargo taunus`**: `new` (the template), `run` (PC window, `--tv`, `--lang`), against published crates, outside
+2. **`cargo taunus`** (`tools/cargo-taunus`, done: `new` and `run`): `new` (the template; framework crates by `--sdk-path` or git), `run` (PC window, `--tv`, `--lang`), outside
    the repository.
 3. **Device build**: `cargo taunus build --device` cross-compiles for aarch64 musl against an SDK bundle (the Alpine
    sysroot and the cross linker).
