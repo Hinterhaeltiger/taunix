@@ -3,9 +3,6 @@ sidebar_position: 5
 title: Shell & passcode
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
-
 # Shell & passcode (`shell`, `auth`)
 
 These two are **command services**: one line of text per connection, one answer, then the service closes the
@@ -24,8 +21,7 @@ Open an app or a settings page, go home, show the recent apps, or go back.
 | open settings (page) | Settings on a page, e.g. `wifi` |
 | go home / show recents / go back | navigation |
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 A command service: connect, write one line, read one line, done.
 
@@ -47,8 +43,8 @@ shell("settings wifi")?;
 shell("home")?;
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 using Taunus.Shell;
@@ -62,8 +58,8 @@ shell.ShowRecents();
 shell.GoBack();
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 require "taunus"
@@ -77,8 +73,7 @@ shell.show_recents
 shell.go_back
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## Passcode proof (`auth`)
 
@@ -88,8 +83,7 @@ word `denied`, or an error word. Use it before anything that must be the person 
 - **purpose** names what the proof is for (it is bound into the token).
 - **nonce** is 16–64 random bytes as lower-case hex, fresh each time.
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 ```rust
 use std::io::{Read, Write};
@@ -105,8 +99,8 @@ fn request_proof(purpose: &str, nonce_hex: &str) -> std::io::Result<String> {
 }
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 using Taunus.Auth;
@@ -115,8 +109,8 @@ var token = new AuthClient().RequestProof("unlock-settings", nonceHex);
 if (token == "denied") { /* the person refused or failed */ }
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 require "taunus"
@@ -125,8 +119,7 @@ token = Taunus::Auth::Client.new.request_proof("unlock-settings", nonce_hex)
 # token is the signed proof, "denied", or an error word
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 :::note
 `auth` proves the person knows the passcode. It does **not** grant root and is unrelated to the system's own

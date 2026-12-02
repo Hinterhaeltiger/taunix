@@ -1,1 +1,5 @@
-{"label": "UI components", "position": 4}
+{
+  "label": "UI components",
+  "position": 4,
+  "className": "lang-item lang-rust"
+}

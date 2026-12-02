@@ -1,6 +1,8 @@
 ---
 sidebar_position: 8
 title: Developer tools
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Developer tools

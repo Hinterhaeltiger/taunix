@@ -3,9 +3,6 @@ sidebar_position: 3
 title: Clock
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
-
 # Clock (`clockd`)
 
 Alarms, one timer, one stopwatch, and what is ringing. Every client gets the whole state on connecting and after each
@@ -35,8 +32,7 @@ The `State` event carries `clock` (everything the service keeps) and `now` (the 
 
 ## Watch the state
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 ```rust
 let mut clock = Service::connect("taunus-clockd.sock")?;   // the helper from Concepts
@@ -47,8 +43,8 @@ while let Some(msg) = clock.next() {
 }
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 using Taunus.Clockd;
@@ -59,8 +55,8 @@ clock.StateReceived += s =>
 clock.Start();
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 require "taunus"
@@ -70,13 +66,11 @@ clock.on_state { |s| puts "#{s.clock.alarms.size} alarms, timer #{s.clock.timer 
 clock.start
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## Alarms
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 ```rust
 // add: id 0, days Monday–Friday
@@ -90,8 +84,8 @@ let id = state["clock"]["alarms"][0]["id"].as_u64().unwrap();
 clock.send(&serde_json::json!({ "delete": id }))?;
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 clock.SaveAlarm(new Alarm {
@@ -103,8 +97,8 @@ clock.SaveAlarm(new Alarm {
 clock.DeleteAlarm(id);
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 clock.save_alarm(Taunus::Clockd::Alarm.new(
@@ -115,13 +109,11 @@ clock.save_alarm(Taunus::Clockd::Alarm.new(
 clock.delete_alarm(id)
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## Timer and stopwatch
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 ```rust
 clock.send(&serde_json::json!({ "timer": "start", "ms": 60000 }))?;
@@ -133,8 +125,8 @@ clock.send(&serde_json::json!({ "stopwatch": "lap" }))?;
 clock.send(&serde_json::json!({ "stopwatch": "reset" }))?;
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 clock.StartTimer(60000);
@@ -146,8 +138,8 @@ clock.LapStopwatch();
 clock.ResetStopwatch();
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 clock.start_timer(60_000)
@@ -159,36 +151,33 @@ clock.lap_stopwatch
 clock.reset_stopwatch
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## What is ringing
 
 When `clock.ringing` is set, an alarm or the timer is sounding. Stop it or snooze it:
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 ```rust
 clock.send(&serde_json::json!({ "ring": "stop" }))?;
 clock.send(&serde_json::json!({ "ring": "snooze" }))?;
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 clock.StopRing();
 clock.SnoozeRing();
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 clock.stop_ring
 clock.snooze_ring
 ```
 
-</TabItem>
-</Tabs>
+</Lang>

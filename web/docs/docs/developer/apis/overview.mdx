@@ -5,12 +5,23 @@ title: Overview
 
 # Platform APIs
 
+<Lang for="rust">
+
 Taunus programs share functionality in two ways:
 
 - **Rust libraries** (`libs/`), linked into the program: settings, paths, the device profile, Wi-Fi and
   Bluetooth, the language model, ringtones, the camera.
 - **Services**: long-running daemons that own something (alarms, accounts, the microphone, keys) and talk
   **JSON lines over Unix sockets** in `$XDG_RUNTIME_DIR`. Any program of the session user can use them.
+
+</Lang>
+<Lang for={['csharp', 'ruby']}>
+
+Taunus programs share functionality through **services**: long-running daemons that own something (alarms, accounts,
+the microphone, keys) and talk **JSON lines over Unix sockets** in `$XDG_RUNTIME_DIR`. Any program of the session user
+can use them, from any language; the [SDK](../sdk/) gives you a typed client for each.
+
+</Lang>
 
 | Service | Socket | Owns |
 |---|---|---|
@@ -21,11 +32,10 @@ Taunus programs share functionality in two ways:
 | `taunus-castd` | – | the device as a speaker (Bluetooth, AirPlay) |
 | [`taunus-keyd`, `taunus-authd`](system-services) | `/run/…` (root) | per-app encryption keys; the passcode |
 
-When something may be useful to more than one program, it becomes a service or a library rather than code inside
-one app (the alarm rings from `taunus-clockd`, not from the Clock app).
+When something may be useful to more than one program, it becomes a service rather than code inside one app (the
+alarm rings from `taunus-clockd`, not from the Clock app).
 
-The pages here describe the services themselves. To call them from **C#**, **Ruby** or plain Rust, use the
-[SDK](../sdk/) — typed clients with examples in each language.
+The pages here describe the services themselves. The [SDK](../sdk/) shows how to call them from your language.
 
 ## Protocol conventions
 
@@ -34,9 +44,13 @@ The pages here describe the services themselves. To call them from **C#**, **Rub
 - A request may carry `"rid"`; the reply echoes it (`{"reply": rid, …}`).
 - Errors are `{"error": "message"}`.
 
+<Lang for="rust">
+
 //2bi: each service has a typed client crate (`taunus-clockd::Client`, `taunus-accounts::Client`) with the request
 and state types, so apps don't write JSON by hand, and the protocol carries a version (`{"hello": 1}` on connect)
 so old clients keep working.
 
 //2bi: apps reach services and the shell through one public, permission-checked API (D-Bus `org.taunus.*` on the
 session bus) instead of private sockets; see [The shell](shell).
+
+</Lang>

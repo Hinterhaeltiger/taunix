@@ -1,6 +1,8 @@
 ---
 sidebar_position: 6
 title: App lifecycle
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # App lifecycle

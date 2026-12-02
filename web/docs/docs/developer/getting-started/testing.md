@@ -1,6 +1,8 @@
 ---
 sidebar_position: 4
 title: Testing
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Testing

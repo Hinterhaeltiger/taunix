@@ -1,6 +1,8 @@
 ---
 sidebar_position: 5
 title: Translations
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Translations

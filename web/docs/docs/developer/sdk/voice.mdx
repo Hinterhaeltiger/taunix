@@ -3,9 +3,6 @@ sidebar_position: 6
 title: Voice
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
-
 # Voice (`voice`)
 
 The voice assistant's state and transcripts: when it is listening, what it heard, and the model's answer. Fields:
@@ -13,12 +10,28 @@ The voice assistant's state and transcripts: when it is listening, what it heard
 
 ## Events
 
-| Event | Handler | Carries |
-|---|---|---|
-| Voice | `on_voice` / `VoiceReceived` | the assistant's state (listening, thinking, …) |
-| Heard | `on_heard` / `HeardReceived` | the transcript of what the person said |
-| Answer | `on_answer` / `AnswerReceived` | the model's reply |
-| Error | `on_error` / `ErrorReceived` | something went wrong |
+| Event | Carries |
+|---|---|
+| **Voice** | the assistant's state (listening, thinking, …) |
+| **Heard** | the transcript of what the person said |
+| **Answer** | the model's reply |
+| **Error** | something went wrong |
+
+<Lang for="rust">
+
+Each is a message with its own key: `heard`, `answer`, `error` (the state message has the assistant's state).
+
+</Lang>
+<Lang for="csharp">
+
+Subscribe to `VoiceReceived`, `HeardReceived`, `AnswerReceived` and `ErrorReceived`.
+
+</Lang>
+<Lang for="ruby">
+
+Register `on_voice`, `on_heard`, `on_answer` and `on_error`.
+
+</Lang>
 
 ## Requests
 
@@ -30,8 +43,7 @@ The voice assistant's state and transcripts: when it is listening, what it heard
 
 ## Listen to the assistant
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 ```rust
 let mut voice = Service::connect("taunus-voice.sock")?;   // the helper from Concepts
@@ -44,8 +56,8 @@ voice.send(&serde_json::json!({ "cancel": true }))?;
 voice.send(&serde_json::json!({ "feed": "/tmp/clip.wav" }))?;
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 using Taunus.Voice;
@@ -60,8 +72,8 @@ voice.Cancel();
 voice.Feed("/tmp/clip.wav");
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 require "taunus"
@@ -76,8 +88,7 @@ voice.cancel
 voice.feed("/tmp/clip.wav")
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 :::warning
 `feed` is for testing with a file; the SDK never plays audio or changes the volume on the device.

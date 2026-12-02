@@ -1,6 +1,8 @@
 ---
 sidebar_position: 2
 title: The source tree
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # The source tree

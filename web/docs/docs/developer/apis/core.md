@@ -1,6 +1,8 @@
 ---
 sidebar_position: 2
 title: taunus-core
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # `taunus-core`

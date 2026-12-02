@@ -1,6 +1,8 @@
 ---
 sidebar_position: 1
 title: Your first app
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Your first app
@@ -22,7 +24,7 @@ cd hello && cargo taunus run         # a window on this computer
 ```
 
 `cargo taunus new` writes a working starter: the crate, the build script, the window and the texts. Read on to
-understand what it generated. For a program in another language, see [Other languages](#other-languages).
+understand what it generated.
 
 ## 1. The crate
 
@@ -222,23 +224,3 @@ Until then, three places name it:
 3. The icon: `image/rootfs/usr/share/icons/hicolor/scalable/apps/taunus-hello.svg`.
 
 Then `cargo xtask sync` copies it to the running device, and the app appears on the home screen.
-
-## Other languages
-
-GUI apps are Rust: the window, theme, focus and keyboard come from `taunus-app`, which links Slint. A program in
-**C#** or **Ruby** is instead a *service client* — it has no window, but it talks to the device's services (the
-clock, the online accounts, the voice assistant, the shell) through the generated [SDK](https://github.com/taunus-linux/taunix/tree/main/sdk).
-
-Scaffold one with `--lang`, pointing at a checkout of taunix (the SDK is generated source, not a published package):
-
-```sh
-cargo taunus new myhelper --lang csharp --sdk-path ~/src/taunix
-cargo taunus new myhelper --lang ruby   --sdk-path ~/src/taunix
-```
-
-- **C#** (`.NET 8+`, Native AOT): a console project referencing `sdk/csharp/Taunus.Sdk.csproj`. `dotnet run` on a PC
-  against a running service; `dotnet publish -r linux-musl-arm64 -p:PublishAot=true` for a native device binary.
-- **Ruby** (3.0+, standard library only): `app.rb` plus a `run.sh` that puts `sdk/ruby/lib` on the load path.
-
-Regenerate the SDK in the checkout with `cargo xtask sdk`. The services and their calls are described in
-[the SDK reference](https://github.com/taunus-linux/taunix/blob/main/sdk/README.md).

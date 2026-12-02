@@ -16,6 +16,15 @@ const config = {
   // .md is plain CommonMark (no JSX), .mdx is MDX
   markdown: {format: 'detect', hooks: {onBrokenMarkdownLinks: 'throw'}},
   i18n: {defaultLocale: 'en', locales: ['en']},
+  // The chosen programming language goes on <html data-lang> before the first paint (no flash of the wrong language).
+  // ?lang=ruby in a link chooses it too. Read by src/css/lang.css and src/langStore.js; the ids are src/languages.js.
+  headTags: [
+    {
+      tagName: 'script',
+      attributes: {},
+      innerHTML: `(function(){var d=document.documentElement,k='taunus-docs-lang',l;try{l=new URLSearchParams(location.search).get('lang');if(l==='rust'||l==='csharp'||l==='ruby'){localStorage.setItem(k,l)}else{l=localStorage.getItem(k)}}catch(e){}d.setAttribute('data-lang',l==='rust'||l==='csharp'||l==='ruby'?l:'all')})()`,
+    },
+  ],
   presets: [
     [
       'classic',
@@ -27,7 +36,7 @@ const config = {
           editUrl: `${repo}/tree/main/web/docs/`,
         },
         blog: false,
-        theme: {customCss: './src/css/custom.css'},
+        theme: {customCss: ['./src/css/custom.css', './src/css/lang.css']},
       }),
     ],
   ],
@@ -42,6 +51,7 @@ const config = {
           {type: 'docSidebar', sidebarId: 'devices', position: 'left', label: 'Devices'},
           {type: 'docSidebar', sidebarId: 'user', position: 'left', label: 'User guide'},
           {type: 'docSidebar', sidebarId: 'developer', position: 'left', label: 'Developers'},
+          {type: 'custom-langPicker', position: 'right'},
           {href: 'https://taunus-linux.org', label: 'Website', position: 'right'},
           {href: repo, label: 'GitHub', position: 'right'},
         ],

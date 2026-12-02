@@ -1,6 +1,8 @@
 ---
 sidebar_position: 2
 title: Slint basics
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Slint basics

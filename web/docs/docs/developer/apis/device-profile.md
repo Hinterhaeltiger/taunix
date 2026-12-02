@@ -1,6 +1,8 @@
 ---
 sidebar_position: 9
 title: Device profile
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Device profile: `taunus-device`

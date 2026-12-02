@@ -1,6 +1,8 @@
 ---
 sidebar_position: 3
 title: Images and updates
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Images and updates

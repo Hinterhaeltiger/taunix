@@ -1,1 +1,5 @@
-{"label": "Design guidelines", "position": 7}
+{
+  "label": "Design guidelines",
+  "position": 7,
+  "className": "lang-item lang-rust"
+}

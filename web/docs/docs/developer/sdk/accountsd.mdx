@@ -3,9 +3,6 @@ sidebar_position: 4
 title: Accounts
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
-
 # Accounts (`accountsd`)
 
 Online accounts (Google, Microsoft), the calendar events they bring, and the voice assistant's questions to the model.
@@ -14,8 +11,24 @@ This service has both **events** (state it pushes) and **requests that reply**. 
 
 ## Events
 
-- **State** (`on_state` / `StateReceived`): the accounts, which calendars are on, login progress.
-- **EventsChanged** (`on_events_changed` / `EventsChangedReceived`): the calendar changed; re-list the range you show.
+- **State**: the accounts, which calendars are on, login progress.
+- **EventsChanged**: the calendar changed; list again the range you show.
+
+<Lang for="rust">
+
+A state message has the key `accounts`; an events-changed message has `events_changed` (see the api.toml).
+
+</Lang>
+<Lang for="csharp">
+
+Subscribe to `StateReceived` and `EventsChangedReceived`.
+
+</Lang>
+<Lang for="ruby">
+
+Register `on_state` and `on_events_changed`.
+
+</Lang>
 
 ## Requests
 
@@ -33,17 +46,32 @@ This service has both **events** (state it pushes) and **requests that reply**. 
 
 ## List calendar events
 
-A request that replies: `await` (C#), block with `timeout:` (Ruby), or send-and-read a `reply` line (Rust). It raises
-on refusal.
+A request that replies gives you the answer, and fails when the service refuses it.
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
+
+Send the request with a `rid`, then read until the message whose `reply` is that `rid`; an `error` string in it means
+the service said no.
+
+</Lang>
+<Lang for="csharp">
+
+The method returns a `Task`: `await` it. A refusal throws `ApiException`.
+
+</Lang>
+<Lang for="ruby">
+
+The method blocks until the answer (`timeout:` seconds) and raises `Taunus::ApiError` on a refusal.
+
+</Lang>
+
+<Lang for="rust">
 
 ```rust
 let mut acc = Service::connect("taunus-accountsd.sock")?;   // the helper from Concepts
 let _ = acc.next();                                         // the state sent on connect
 let rid = 1;
-acc.send(&serde_json::json!({ "rid": rid, "range": { "from": from_ms, "to": to_ms } }))?;
+acc.send(&serde_json::json!({ "events": { "from": from_ms, "to": to_ms }, "rid": rid }))?;
 while let Some(msg) = acc.next() {
     if msg["reply"] == serde_json::json!(rid) {
         if let Some(err) = msg["error"].as_str() { eprintln!("refused: {err}"); break; }
@@ -53,8 +81,8 @@ while let Some(msg) = acc.next() {
 }
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 using Taunus.Accountsd;
@@ -69,8 +97,8 @@ try {
 }
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 require "taunus"
@@ -85,64 +113,60 @@ rescue Taunus::ApiError => e
 end
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## The accounts and the calendar
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 ```rust
 acc.send(&serde_json::json!({ "sync": true }))?;                 // pull now
-acc.send(&serde_json::json!({ "calendar": { "id": "work", "on": false } }))?;
+acc.send(&serde_json::json!({ "calendar": { "account": account_id, "cal": "work", "on": false } }))?;
 acc.send(&serde_json::json!({ "remove": account_id }))?;
 acc.send(&serde_json::json!({ "login": "google" }))?;            // then watch the state for progress
 acc.send(&serde_json::json!({ "login": "cancel" }))?;
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 accounts.Sync();
-accounts.SetCalendar(new CalendarSwitch { /* id, on */ });
+accounts.SetCalendar(new CalendarSwitch { Account = accountId, Cal = "work", On = false });
 accounts.RemoveAccount(accountId);
 accounts.LoginGoogle();            // watch StateReceived for progress
 accounts.CancelLogin();
 var state = await accounts.GetState();
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 accounts.sync
-accounts.set_calendar(Taunus::Accountsd::CalendarSwitch.new(id: "work", on: false))
+accounts.set_calendar(Taunus::Accountsd::CalendarSwitch.new(account: account_id, cal: "work", on: false))
 accounts.remove_account(account_id)
 accounts.login_google              # watch on_state for progress
 accounts.cancel_login
 state = accounts.get_state(timeout: 10)
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## The assistant
 
 `ask` sends a question to the model and replies with its answer; `forget conversation` clears the context.
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 ```rust
-acc.send(&serde_json::json!({ "rid": 2, "question": "What is on my calendar tomorrow?" }))?;
+acc.send(&serde_json::json!({ "ask": "What is on my calendar tomorrow?", "rid": 2 }))?;
 // read until the line whose "reply" is 2; its "answer" is the text
 acc.send(&serde_json::json!({ "forget": true }))?;
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 var answer = await accounts.Ask("What is on my calendar tomorrow?");
@@ -150,8 +174,8 @@ Console.WriteLine(answer.Answer);
 accounts.ForgetConversation();
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 answer = accounts.ask("What is on my calendar tomorrow?", timeout: 30)
@@ -159,5 +183,4 @@ puts answer.answer
 accounts.forget_conversation
 ```
 
-</TabItem>
-</Tabs>
+</Lang>

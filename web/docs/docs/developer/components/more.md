@@ -1,6 +1,8 @@
 ---
 sidebar_position: 6
 title: Motion, passcode, camera
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Motion, passcode, camera and helpers

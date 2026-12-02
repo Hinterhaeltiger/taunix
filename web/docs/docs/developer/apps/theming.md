@@ -1,6 +1,8 @@
 ---
 sidebar_position: 3
 title: Theming and the Look
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Theming and the Look

@@ -3,9 +3,6 @@ sidebar_position: 2
 title: Concepts
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
-
 # How the clients work
 
 Every Taunus service listens on a Unix socket in the runtime directory and speaks **one JSON object per line**. The
@@ -21,8 +18,7 @@ is the session's; from another computer, point the client at a forwarded socket 
 
 The client connects as soon as you create it; it raises if the service is not running.
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 There is no generated Rust client. This ~40-line helper is all a Rust program needs; every service page shows the JSON
 it sends and reads.
@@ -65,8 +61,8 @@ impl Service {
 }
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 ```csharp
 using Taunus.Clockd;
@@ -76,8 +72,8 @@ using var clock = new ClockdClient();   // throws if the service is not running
 
 `using` (or `Dispose()`) closes the socket and stops the reader thread.
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 ```ruby
 require "taunus"
@@ -87,16 +83,14 @@ clock = Taunus::Clockd::Client.new      # raises Errno::ENOENT / ECONNREFUSED if
 
 Call `clock.close` when you are done.
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## Events: state the service pushes
 
 Most services send their whole state on connecting and again after every change. Register a handler **before** you
 start reading, then start.
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 Reading is explicit: pull the next message. A state message is the object that has a `"clock"` key (each service page
 says which key marks its events).
@@ -110,8 +104,8 @@ while let Some(msg) = clock.next() {
 }
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 Handlers run on a background reader thread started by `Start()`.
 
@@ -121,8 +115,8 @@ clock.StateReceived += state =>
 clock.Start();                 // begins delivering events
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 Handlers run on a reader thread started by `start`.
 
@@ -131,16 +125,14 @@ clock.on_state { |state| puts "#{state.clock.alarms.size} alarms" }
 clock.start                    # begins delivering events
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## Requests: fire-and-forget vs. reply
 
 Most requests change state and return nothing — you see the result in the next event. A few **ask a question** and get
 one reply back, correlated by a request id the client adds for you.
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 Fire-and-forget: send the object, watch the next state. For a request that replies, send `{"rid": n, ...}` and read
 until a message with `"reply": n` (an `{"error": "..."}` on that line means it was refused).
@@ -149,8 +141,8 @@ until a message with `"reply": n` (an `{"error": "..."}` on that line means it w
 clock.send(&serde_json::json!({ "timer": "start", "ms": 60000 }))?;   // no reply; next state shows it
 ```
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 Fire-and-forget methods return `void`. A request that replies returns `Task<...>` and throws `ApiException` when the
 service refuses it.
@@ -160,8 +152,8 @@ clock.StartTimer(60000);                       // void
 var events = await accounts.ListEvents(range); // Task<EventListReply>, throws ApiException on error
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 Fire-and-forget methods return `nil`. A request that replies blocks (keyword `timeout:` seconds) and raises
 `Taunus::ApiError` when the service refuses it, `Timeout::Error` when it does not answer.
@@ -171,19 +163,17 @@ clock.start_timer(60_000)                       # nil
 events = accounts.list_events(range, timeout: 10)  # raises Taunus::ApiError on error
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## Errors and disconnection
 
-<Tabs groupId="lang">
-<TabItem value="rust" label="Rust">
+<Lang for="rust">
 
 `connect` returns `io::Result`. A closed connection ends the `next()` loop (returns `None`). A refused request arrives
 as a line with an `"error"` string.
 
-</TabItem>
-<TabItem value="csharp" label="C#">
+</Lang>
+<Lang for="csharp">
 
 - A refused request throws `Taunus.ApiException` (its message is the service's reason).
 - Register for the connection dropping and dispose when done:
@@ -193,8 +183,8 @@ try { var r = await accounts.AddAccount(a); }
 catch (ApiException e) { Console.Error.WriteLine(e.Message); }
 ```
 
-</TabItem>
-<TabItem value="ruby" label="Ruby">
+</Lang>
+<Lang for="ruby">
 
 - A refused request raises `Taunus::ApiError`; no answer raises `Timeout::Error`.
 - `on_disconnect` fires on the reader thread when the connection closes or breaks:
@@ -203,13 +193,25 @@ catch (ApiException e) { Console.Error.WriteLine(e.Message); }
 clock.on_disconnect { |e| warn "clockd gone: #{e&.message}" }
 ```
 
-</TabItem>
-</Tabs>
+</Lang>
 
 ## Threading and lifetime
 
-- **C#** and **Ruby** run event handlers on one reader thread per client; do not block it for long, and guard shared
-  state. Requests are sent from your thread under a lock.
-- **Rust** is single-threaded by this helper: you pull messages yourself. Use a thread or a channel if you want a
-  background reader.
-- Close the client (`Dispose` / `close`, or drop the Rust `Service`) to release the socket.
+<Lang for="rust">
+
+The helper above is single-threaded: you pull messages yourself. Use a thread or a channel if you want a background
+reader. Drop the `Service` to close the socket.
+
+</Lang>
+<Lang for="csharp">
+
+Event handlers run on one reader thread per client; do not block it for long, and guard shared state. Requests are
+sent from your thread under a lock. `Dispose()` (or `using`) closes the socket and stops the reader.
+
+</Lang>
+<Lang for="ruby">
+
+Event handlers run on one reader thread per client; do not block it for long, and guard shared state (`Mutex`,
+`Queue`). Requests are sent from your thread under a lock. `close` ends the connection and the reader.
+
+</Lang>

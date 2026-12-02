@@ -12,9 +12,27 @@ steer it through its **control socket**.
 
 `$XDG_RUNTIME_DIR/taunus-shell.sock`: one plain-text command per connection; the reply (if any) comes back.
 
+<Lang for="rust">
+
 ```rust
 taunus_core::control::send("open org.taunus.Alarm");
 ```
+
+</Lang>
+<Lang for="csharp">
+
+```csharp
+new Taunus.Shell.ShellClient().OpenApp("org.taunus.Alarm");
+```
+
+</Lang>
+<Lang for="ruby">
+
+```ruby
+Taunus::Shell::Client.new.open_app("org.taunus.Alarm")
+```
+
+</Lang>
 
 ```sh
 taunus-shell --open org.taunus.Alarm     # the same from a shell
@@ -53,11 +71,31 @@ A program that must know "is this really the user?" (before showing secrets, bef
 which signs a token for this purpose and nonce. The program checks the token with the public key; nothing secret
 is needed, and a token can't be reused for another purpose or replayed.
 
+<Lang for="rust">
+
 ```rust
 use taunus_core::attest;
 let nonce = attest::new_nonce();
 let token = attest::request("show-passwords", &nonce)?;         // blocks until the user answers (≤ 2 min)
 let proof = attest::verify(&token, "show-passwords", &nonce)?;   // Err if forged, expired or for something else
 ```
+
+</Lang>
+<Lang for="csharp">
+
+```csharp
+var token = new Taunus.Auth.AuthClient().RequestProof("show-passwords", nonceHex);   // blocks until the user answers
+// "denied" or an error word if not; the token is checked with the public key
+```
+
+</Lang>
+<Lang for="ruby">
+
+```ruby
+token = Taunus::Auth::Client.new.request_proof("show-passwords", nonce_hex)   # blocks until the user answers
+# "denied" or an error word if not; the token is checked with the public key
+```
+
+</Lang>
 
 Tokens expire after 60 s. A purpose (`factory-reset`, `vault.open`) is lower-case letters, digits, `.`, `-` and `_`; the nonce is 32–128 lower-case hex digits.

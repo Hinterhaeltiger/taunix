@@ -1,6 +1,8 @@
 ---
 sidebar_position: 8
 title: Libraries
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Libraries

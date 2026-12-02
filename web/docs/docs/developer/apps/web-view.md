@@ -1,6 +1,8 @@
 ---
 sidebar_position: 7
 title: Embedding web pages
+langs: [rust]
+sidebar_class_name: lang-item lang-rust
 ---
 
 # Embedding web pages

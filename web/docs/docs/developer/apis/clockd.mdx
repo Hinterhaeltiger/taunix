@@ -8,10 +8,20 @@ title: Clock service (clockd)
 Keeps the alarms, one timer and one stopwatch, and **rings** when one is due, also with the Clock app closed and
 the device locked or off: it plays the ringtone and asks the shell to wake the screen and show Snooze / Stop.
 
-- Socket: `$XDG_RUNTIME_DIR/taunus-clockd.sock` (`taunus_clockd::socket()`), JSON lines.
+- Socket: `$XDG_RUNTIME_DIR/taunus-clockd.sock`, JSON lines.
 - State: `~/.local/share/taunus/clock.json`.
-- The model (`Clock`, `Alarm`, `Timer`, `Stopwatch`) is the crate `taunus-clockd` (`session/clockd/src/lib.rs`):
-  depend on it to share the types.
+
+<Lang for="rust">
+
+The socket path is `taunus_clockd::socket()`. The model (`Clock`, `Alarm`, `Timer`, `Stopwatch`) is the crate
+`taunus-clockd` (`session/clockd/src/lib.rs`): depend on it to share the types.
+
+</Lang>
+<Lang for={['csharp', 'ruby']}>
+
+The model (`Clock`, `Alarm`, `Timer`, `Stopwatch`) is in the SDK's clock client: see [Clock in the SDK](../sdk/clockd).
+
+</Lang>
 
 ## State
 
@@ -30,7 +40,7 @@ Each client gets this on connecting and after every change:
 ```
 
 - `days`: Monday to Sunday; none set: rings once, then switches itself off.
-- `ringtone`: a [ringtone](libraries#taunus-ringtones) id; empty is the built-in one.
+- `ringtone`: a ringtone id; empty is the built-in one.
 - `timer.end_ms` while running, `left_ms` while paused.
 - `ringing`: `{"kind": "alarm"|"timer", "label", "ringtone", "since_ms"}`.
 - `now`: the service's clock, to compute what is left without drift.
@@ -49,13 +59,37 @@ Each client gets this on connecting and after every change:
 
 `id: 0` adds an alarm; another id replaces that alarm.
 
-## Example (Rust)
+## Example
+
+Start a ten minute timer.
+
+<Lang for="rust">
 
 ```rust
 use std::io::Write;
 let mut s = std::os::unix::net::UnixStream::connect(taunus_clockd::socket())?;
 writeln!(s, "{}", serde_json::json!({"timer": "start", "ms": 10 * 60_000}))?;
 ```
+
+</Lang>
+<Lang for="csharp">
+
+```csharp
+using var clock = new Taunus.Clockd.ClockdClient();
+clock.Start();
+clock.StartTimer(10 * 60_000);
+```
+
+</Lang>
+<Lang for="ruby">
+
+```ruby
+clock = Taunus::Clockd::Client.new
+clock.start
+clock.start_timer(10 * 60_000)
+```
+
+</Lang>
 
 //2bi: any program can schedule its own wake-ups (`{"schedule": {"at_ms": …, "notify": "org.taunus.Hello"}}`): the
 service starts or notifies that program at the time, so programs don't have to keep running to act later. Today
