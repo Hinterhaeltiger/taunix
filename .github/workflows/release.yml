@@ -1,0 +1,164 @@
+# A release: the root filesystem image of each device (release build, no Google sign-in) and tdt for Linux PCs (x86_64 and aarch64, glibc and musl).
+# Start it by pushing a tag (v1.2.3) or by hand (Actions > release > Run workflow). Either way the GitHub release
+# is a DRAFT: look at the files, then publish it yourself.
+# Not here: the kernel (out/boot.img, `cargo xtask kernel`) and debug builds (their images carry SSH and su).
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the draft release (when not started by a tag)
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RUST: 1.95.0 # as in tools/ci/check.sh
+
+jobs:
+  rootfs:
+    name: rootfs (${{ matrix.device }})
+    # the image is built on x86_64 (image/build-rootfs.sh uses the x86_64 apk.static) and the programs are
+    # cross-compiled against the Alpine sysroot of image/build-sysroot.sh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [athena, tabs6lite]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/work/cargo-target
+          key: release-${{ matrix.device }}-${{ hashFiles('Cargo.lock', 'tools/*/Cargo.lock') }}
+          restore-keys: release-${{ matrix.device }}-
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang lld llvm pkg-config e2fsprogs pigz curl libfontconfig-dev libxkbcommon-dev
+          # image/build-*.sh run in a user namespace (unshare --map-auto): Ubuntu 24.04 restricts those by default
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          grep -q "^$USER:" /etc/subuid || echo "$USER:100000:65536" | sudo tee -a /etc/subuid
+          grep -q "^$USER:" /etc/subgid || echo "$USER:100000:65536" | sudo tee -a /etc/subgid
+          rustup toolchain install "$RUST" --profile minimal --target aarch64-unknown-linux-musl
+          rustup default "$RUST"
+      - name: Build settings
+        run: |
+          # `work` is a link to the build directory of the developer's machine: point it at the runner
+          mkdir -p "$RUNNER_TEMP/work"
+          ln -sfn "$RUNNER_TEMP/work" work
+          # a release build without Google sign-in (the OAuth client of an image can be read out of it)
+          printf 'DEVICE=%s\nBUILD_TYPE=release\n' '${{ matrix.device }}' > build.conf
+      - name: Alpine downloads and the sysroot
+        run: |
+          # what image/build-rootfs.sh fetches first, so the sysroot can be built before the programs
+          mirror=https://dl-cdn.alpinelinux.org/alpine
+          branch=$(sed -n 's/^ALPINE_BRANCH=//p' image/build-rootfs.sh)
+          ver=$(sed -n 's/^ALPINE_VER=//p' image/build-rootfs.sh)
+          sum=$(sed -n 's/^MINIROOTFS_SHA256=//p' image/build-rootfs.sh)
+          dl="$RUNNER_TEMP/work/rootfs-build/dl"
+          mkdir -p "$dl"
+          curl -fsSL --retry 3 -o "$dl/minirootfs.tar.gz" "$mirror/$branch/releases/aarch64/alpine-minirootfs-$ver-aarch64.tar.gz"
+          echo "$sum  $dl/minirootfs.tar.gz" | sha256sum -c --quiet -
+          idx=$(curl -fsSL "$mirror/$branch/main/x86_64/APKINDEX.tar.gz" | tar -xzO APKINDEX)
+          apk=$(printf '%s\n' "$idx" | awk -v RS= '/\nP:apk-tools-static\n/' | sed -n 's/^V://p')
+          curl -fsSL --retry 3 -o "$dl/apk-tools-static.apk" "$mirror/$branch/main/x86_64/apk-tools-static-$apk.apk"
+          tar -xzf "$dl/apk-tools-static.apk" -C "$dl" sbin/apk.static 2>/dev/null
+          mv "$dl/sbin/apk.static" "$dl/apk.static" && rmdir "$dl/sbin"
+          image/build-sysroot.sh
+      - name: Image
+        # the unit tests run in the build workflow, which a tag should have passed
+        run: cargo xtask rootfs --no-test
+      - name: Collect
+        run: |
+          out="$RUNNER_TEMP/work/out"
+          mkdir -p dist
+          cp "$out/rootfs.img.gz" "dist/taunus-${{ matrix.device }}-rootfs.img.gz"
+          cp "$out/rootfs.build" "dist/taunus-${{ matrix.device }}-rootfs.build"
+          (cd dist && sha256sum "taunus-${{ matrix.device }}-rootfs.img.gz" > "taunus-${{ matrix.device }}-rootfs.img.gz.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rootfs-${{ matrix.device }}
+          path: dist/*
+          if-no-files-found: error
+
+  tdt:
+    # glibc builds have the control window (tdt control); musl builds are static and without it (a static program
+    # cannot load the graphics libraries). Each is built on a runner of its own architecture.
+    name: tdt (${{ matrix.arch }}, ${{ matrix.libc }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, libc: glibc, runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { arch: x86_64, libc: musl, runner: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { arch: aarch64, libc: glibc, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { arch: aarch64, libc: musl, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          if [ '${{ matrix.libc }}' = musl ]; then sudo apt-get update -q && sudo apt-get install -y -q musl-tools; fi
+          rustup toolchain install "$RUST" --profile minimal --target '${{ matrix.target }}'
+          rustup default "$RUST"
+      - name: Build
+        # the root .cargo/config.toml puts the target directory behind the `work` link of the developer's machine and
+        # sets the device's link flags for aarch64 musl: the target directory is given here, the flags are cleared
+        working-directory: tools/tdt
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/tdt-target
+          RUSTFLAGS: ""
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+        run: |
+          features=
+          [ '${{ matrix.libc }}' = musl ] && features=--no-default-features
+          cargo build --release --locked --target '${{ matrix.target }}' --bin tdt $features
+      - name: Collect
+        run: |
+          name="tdt-linux-${{ matrix.arch }}-${{ matrix.libc }}"
+          mkdir -p dist
+          cp "$RUNNER_TEMP/tdt-target/${{ matrix.target }}/release/tdt" "dist/$name"
+          (cd dist && sha256sum "$name" > "$name.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tdt-${{ matrix.arch }}-${{ matrix.libc }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [rootfs, tdt]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # the draft release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+        run: |
+          [ -n "$TAG" ] || { echo "no tag: start the workflow from a tag or give one" >&2; exit 1; }
+          ls -l dist
+          gh release create "$TAG" --draft --title "$TAG" --target "$GITHUB_SHA" \
+            --notes "Root filesystem images (release build, one per device; flash with \`cargo xtask deploy\`) and tdt for Linux PCs (x86_64 and aarch64, glibc and static musl). Check the .sha256 files." \
+            dist/*
