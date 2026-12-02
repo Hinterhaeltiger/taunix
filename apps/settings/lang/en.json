@@ -124,7 +124,7 @@
   "developer.no-computers": "No computers yet",
   "developer.no-other-apps": "No other apps installed",
   "developer.not-supported": "Not supported",
-  "developer.refresh-footer": "Experimental: how often the display is redrawn. Can lead to wrong colors or flickeringExperiEEEEEEEEeeeeeeesdcxcyx<  123opi23905u <1 12349ß    dfffdgdfgdfgdgdfgdfgdfgdfijjjjjjjjjjkijasDJKHASKJDHAKJSDHJKKJNKJNJKNJKNKJNKNJKNJKNJKNKNJKSDFSDFSDFSDSDFSDSDOASJNOupihn19pß9021ui190ß210ß120ß0ß0ß0ß0ßlksldkfslödkflösdkflösdkfoifvc m,m,. m,dxcm,sdm,m,m,sdfsadssad A restart brings back the normal rate.",
+  "developer.refresh-footer": "Experimental: how often the display is redrawn. Can lead to wrong colors or flickering. A restart brings back the normal rate.",
   "developer.refresh-rate": "Refresh rate",
   "developer.refresh-unsupported": "The device cannot change its refresh rate.",
   "developer.root-debug-footer": "Debug build: rooted debugging lets every allowed computer run commands as root (tdt --root), over USB and Wi-Fi. After a restart you are asked again whether to keep it on.",
