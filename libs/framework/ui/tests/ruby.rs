@@ -9,10 +9,12 @@ fn ruby_smoke() {
         eprintln!("no ruby: skipped");
         return;
     }
-    // target/<profile>/deps/ruby-<hash> -> target/<profile>/libtaunus_ui.so
+    // next to target/<profile>/deps/ruby-<hash> (workspace builds), or in target/<profile> (this crate's own)
     let exe = std::env::current_exe().unwrap();
-    let lib = exe.parent().and_then(Path::parent).unwrap().join("libtaunus_ui.so");
-    assert!(lib.is_file(), "{} is not built", lib.display());
+    let deps = exe.parent().unwrap();
+    let dirs = [deps, deps.parent().unwrap()];
+    let lib = dirs.iter().map(|d| d.join("libtaunus_ui.so")).find(|l| l.is_file());
+    let lib = lib.unwrap_or_else(|| panic!("libtaunus_ui.so is not built in {} or its parent", deps.display()));
     let sdk = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../sdk/ruby");
     let out = Command::new("ruby")
         .current_dir(&sdk)
