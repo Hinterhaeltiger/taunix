@@ -1,4 +1,4 @@
-import { Theme, Focus, FocusDir, FormFactor, Icon, IconButton } from "@taunix/index.slint";
+import { Theme, Focus, FocusDir, FormFactor, Icon, IconButton, Tappable } from "@taunix/index.slint";
 import { WebView, WebPage } from "@browser/webview.slint";
 
 export { Theme, Focus, FocusDir, FormFactor, WebPage }
@@ -14,7 +14,12 @@ component Address inherits Rectangle {
     border-width: typing ? 2px : 0;
     border-color: Theme.accent;
 
-    TouchArea {
+    // a focus stop too (remote, keyboard): OK starts typing
+    tap := Tappable {
+        width: 100%;
+        height: 100%;
+        radius: root.border-radius;
+        label: @tr("browser.search-placeholder");
         clicked => {
             input.text = WebPage.url == "about:blank" ? "" : WebPage.url;
             input.focus();
@@ -43,7 +48,22 @@ component Address inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
             }
+            // Escape while typing: back to the address bar (not the app's Back)
+            FocusScope {
+                width: 100%;
+                height: 100%;
+                focus-on-tab-navigation: false;
+                key-pressed(e) => {
+                    if e.text == Key.Escape && typing {
+                        input.clear-focus();
+                        tap.focus();
+                        return accept;
+                    }
+                    reject
+                }
             input := TextInput {
+                width: 100%;
+                height: 100%;
                 visible: typing;
                 color: Theme.text;
                 font-size: Theme.body;
@@ -56,6 +76,7 @@ component Address inherits Rectangle {
                     root.go(self.text);
                     self.clear-focus();
                 }
+            }
             }
         }
         if typing: IconButton {
@@ -122,7 +143,10 @@ export component BrowserWindow inherits Window {
         }
         Rectangle {
             vertical-stretch: 1;
-            WebView { width: 100%; height: 100%; }
+            // keys start on the page (TV: the arrow)
+            focus-default := Rectangle {
+                WebView { width: 100%; height: 100%; }
+            }
             if WebPage.error != "" && !WebPage.loading: Rectangle {
                 y: parent.height - self.height - 24px;
                 x: (parent.width - self.width) / 2;

@@ -17,6 +17,9 @@ use std::rc::Rc;
 
 /// The `ui` directory with `webview.slint`, for an embedding app's build.rs:
 /// `taunix_theme::build::compile_with("ui/app.slint", &[("browser", taunix_browser::SLINT_DIR)])`
+mod cursor;
+pub use cursor::Cursor;
+
 pub const SLINT_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/ui");
 
 /// What happens on the page (delivered on the Slint thread).
@@ -425,11 +428,23 @@ macro_rules! bind {
         use slint::ComponentHandle as _;
         let view: $crate::WebView = ($view).clone();
         let weak = $ui.as_weak();
+        let cursor = $crate::Cursor::new(view.clone(), move |x, y| {
+            if let Some(ui) = weak.upgrade() {
+                let p = ui.global::<WebPage>();
+                p.set_cursor_x(x);
+                p.set_cursor_y(y);
+            }
+        });
+        let weak = $ui.as_weak();
+        let c = cursor.clone();
         view.on_event(move |ev| {
             let Some(ui) = weak.upgrade() else { return };
             let p = ui.global::<WebPage>();
             match ev {
-                $crate::Event::Frame(img) => p.set_frame(img.clone()),
+                $crate::Event::Frame(img) => {
+                    p.set_frame(img.clone());
+                    c.frame();
+                }
                 $crate::Event::Url(u) => p.set_url(u.as_str().into()),
                 $crate::Event::Title(t) => p.set_title(t.as_str().into()),
                 $crate::Event::Progress(x) => p.set_progress(*x),
@@ -441,6 +456,7 @@ macro_rules! bind {
                 }
                 $crate::Event::History { back, forward } => {
                     p.set_can_back(*back);
+                    c.history(*back);
                     p.set_can_forward(*forward);
                 }
                 $crate::Event::Editing(e) => p.set_editing(*e),
@@ -467,7 +483,12 @@ macro_rules! bind {
         let v = view.clone();
         p.on_text(move |t| v.text(&t));
         let v = view.clone();
-        p.on_resized(move |w, h| v.resize(w, h));
+        let c = cursor.clone();
+        p.on_resized(move |w, h| {
+            v.resize(w, h);
+            c.resized(w, h);
+        });
+        p.on_cursor_key(move |t, pressed, repeat| cursor.key(&t, pressed, repeat));
     }};
 }
 

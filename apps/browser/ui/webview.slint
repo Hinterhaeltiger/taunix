@@ -7,6 +7,9 @@
 //   Rust:      let web = taunix_browser::WebView::new("https://…")?;  taunix_browser::bind!(ui, web);
 //
 // One WebView per window: WebPage is its state (read it for title, url, loading, …) and its controls.
+// On TV the D-pad moves an arrow over the page (src/cursor.rs).
+
+import { Theme } from "@taunix/index.slint";
 
 export global WebPage {
     // page state (set from Rust)
@@ -31,6 +34,10 @@ export global WebPage {
     callback key(string, bool);
     callback text(string);
     callback resized(length, length);
+    // TV: the arrow (position set from Rust); a key for it, false = not taken (the focus moves on)
+    in property <length> cursor-x;
+    in property <length> cursor-y;
+    callback cursor-key(string, bool /* pressed */, bool /* repeat */) -> bool;
 }
 
 export component WebView inherits Rectangle {
@@ -45,6 +52,9 @@ export component WebView inherits Rectangle {
     changed height => { WebPage.resized(self.width, self.height); }
     init => { WebPage.resized(self.width, self.height); }
 
+    // TV: the page has the focus and no text field is being edited
+    property <bool> arrow: Theme.tv && fs.has-focus && !WebPage.editing;
+
     Image {
         width: 100%;
         height: 100%;
@@ -56,8 +66,16 @@ export component WebView inherits Rectangle {
         width: 100%;
         height: 100%;
         // keys go to the page, also while the hidden input has focus
-        capture-key-pressed(e) => { WebPage.key(e.text, true); accept }
-        capture-key-released(e) => { WebPage.key(e.text, false); accept }
+        capture-key-pressed(e) => {
+            if arrow { return WebPage.cursor-key(e.text, true, e.repeat) ? EventResult.accept : EventResult.reject; }
+            WebPage.key(e.text, true);
+            accept
+        }
+        capture-key-released(e) => {
+            if arrow { return WebPage.cursor-key(e.text, false, false) ? EventResult.accept : EventResult.reject; }
+            WebPage.key(e.text, false);
+            accept
+        }
         TouchArea {
             width: 100%;
             height: 100%;
@@ -90,5 +108,17 @@ export component WebView inherits Rectangle {
                 }
             }
         }
+    }
+    if arrow: Path {
+        x: WebPage.cursor-x - 2px;
+        y: WebPage.cursor-y - 2px;
+        width: 30px;
+        height: 40px;
+        viewbox-width: 15;
+        viewbox-height: 20;
+        commands: "M1 1 L1 16 L5 12.5 L8 19 L10.5 18 L7.6 11.6 L13 11.6 Z";
+        fill: #ffffff;
+        stroke: #000000;
+        stroke-width: 1.5px;
     }
 }
