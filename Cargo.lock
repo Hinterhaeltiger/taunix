@@ -5208,6 +5208,7 @@ dependencies = [
  "taunus-core",
  "taunus-i18n",
  "taunus-ringtones",
+ "toml",
 ]
 
 [[package]]

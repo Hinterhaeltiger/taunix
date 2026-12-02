@@ -162,34 +162,41 @@ fn ui(c: &Config, force: bool) -> Result<()> {
     Ok(())
 }
 
-fn tdt(c: &Config, force: bool) -> Result<()> {
-    let dir = c.root.join("tools/tdt");
+/// A tool in tools/ (a workspace of its own) and the files outside it that its tests read.
+const TOOLS: &[(&str, &[&str])] = &[("tdt", &[]), ("apigen", &["session", "sdk"]), ("cargo-taunus", &[])];
+
+fn tool(c: &Config, force: bool, name: &str, extra: &[&str]) -> Result<()> {
+    let dir = c.root.join("tools").join(name);
     let mut h = Hash::default();
     h.text(&run::output(Command::new("rustc").arg("-V").current_dir(&dir))?).path(&dir)?;
+    for e in extra {
+        h.path(&c.root.join(e))?;
+    }
     let (h, stamps) = (h.finish(), Stamps::new(&c.base));
-    if !force && stamps.same("test-tdt", &h) {
-        say("tdt tests: nothing changed since they passed");
+    let stamp = format!("test-{name}");
+    if !force && stamps.same(&stamp, &h) {
+        say(&format!("{name} tests: nothing changed since they passed"));
         return Ok(());
     }
-    say("tdt tests");
+    say(&format!("{name} tests"));
     let o = run::cargo(&dir)
         .args(["test", "--release", &run::jobs(), "-q"])
-        .env("CARGO_TARGET_DIR", c.base.join("cargo-target/tdt"))
+        .env("CARGO_TARGET_DIR", c.base.join("cargo-target").join(name))
         .stderr(Stdio::inherit())
         .output()
         .map_err(|e| format!("cargo: {e}"))?;
     let text = String::from_utf8_lossy(&o.stdout);
     if !o.status.success() {
         eprintln!("{text}");
-        return Err("tests failed: tdt".into());
+        return Err(format!("tests failed: {name}"));
     }
-    eprintln!("  tdt: {} passed", passed(&text));
-    stamps.save("test-tdt", &h)
+    eprintln!("  {name}: {} passed", passed(&text));
+    stamps.save(&stamp, &h)
 }
 
 pub fn all(c: &Config, force: bool) -> Result<()> {
     ui(c, force)?;
-    tdt(c, force)
+    TOOLS.iter().try_for_each(|(name, extra)| tool(c, force, name, extra))
 }
 
 #[cfg(test)]
