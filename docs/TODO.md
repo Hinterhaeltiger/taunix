@@ -24,6 +24,15 @@ Follow-ups from that work:
 - [ ] **Still athena-only in the build**: tools/xtask/src/flash.rs and the Wi-Fi firmware copy in image/build-rootfs.sh; the kernel steps (devices/athena/kernel) still assume TECHO5
 - [ ] **`session/shell/src/overlays.rs` is 696 lines** → split (CLAUDE.md code style)
 
+## Raspberry Pi 4 (rpi4, rpi4-touch; notes: docs/ports/rpi4.md)
+
+- [ ] **Start the image on a Pi** and fix what the open questions in docs/ports/rpi4.md turn up (firmware loads `vmlinuz-rpi`, `vc4` before the splash, GPU rendering, sound card, `rpi4-touch` orientation and controller name)
+- [ ] **Grow `/data` to the card** at the first start (the user partition is 2 GiB): extend the DOS partition and `resize2fs`
+- [ ] **`tdt` for release builds without USB**: a Pi 4 has no USB gadget port; rooted debugging needs a network path with the same checks (pinned keys, passcode)
+- [ ] **Updates without `deploy`**: `taunus-flash` writes GPT partitions; a Pi image needs its own update (write the root partition from the running system, boot files too) or a new card
+- [ ] **HDMI-CEC remote input**, analog and USB audio, camera connector
+- [ ] **`xtask deploy`/`flash` and `taunus-flash` still assume a flash device with GPT names**: refuse clearly for `rpi4*`
+
 ## 2. Security: release blockers (P0)
 
 Done, not yet tested on the device (see D18-D21):

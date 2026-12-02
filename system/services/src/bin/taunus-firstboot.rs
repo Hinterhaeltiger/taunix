@@ -188,6 +188,10 @@ fn main() {
             run(&["rc-update", "add", s, level]);
         }
     }
+    // a device with a wired network port (its overlay's /etc/network/interfaces says so): bring it up
+    if std::fs::read_to_string("/etc/network/interfaces").is_ok_and(|t| t.lines().any(|l| l.trim() == "auto eth0")) {
+        run(&["rc-update", "add", "networking", "boot"]);
+    }
     // debug builds only (release images have no openssh or tdtd service)
     if Path::new("/etc/init.d/sshd").exists() {
         run(&["rc-update", "add", "sshd", "default"]);

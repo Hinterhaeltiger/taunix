@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [athena, tabs6lite]
+        device: [athena, tabs6lite, rpi4, rpi4-touch]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -78,15 +78,24 @@ jobs:
           mv "$dl/sbin/apk.static" "$dl/apk.static" && rmdir "$dl/sbin"
           image/build-sysroot.sh
       - name: Image
-        # the unit tests run in the build workflow, which a tag should have passed
-        run: cargo xtask rootfs --no-test
+        # the unit tests run in the build workflow, which a tag should have passed. A Raspberry Pi gets a whole SD card
+        # image (partition table, boot partition, root, user partition), the other devices the root filesystem
+        run: |
+          case '${{ matrix.device }}' in
+            rpi*) cargo xtask sdcard --no-test ;;
+            *) cargo xtask rootfs --no-test ;;
+          esac
       - name: Collect
         run: |
           out="$RUNNER_TEMP/work/out"
+          dev='${{ matrix.device }}'
           mkdir -p dist
-          cp "$out/rootfs.img.gz" "dist/taunus-${{ matrix.device }}-rootfs.img.gz"
-          cp "$out/rootfs.build" "dist/taunus-${{ matrix.device }}-rootfs.build"
-          (cd dist && sha256sum "taunus-${{ matrix.device }}-rootfs.img.gz" > "taunus-${{ matrix.device }}-rootfs.img.gz.sha256")
+          case "$dev" in
+            rpi*) cp "$out/sdcard-$dev.img.gz" "dist/taunus-$dev-sdcard.img.gz"; name="taunus-$dev-sdcard.img.gz" ;;
+            athena) cp "$out/rootfs.img.gz" "dist/taunus-$dev-rootfs.img.gz"; cp "$out/rootfs.build" "dist/taunus-$dev-rootfs.build"; name="taunus-$dev-rootfs.img.gz" ;;
+            *) cp "$out/rootfs-$dev.img.gz" "dist/taunus-$dev-rootfs.img.gz"; cp "$out/rootfs-$dev.build" "dist/taunus-$dev-rootfs.build"; name="taunus-$dev-rootfs.img.gz" ;;
+          esac
+          (cd dist && sha256sum "$name" > "$name.sha256")
       - uses: actions/upload-artifact@v4
         with:
           name: rootfs-${{ matrix.device }}
@@ -160,5 +169,5 @@ jobs:
           [ -n "$TAG" ] || { echo "no tag: start the workflow from a tag or give one" >&2; exit 1; }
           ls -l dist
           gh release create "$TAG" --draft --title "$TAG" --target "$GITHUB_SHA" \
-            --notes "Root filesystem images (release build, one per device; flash with \`cargo xtask deploy\`) and tdt for Linux PCs (x86_64 and aarch64, glibc and static musl). Check the .sha256 files." \
+            --notes "System images (release build, one per device: a root filesystem for the Echo Show and the tablet, an SD card image for the Raspberry Pi) and tdt for Linux PCs (x86_64 and aarch64, glibc and static musl). Check the .sha256 files." \
             dist/*

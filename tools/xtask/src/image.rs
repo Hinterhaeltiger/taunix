@@ -10,7 +10,15 @@ fn techo5(c: &Config) -> PathBuf {
     c.base.join("techo5")
 }
 
+/// Whether the device has a kernel build of its own (athena); the Raspberry Pi's kernel is an Alpine package.
+pub fn has_kernel(c: &Config) -> bool {
+    c.devdir.join("kernel/build-kernel.sh").is_file()
+}
+
 pub fn kernel(c: &Config) -> Result<()> {
+    if !has_kernel(c) {
+        return Err(format!("{} has no kernel build (devices/{}/kernel): its kernel comes with the image", c.device, c.device));
+    }
     let t5 = techo5(c);
     if !t5.is_dir() {
         return Err(format!("TECHO5 checkout missing: {}", t5.display()));
@@ -41,7 +49,12 @@ fn inputs(c: &Config) -> Result<String> {
         h.path(&c.root.join(p))?;
     }
     h.path(&c.stage(""))?;
-    h.path(&c.devdir)?.path(&c.base.join("kbuild/ramdisk-firmware"))?;
+    for d in c.device_dirs() {
+        h.path(d)?;
+    }
+    if c.devdir.join("kernel").is_dir() {
+        h.path(&c.base.join("kbuild/ramdisk-firmware"))?;
+    }
     if c.debug {
         // the SSH key debug images allow (build-rootfs.sh)
         let key = std::env::var_os("PUBKEY").map(PathBuf::from);
@@ -62,7 +75,7 @@ pub fn rootfs(c: &Config, force: bool, no_test: bool) -> Result<()> {
     programs::tdt(c)?;
     programs::ui(c)?;
     let (img, gz) = (c.rootfs("img"), c.rootfs("img.gz"));
-    let step = format!("rootfs-{}", c.build_type());
+    let step = format!("rootfs-{}-{}", c.device, c.build_type());
     let stamps = Stamps::new(&c.base);
     let hash = inputs(c)?;
     let complete = [&img, &gz, &c.rootfs("sha256"), &c.rootfs("build")].iter().all(|p| p.is_file());

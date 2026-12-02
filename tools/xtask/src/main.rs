@@ -8,6 +8,7 @@ mod flash;
 mod image;
 mod programs;
 mod run;
+mod sdcard;
 mod sdk;
 mod stamp;
 mod sync;
@@ -23,6 +24,9 @@ cargo xtask <command> [--force]
   rootfs [--no-test]
                   build the root filesystem image -> out/rootfs.img (debug builds: out/rootfs-debug.img);
                   --no-test: not the unit tests first (CI runs them in its own job)
+  sdcard [--no-test]
+                  the SD card image of a Raspberry Pi device (rpi4, rpi4-touch): partition table, boot partition,
+                  root filesystem, user partition -> out/sdcard-<device>.img(.gz); builds the rootfs first
   all             kernel (only if missing or its inputs are newer) + rootfs
   check           sanity-check the built image without booting it
   tdt             build tdt (PC tool, symlinked into ~/.local/bin) and tdtd (device daemon)
@@ -61,7 +65,7 @@ fn parse(args: &[String]) -> Result<Args> {
         match (a.command.as_str(), x.as_str()) {
             (_, "--force") | ("test", "--all") => a.force = true,
             ("deploy", "--boot") => a.boot = true,
-            ("rootfs" | "all", "--no-test") => a.no_test = true,
+            ("rootfs" | "all" | "sdcard", "--no-test") => a.no_test = true,
             ("deploy", "--wipe-data") => a.wipe_data = true,
             ("flash", "--restore") => a.restore = Some(it.next().ok_or("--restore needs the backup dir")?.clone()),
             (c, x) => return Err(format!("unknown {c} option {x}")),
@@ -71,7 +75,7 @@ fn parse(args: &[String]) -> Result<Args> {
 }
 
 fn execute(a: &Args) -> Result<()> {
-    let known = ["kernel", "rootfs", "all", "check", "tdt", "ui", "sdk", "test", "sync", "deploy", "flash", "status"];
+    let known = ["kernel", "rootfs", "all", "check", "tdt", "ui", "sdk", "sdcard", "test", "sync", "deploy", "flash", "status"];
     if !known.contains(&a.command.as_str()) {
         eprintln!("{HELP}");
         std::process::exit(2);
@@ -89,19 +93,25 @@ fn execute(a: &Args) -> Result<()> {
         "kernel" => image::kernel(&c),
         "rootfs" => image::rootfs(&c, a.force, a.no_test),
         "all" => {
-            if image::kernel_stale(&c) || a.force {
+            if !image::has_kernel(&c) {
+                say(&format!("{}: no kernel of its own (the image brings it)", c.device));
+            } else if image::kernel_stale(&c) || a.force {
                 image::kernel(&c)?;
             } else {
                 say("kernel up to date (out/boot.img)");
             }
             image::rootfs(&c, a.force, a.no_test)
         }
+        "sdcard" => sdcard::build(&c, a.force, a.no_test),
         "check" => check::image(&c),
         "tdt" => programs::tdt(&c),
         "ui" => programs::ui(&c),
         "sdk" => sdk::generate(&c, a.force),
         "test" => tests_run::all(&c, a.force),
         "sync" => sync::live(&c, a.force),
+        "deploy" | "flash" if c.device_dirs().iter().any(|d| d.join("boot/config.txt").is_file()) => {
+            Err(format!("{} boots from an SD card: write a new one (cargo xtask sdcard), there is no deploy or flash", c.device))
+        }
         "deploy" => device::deploy(&c, a.boot, a.wipe_data),
         "flash" => flash::images(&c),
         _ => unreachable!(),

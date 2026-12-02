@@ -105,9 +105,11 @@ pub fn image(c: &Config) -> Result<()> {
     if !img.ask("cat /usr/share/taunus/device.toml").lines().any(|l| l == id) {
         bad.push(format!("/usr/share/taunus/device.toml is not the profile of {}", c.device));
     }
-    let overlay = c.devdir.join("overlay");
     let mut own = Vec::new();
-    files(&overlay, &overlay, &mut own);
+    for d in c.device_dirs() {
+        let overlay = d.join("overlay");
+        files(&overlay, &overlay, &mut own);
+    }
     for f in own.iter().filter(|f| !img.has(&format!("/{f}"))) {
         bad.push(format!("MISSING /{f} ({} overlay)", c.device));
     }

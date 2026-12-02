@@ -12,6 +12,7 @@ Taunus Linux is installed on a device's own storage, replacing what runs there. 
 |---|---|---|
 | Amazon Echo Show 8 (2nd gen, codename `athena`) | works | [Echo Show 8](athena) |
 | Samsung Galaxy Tab S6 Lite (Wi-Fi, `tabs6lite`) | port in progress | [Galaxy Tab S6 Lite](tabs6lite) |
+| Raspberry Pi 4 (`rpi4`, `rpi4-touch`) | experimental, untested on hardware | [Raspberry Pi 4](rpi4) |
 
 A new device is added with a *device profile*, so the system and its apps stay the same across devices; see
 [Porting to a new device](../developer/system/porting).
@@ -35,7 +36,7 @@ with a tuning table from your own device), so today the install guides start fro
 
 | | When | Tool |
 |---|---|---|
-| **First install** | the device runs its original system, or nothing | a recovery environment (TWRP) and `cargo xtask flash` |
+| **First install** | the device runs its original system, or nothing | a recovery environment (TWRP) and `cargo xtask flash`; a Raspberry Pi: write an SD card |
 | **Update** | the device already runs Taunus | `cargo xtask deploy` over USB; user data stays |
 
 After either, the device restarts twice: the second start runs the package scripts with a progress bar

@@ -11,6 +11,8 @@ pub struct Config {
     pub debug: bool,
     pub device: String,
     pub devdir: PathBuf,
+    /// the device this one extends (devices/<id>/extends): its overlay, packages and boot files apply first
+    pub parent: Option<PathBuf>,
     /// (client id, secret); None: built without Google sign-in
     pub google: Option<(String, String)>,
     pub conf_file: PathBuf,
@@ -66,6 +68,16 @@ impl Config {
         if !devdir.join("device.toml").is_file() {
             return Err(format!("{conf}: DEVICE={device}, but there is no {}/device.toml", devdir.display()));
         }
+        let parent = match std::fs::read_to_string(devdir.join("extends")) {
+            Ok(id) => {
+                let dir = root.join("devices").join(id.trim());
+                if !dir.join("device.toml").is_file() {
+                    return Err(format!("{}/extends: there is no device {}", devdir.display(), id.trim()));
+                }
+                Some(dir)
+            }
+            Err(_) => None,
+        };
         let google = match (value(&text, "GOOGLE_CLIENT_ID"), value(&text, "GOOGLE_CLIENT_SECRET")) {
             (id, secret) if !id.is_empty() && !secret.is_empty() => Some((id, secret)),
             (id, secret) if id.is_empty() && secret.is_empty() => None,
@@ -73,7 +85,7 @@ impl Config {
         };
         let out = base.join("out");
         std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
-        Ok(Config { root, base, out, debug, device, devdir, google, conf_file })
+        Ok(Config { root, base, out, debug, device, devdir, parent, google, conf_file })
     }
 
     pub fn build_type(&self) -> &'static str {
@@ -84,15 +96,30 @@ impl Config {
         }
     }
 
-    /// out/rootfs[-debug].<ext>
+    /// out/rootfs[-<device>][-debug].<ext>: athena (the first device) keeps the plain name, any other device has its own
+    /// files, so building for one never replaces the image of another
     pub fn rootfs(&self, ext: &str) -> PathBuf {
-        self.out.join(format!("rootfs{}.{ext}", if self.debug { "-debug" } else { "" }))
+        let device = if self.device == "athena" { String::new() } else { format!("-{}", self.device) };
+        self.out.join(format!("rootfs{device}{}.{ext}", if self.debug { "-debug" } else { "" }))
     }
 
+    /// The device folders that make the image, the one it extends first.
+    pub fn device_dirs(&self) -> Vec<&Path> {
+        self.parent.iter().chain(std::iter::once(&self.devdir)).map(PathBuf::as_path).collect()
+    }
+
+    /// image/packages.txt and the packages.txt of the device folders.
     pub fn packages(&self) -> Result<Vec<String>> {
-        let p = self.root.join("image/packages.txt");
-        let text = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-        Ok(packages(&text, self.build_type()))
+        let mut all = Vec::new();
+        let files = std::iter::once(self.root.join("image/packages.txt")).chain(self.device_dirs().into_iter().map(|d| d.join("packages.txt")));
+        for p in files {
+            match std::fs::read_to_string(&p) {
+                Ok(text) => all.extend(packages(&text, self.build_type())),
+                Err(_) if !p.ends_with("image/packages.txt") => {}
+                Err(e) => return Err(format!("{}: {e}", p.display())),
+            }
+        }
+        Ok(all)
     }
 
     /// What the build puts into the image beside image/rootfs: programs and downloads.

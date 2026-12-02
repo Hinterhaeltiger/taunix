@@ -37,6 +37,9 @@ while getopts o:k:w: o; do case $o in
 	o) OUT=$OPTARG ;; k) PUBKEY=$OPTARG ;; w) WORK=$OPTARG ;; *) exit 2 ;; esac; done
 case $BUILD_TYPE in release|debug) ;; *) echo "BUILD_TYPE must be release or debug, not '$BUILD_TYPE'" >&2; exit 2 ;; esac
 PROFILE=$ROOT/devices/$DEVICE/device.toml
+# a device can extend another (devices/<id>/extends): its overlay and packages apply first
+PARENT=$(cat "$ROOT/devices/$DEVICE/extends" 2>/dev/null || true)
+DEVDIRS="${PARENT:+$ROOT/devices/$PARENT }$ROOT/devices/$DEVICE"
 [ -f "$PROFILE" ] || { echo "no device profile $PROFILE (DEVICE=$DEVICE)" >&2; exit 2; }
 [ -d "$STAGE" ] || { echo "no built programs in $STAGE (run cargo xtask rootfs)" >&2; exit 2; }
 # the root filesystem's label (the device's fstab mounts it by label)
@@ -44,7 +47,9 @@ ROOT_LABEL=$(sed -n 's/^root_label *= *"\(.*\)".*/\1/p' "$PROFILE")
 [ -n "$ROOT_LABEL" ] || { echo "$PROFILE: no storage.root_label" >&2; exit 2; }
 
 # package list: packages.txt (# comments; a line tagged @debug / @release only goes into that build type)
-mapfile -t PACKAGES < <(sed 's/#.*//' "$HERE/packages.txt" \
+PACKAGE_FILES=("$HERE/packages.txt")
+for d in $DEVDIRS; do [ ! -f "$d/packages.txt" ] || PACKAGE_FILES+=("$d/packages.txt"); done
+mapfile -t PACKAGES < <(cat "${PACKAGE_FILES[@]}" | sed 's/#.*//' \
 	| awk -v t="$BUILD_TYPE" '{ k = 1; o = ""; for (i = 1; i <= NF; i++) { if ($i == "@debug") k = k && t == "debug"; else if ($i == "@release") k = k && t == "release"; else o = o " " $i } if (k) print o }' \
 	| tr -s ' \t' '\n' | grep .)
 
@@ -78,7 +83,7 @@ if [ "$BUILD_TYPE" != release ]; then
 	PUBKEY_TEXT=$(cat "$PUBKEY")
 	command -v tdt >/dev/null 2>&1 && TDT_PUBKEY=$(tdt key --hex 2>/dev/null || true)
 fi
-export WORK OUT HERE ROOT STAGE ALPINE_BRANCH MIRROR PUBKEY_TEXT TDT_PUBKEY TDT_HOST BUILD_ID BUILD_TYPE DEVICE ROOT_LABEL
+export DEVDIRS WORK OUT HERE ROOT STAGE ALPINE_BRANCH MIRROR PUBKEY_TEXT TDT_PUBKEY TDT_HOST BUILD_ID BUILD_TYPE DEVICE ROOT_LABEL
 export PKGS="${PACKAGES[*]}"
 
 # Everything below runs as "root" in a user namespace.
@@ -102,7 +107,9 @@ ln -sfn /var/cache/apk "$R/etc/apk/cache"
 # profile, the only place the programs learn about the hardware
 cp -a "$HERE/rootfs/." "$R/"
 cp -a "$STAGE/." "$R/"
-[ ! -d "$ROOT/devices/$DEVICE/overlay" ] || cp -a "$ROOT/devices/$DEVICE/overlay/." "$R/"
+for d in $DEVDIRS; do
+	[ ! -d "$d/overlay" ] || cp -a "$d/overlay/." "$R/"
+done
 install -D -m 644 "$ROOT/devices/$DEVICE/device.toml" "$R/usr/share/taunus/device.toml"
 # the ringtones (res/ringtones): readable by everyone, whatever mode the files have here
 mkdir -p "$R/usr/share/taunus/ringtones"
@@ -116,7 +123,7 @@ chmod 755 "$R/init" "$R/usr/local/sbin/"* "$R/etc/init.d/"* 2>/dev/null || true
 chmod 711 "$R/usr/local/bin/taunus-webview" "$R"/usr/libexec/webkitgtk-6.0/WebKit*Process 2>/dev/null || true
 
 # Wi-Fi firmware (athena: MT7663) also on the root, besides the boot ramdisk copy (from cargo xtask kernel)
-if [ -d "$WORK/../kbuild/ramdisk-firmware" ]; then
+if [ -d "$ROOT/devices/$DEVICE/kernel" ] && [ -d "$WORK/../kbuild/ramdisk-firmware" ]; then
 	mkdir -p "$R/lib/firmware" && cp -a "$WORK/../kbuild/ramdisk-firmware/." "$R/lib/firmware/"
 fi
 

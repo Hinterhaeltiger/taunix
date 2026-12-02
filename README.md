@@ -15,6 +15,7 @@ control); every screen works both ways.
 |---|---|
 | Amazon Echo Show 8 (2nd gen, `athena`) | works |
 | Samsung Galaxy Tab S6 Lite (`tabs6lite`) | port in progress, not installable yet |
+| Raspberry Pi 4 (`rpi4`, `rpi4-touch`) | experimental: the SD card image builds, not tested on a Pi yet |
 
 How to install on each: [Devices](https://docs.taunus-linux.org/devices).
 
