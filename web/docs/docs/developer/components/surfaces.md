@@ -1,8 +1,8 @@
 ---
 sidebar_position: 5
 title: Popups and surfaces
-langs: [rust]
-sidebar_class_name: lang-item lang-rust
+langs: [rust, ruby]
+sidebar_class_name: lang-item lang-rust lang-ruby
 ---
 
 # Popups and surfaces

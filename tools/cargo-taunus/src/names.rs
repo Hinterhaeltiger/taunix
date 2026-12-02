@@ -27,6 +27,26 @@ pub fn key(name: &str) -> String {
     name.to_ascii_lowercase().replace('_', "-")
 }
 
+/// Reverse-DNS app ID, the form of a D-Bus name: `com.example.MyApp` (two parts or more; each starts with a letter
+/// or `_`, then letters, digits, `_` and `-`).
+pub fn check_app_id(id: &str) -> Result<(), String> {
+    let part_ok = |p: &str| {
+        p.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    };
+    let parts: Vec<&str> = id.split('.').collect();
+    if id.len() <= 255 && parts.len() >= 2 && parts.iter().all(|p| part_ok(p)) {
+        Ok(())
+    } else {
+        Err(format!("\"{id}\" is not an app ID: use a reverse domain name like com.example.MyApp"))
+    }
+}
+
+/// The name a language model calls a function by: `my-app` → `my_app`.
+pub fn function_name(name: &str) -> String {
+    name.to_ascii_lowercase().replace('-', "_")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -38,5 +58,11 @@ mod tests {
         assert!(check_package("hello").is_ok());
         assert!(check_package("1app").is_err());
         assert!(check_package("a b").is_err());
+        assert!(check_app_id("com.example.MyApp").is_ok());
+        assert!(check_app_id("org.taunus.my_app-2").is_ok());
+        assert!(check_app_id("MyApp").is_err());
+        assert!(check_app_id("com..x").is_err());
+        assert!(check_app_id("com.1x").is_err());
+        assert_eq!(function_name("My-App"), "my_app");
     }
 }

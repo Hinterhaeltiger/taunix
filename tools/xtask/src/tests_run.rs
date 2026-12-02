@@ -19,6 +19,9 @@ const EXTRA: &[(&str, &str)] = &[
     ("taunus-i18n", "session"),
     ("taunus-i18n", "system"),
     ("taunus-i18n", "libs"),
+    // the Ruby binding and its smoke test, the hello app it compiles
+    ("taunus-ui", "sdk/ruby"),
+    ("taunus-ui", "apps/hello"),
 ];
 
 pub struct Package {

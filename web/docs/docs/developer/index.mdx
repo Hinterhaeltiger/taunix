@@ -28,10 +28,24 @@ the system itself.
 - **[Design guidelines](design/guidelines)**: the rules every screen follows.
 
 </Lang>
-<Lang for={['csharp', 'ruby']}>
+<Lang for="ruby">
+
+You write apps with a window in the Taunus design system — the same `.slint` files and widgets as Rust apps, the same
+look and behaviour — and programs that drive the device's services.
+
+- **[Apps in Ruby](apps/ruby)**: a window from a `.slint` file, properties, callbacks, lists, threads, texts.
+- **[UI components](components/overview)**: the design system: tokens and every widget.
+- **[Design guidelines](design/guidelines)**: the rules every screen follows.
+- **[SDK](sdk/)**: the services: [Clock](sdk/clockd), [Accounts](sdk/accountsd),
+  [Shell & passcode](sdk/shell-and-auth), [Voice](sdk/voice); [Concepts](sdk/concepts).
+- **[Reaching a device](getting-started/device-access)**: `tdt` to push your app and run it.
+- **[System](system/architecture)**: how the pieces fit and the [security model](system/security).
+
+</Lang>
+<Lang for="csharp">
 
 You write service clients: programs that drive the clock, the accounts, the voice assistant and the shell of a device.
-Windows with the Taunus look are written in Rust, so those parts of the docs are hidden.
+Windows with the Taunus look are written in Rust or Ruby for now, so those parts of the docs are hidden.
 
 - **[Start here](sdk/)**: your language, its project, a first program.
 - **[Concepts](sdk/concepts)**: connecting, events, requests, errors, threads.

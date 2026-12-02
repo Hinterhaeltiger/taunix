@@ -61,6 +61,27 @@ pub fn need_root() -> Result<()> {
     Ok(())
 }
 
+/// The `id` line of a device profile.
+fn profile_id(toml: &str) -> Option<String> {
+    let v = toml.lines().find_map(|l| l.trim_start().strip_prefix("id")?.trim_start().strip_prefix('='))?.trim();
+    Some(v.trim_matches('"').to_string()).filter(|v| !v.is_empty())
+}
+
+/// The connected device is the one this build is for: another device's image and profile find the wrong partitions.
+pub fn same_device(c: &Config) -> Result<()> {
+    let running = run::output(tdt().args(["shell", "cat /usr/share/taunus/device.toml 2>/dev/null; true"]))?;
+    let want = std::fs::read_to_string(c.devdir.join("device.toml")).ok().and_then(|t| profile_id(&t));
+    match (profile_id(&running), want) {
+        (Some(r), Some(w)) if r != w => Err(format!(
+            "the device is '{r}', this build is for '{w}' (DEVICE in {}): set DEVICE={r} there (or point TAUNUS_BUILD_CONF at \
+             another conf) and build its image",
+            c.conf_file.display()
+        )),
+        // an image without a profile (or a profile without an id): nothing to compare
+        _ => Ok(()),
+    }
+}
+
 fn last_build(c: &Config) -> String {
     std::fs::read_to_string(c.rootfs("build")).map_or_else(|_| "none".into(), |s| s.trim().to_string())
 }
@@ -100,6 +121,7 @@ pub fn deploy(c: &Config, boot: bool, wipe: bool) -> Result<()> {
     }
     let sum = std::fs::read_to_string(&sum).map_err(|e| format!("{}: {e}", sum.display()))?.trim().to_string();
     need_root()?;
+    same_device(c)?;
     say(&format!("deploy build {} to the device{}", last_build(c), if boot { " (+ boot image)" } else { "" }));
     root_shell("mountpoint -q /data").map_err(|_| "/data not mounted on the device")?;
     root_shell("mkdir -p /data/update && rm -f /data/update/*")?;
@@ -124,6 +146,16 @@ pub fn deploy(c: &Config, boot: bool, wipe: bool) -> Result<()> {
     let start = Instant::now();
     while reachable() {
         dots();
+        // taunus-flash gone with the device still up: it stopped before writing (its last line says why)
+        if !run::quiet(root().args(["shell", "pgrep -x taunus-flash"])) && reachable() {
+            let last = root_output("tail -1 /var/log/taunus-flash.log").unwrap_or_default();
+            if last.starts_with("ABORT") {
+                eprintln!();
+                // the update popup has no buttons: a new shell (its restart loop) takes it away
+                run::quiet(tdt().args(["shell", "pkill -x taunus-shell"]));
+                return Err(format!("taunus-flash stopped, nothing was written: {last}"));
+            }
+        }
         if start.elapsed() > Duration::from_secs(300) {
             eprintln!();
             let _ = root_shell("tail -20 /var/log/taunus-flash.log");
@@ -154,4 +186,16 @@ pub fn deploy(c: &Config, boot: bool, wipe: bool) -> Result<()> {
         if c.debug { " until you press Keep on the device" } else { ": turn it on in Settings > Developer (this computer, the passcode)" }
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::profile_id;
+
+    #[test]
+    fn profile_ids() {
+        assert_eq!(profile_id("# x\nid = \"athena\"\nname = \"Echo\"\n").as_deref(), Some("athena"));
+        assert_eq!(profile_id("name = \"x\"\n[usb]\nidle = 1\n"), None);
+        assert_eq!(profile_id(""), None);
+    }
 }

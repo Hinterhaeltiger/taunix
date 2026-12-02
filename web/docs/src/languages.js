@@ -3,7 +3,7 @@
 export const LANGUAGES = [
   {id: 'rust', label: 'Rust', blurb: 'Apps with a window, the whole platform'},
   {id: 'csharp', label: 'C#', blurb: 'Service clients, Native AOT'},
-  {id: 'ruby', label: 'Ruby', blurb: 'Service clients, standard library only'},
+  {id: 'ruby', label: 'Ruby', blurb: 'Apps with a window, service clients'},
 ];
 
 export const STORAGE_KEY = 'taunus-docs-lang';

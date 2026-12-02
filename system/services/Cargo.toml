@@ -19,6 +19,10 @@ name = "taunus-hwd"
 path = "src/bin/taunus-hwd.rs"
 
 [[bin]]
+name = "taunus-updated"
+path = "src/bin/taunus-updated.rs"
+
+[[bin]]
 name = "taunus-usb"
 path = "src/bin/taunus-usb.rs"
 
@@ -47,6 +51,12 @@ libc = "0.2"
 sha2 = "0.10"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 taunus-device = { path = "../../libs/platform/device" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+# same client as taunus-accountsd; no gzip: the image is downloaded as the bytes it is
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [dev-dependencies]
 tempfile = "3"

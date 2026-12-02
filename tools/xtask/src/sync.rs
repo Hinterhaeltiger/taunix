@@ -42,6 +42,7 @@ pub fn live(c: &Config, force: bool) -> Result<()> {
     programs::tdt(c)?;
     programs::ui(c)?;
     device::need_root()?;
+    device::same_device(c)?;
     // the packages (alpine-base vs busybox-suid), ssh and su differ: change the build type with an image
     let running = root_output("cat /etc/taunus-build 2>/dev/null || true")?;
     // programs and paths were renamed (taunix → taunus): an older image only takes a new image

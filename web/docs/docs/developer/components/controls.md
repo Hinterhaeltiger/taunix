@@ -1,8 +1,8 @@
 ---
 sidebar_position: 3
 title: Buttons and values
-langs: [rust]
-sidebar_class_name: lang-item lang-rust
+langs: [rust, ruby]
+sidebar_class_name: lang-item lang-rust lang-ruby
 ---
 
 # Buttons and values

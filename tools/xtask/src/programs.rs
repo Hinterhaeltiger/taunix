@@ -18,6 +18,7 @@ const PROGRAMS: &[(&str, &str, &str, u32)] = &[
     ("taunus-accounts", "taunus-accountsd", "bin", 0o755),
     ("taunus-calendar", "taunus-calendar", "bin", 0o755),
     ("taunus-cast", "taunus-castd", "bin", 0o755),
+    ("taunus-services", "taunus-servicesd", "bin", 0o755),
     ("taunus-browser", "taunus-browser", "bin", 0o755),
     // 0711: readable by no user program, so the kernel keeps it non-dumpable (taunus-keyd gives it the login key)
     ("taunus-browser", "taunus-webview", "bin", 0o711),
@@ -27,6 +28,7 @@ const PROGRAMS: &[(&str, &str, &str, u32)] = &[
     ("taunus-fb", "taunus-fb-bridge", "sbin", 0o755),
     // system services (system/services), root: hardware keys and power, USB gadget, /data, first boot, resolvconf for iwd
     ("taunus-system", "taunus-hwd", "sbin", 0o755),
+    ("taunus-system", "taunus-updated", "sbin", 0o755),
     ("taunus-system", "taunus-usb", "sbin", 0o755),
     ("taunus-system", "taunus-datamount", "sbin", 0o755),
     ("taunus-system", "taunus-firstboot", "sbin", 0o755),
@@ -103,6 +105,8 @@ pub fn ui(c: &Config) -> Result<()> {
     if c.debug {
         crates.extend(DEBUG_APPS.iter().map(|a| a.0));
     }
+    // libtaunus_ui.so: Slint windows for Ruby and C# apps (runtimes.rs)
+    crates.push("taunus-ui");
     let mut cargo = run::cargo(dir);
     cargo.args(["build", "--release", "-q", &run::jobs(), "--target", TARGET]);
     for p in &crates {
@@ -146,6 +150,7 @@ pub fn ui(c: &Config) -> Result<()> {
             }
         }
     }
+    new.extend(crate::runtimes::stage(c, &built)?);
     if flash_program(c)? {
         new.push("taunus-flash");
     }

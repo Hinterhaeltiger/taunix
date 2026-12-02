@@ -17,6 +17,7 @@ mod refresh;
 mod security;
 mod sound;
 mod sysinfo;
+mod update;
 
 pub fn connect(ui: &SettingsWindow) {
     display::connect(ui);
@@ -27,6 +28,7 @@ pub fn connect(ui: &SettingsWindow) {
     power::connect(ui);
     security::connect(ui);
     about::connect(ui);
+    update::connect(ui);
     developer::connect(ui);
     accounts::connect(ui);
     let net = network::connect(ui);
@@ -43,7 +45,10 @@ pub fn connect(ui: &SettingsWindow) {
             }
             3 => sound::refresh(&ui),
             5 => security::refresh(&ui),
-            7 => about::refresh(&ui),
+            7 => {
+                about::refresh(&ui);
+                update::refresh(&ui);
+            }
             8 => developer::refresh(&ui),
             9 => accounts::opened(&ui),
             10 => casting::refresh(&ui),

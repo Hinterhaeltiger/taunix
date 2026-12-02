@@ -1,5 +1,5 @@
 //! Taunus system services, run as root (one binary each, src/bin): taunus-hwd (hardware keys, power),
-//! taunus-usb (USB gadget), taunus-datamount (/data), taunus-firstboot, taunus-flash (system update), resolvconf,
+//! taunus-usb (USB gadget), taunus-datamount (/data), taunus-firstboot, taunus-flash (system update), taunus-updated (over-the-air updates), resolvconf,
 //! and the poweroff / reboot commands. The logic worth testing lives here; device facts come from taunus-device.
 pub mod block;
 pub mod datamount;
@@ -9,6 +9,7 @@ pub mod power;
 pub mod refresh;
 pub mod rename;
 pub mod resolv;
+pub mod update;
 
 use std::io::Write;
 use std::path::Path;

@@ -25,5 +25,7 @@ done) &
 (while :; do taunus-accountsd >/tmp/taunus-accountsd.log 2>&1; sleep 5; done) &
 # casting: speaker for phones (Bluetooth, AirPlay; Spotify in debug builds) as set in Settings > Casting (session/cast)
 (while :; do taunus-castd >/tmp/taunus-castd.log 2>&1; sleep 5; done) &
+# services of apps (session/services): runs ~/.local/share/taunus/services/<id>/ and /usr/share/taunus/services/<id>/
+(while :; do taunus-servicesd >/tmp/taunus-servicesd.log 2>&1; sleep 5; done) &
 # Restarted if it dies (e.g. while PipeWire restarts)
 (sleep 3; while :; do taunus-voice >/tmp/taunus-voice.log 2>&1; sleep 2; done) &

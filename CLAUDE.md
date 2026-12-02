@@ -64,7 +64,7 @@ device names, partitions or mixer controls. (Being introduced now; see docs/TODO
 
 **Session.** `pad` autologs in on tty1 → `dbus-run-session labwc` → `image/rootfs/etc/xdg/labwc/autostart` starts
 `taunus-shell` (restart loop), PipeWire/WirePlumber, Setup, and the user daemons (`taunus-clockd`,
-`taunus-accountsd`, `taunus-voice`). The shell is one process with many layer-shell surfaces (home, nav pill,
+`taunus-accountsd`, `taunus-voice`, `taunus-servicesd` which runs app services from `services/<id>/service.json`). The shell is one process with many layer-shell surfaces (home, nav pill,
 recents, lock, on-screen keyboard, dialogs, HUD) on the custom Slint platform in `libs/platform/wl`; normal apps
 (settings, chat, calendar, alarm, browser) are winit windows started through a security-context socket so
 they cannot use layer-shell/virtual input. Apps and tools steer the shell through its control socket
@@ -76,7 +76,9 @@ they cannot use layer-shell/virtual input. Apps and tools steer the shell throug
 `taunus_theme::apply!` and `taunus_theme::attach!` per window), `focus` (keyboard/remote focus engine behind
 `attach!`; theme widgets are its stops, element ids `focus-trap/-default/-group/-pane` mark containers), `devtools` (layout-bounds overlay + the socket `tdt layout` reads; every
 window registers), `nav` (navigation state machine), `wallpaper` (on-device renderer, accent colours).
-See `README.md` for the theming recipe and icon regeneration.
+See `README.md` for the theming recipe and icon regeneration. `libs/framework/ui` (`libtaunus_ui.so`) runs a `.slint`
+file through the Slint interpreter with the same setup as `taunus_app::main!` (Ruby's `Taunus::UI`, C# later); keep
+its `platform.rs` in step with `attach!`/`apply!`. `TAUNUS_SHOT=<png>` draws one frame (pixel parity checks).
 
 **Form factors.** One UI for touch (`tab`) and remote (`tv`): profile `form_factor`, Developer override,
 `TAUNUS_FORM_FACTOR`; Slint `Theme.tv`, Rust `taunus_core::form::form_factor()`. Every screen must work by keys:

@@ -181,7 +181,7 @@ fn main() {
         ("sysinit", &["devfs", "dmesg", "udev", "udev-trigger", "udev-settle", "taunus-splash"]),
         ("boot", &["loopback", "localmount", "hwclock", "modules", "sysctl", "hostname", "bootmisc", "syslog", "seedrng"]),
         ("shutdown", &["mount-ro", "killprocs"]),
-        ("default", &["dbus", "iwd", "bluetooth", "avahi-daemon", "chronyd", "seatd", "taunus-hwd", "taunus-keyd", "taunus-authd"]),
+        ("default", &["dbus", "iwd", "bluetooth", "avahi-daemon", "chronyd", "seatd", "taunus-hwd", "taunus-keyd", "taunus-authd", "taunus-updated"]),
     ];
     for (level, services) in levels {
         for s in services {

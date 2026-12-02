@@ -14,9 +14,9 @@ change it any time with the switch in the top bar, and a link can carry it (`?la
 
 ## Rust
 
-Rust is the language of the whole system, and the only one for **apps with a window**: the framework (`taunus-app`)
-gives you the window, the theme, focus and keys, translations and the developer tools. A Rust program can also talk
-to the services without a window.
+Rust is the language of the whole system. The framework (`taunus-app`) gives **apps with a window** the theme, focus
+and keys, translations and the developer tools. A Rust program can also be a [service](./services) or talk to the
+system's services without a window.
 
 - **A window with the Taunus look:** [Your first app](../apps/first-app), then [Slint](../apps/slint),
   [theming](../apps/theming), [translations](../apps/translations), [UI components](../components/overview).
@@ -26,8 +26,7 @@ to the services without a window.
 
 ```sh
 cargo install --git https://github.com/taunus-linux/taunix cargo-taunus
-cargo taunus new myapp          # a GUI app on the framework
-cd myapp && cargo taunus run    # a window on this computer
+cargo taunus new                # asks what to make, then writes ./NAME
 ```
 
 </Lang>
@@ -49,16 +48,16 @@ clock.Start();
 clock.SaveAlarm(new Alarm { Hour = 6, Minute = 30, Label = "Wake up", On = true });
 ```
 
-A window with the Taunus look is not available from C#; the on-screen part of a system is written in Rust.
+A C# program can also be a [service](./services) of its own. A window with the Taunus look is not available from C#
+yet.
 
 </Lang>
 <Lang for="ruby">
 
 ## Ruby
 
-A Ruby program is a **service client**: it has no window of its own, but it can drive the device's services — the
-clock, the online accounts, the voice assistant, the shell — from clients generated from each service's protocol.
-Ruby 3.0 or newer, standard library only: nothing to install but the SDK itself.
+The SDK's clients drive the device's services — the clock, the online accounts, the voice assistant, the shell — from
+Ruby, generated from each service's protocol. Ruby 3.0 or newer, standard library only.
 
 ```ruby
 require "taunus"
@@ -69,7 +68,7 @@ clock.start
 clock.save_alarm(Taunus::Clockd::Alarm.new(hour: 6, minute: 30, label: "Wake up", on: true))
 ```
 
-A window with the Taunus look is not available from Ruby; the on-screen part of a system is written in Rust.
+An app with a window uses `Taunus::UI` from the same SDK: see [Apps in Ruby](../apps/ruby).
 
 </Lang>
 
@@ -87,44 +86,53 @@ The system's own sockets (per-app keys, the passcode store, the debug daemon, th
 
 ## Set up a project
 
-<Lang for="rust">
-
-A service-only Rust program needs no framework: add `serde_json` and copy the client from [Concepts](./concepts). For
-a program with a window use `cargo taunus new` (above) and follow [Your first app](../apps/first-app).
-
-</Lang>
-<Lang for="csharp">
-
-The SDK is generated source in a checkout of taunix (there is no NuGet package yet). Scaffold a project that
-references it:
+Install the project tool once (it is a Rust program, so it needs a [Rust toolchain](https://rustup.rs); you never have
+to write Rust), then run it in the folder that will hold the project:
 
 ```sh
 cargo install --git https://github.com/taunus-linux/taunix cargo-taunus
-cargo taunus new myhelper --lang csharp --sdk-path ~/src/taunix
-cd myhelper && dotnet run
+cd ~/src
+cargo taunus new
 ```
 
-`cargo taunus` is the project scaffolder only: it is a Rust tool, so installing it needs a
-[Rust toolchain](https://rustup.rs), but you never write Rust. The generated `.csproj` has a `<ProjectReference>` to `sdk/csharp/Taunus.Sdk.csproj`. A native binary for the device:
+It asks one question after another and writes `./NAME`:
 
-```sh
-dotnet publish -r linux-musl-arm64 -p:PublishAot=true
+```text
+? What do you want to make?
+> GUI app — a window on the home screen
+  Service — runs in the background, other programs talk to it over a socket
+  AI function — something Chat can call (experimental, the format will change)
+? Name (package and folder): weather
+? App ID (the D-Bus-style name): (com.example.Weather)
+? Language:  Rust / Ruby / C#
+? Socket (in $XDG_RUNTIME_DIR): (weather.sock)
+  service in Ruby, com.example.Weather
+  weather/
+    service.rb  .gitignore  service.json  README.md
+? Create it? (Y/n)
 ```
+
+| Kind | Languages | Starts as | Read on |
+|---|---|---|---|
+| GUI app | Rust, Ruby | a window with one page and a button | [Your first app](../apps/first-app), [Apps in Ruby](../apps/ruby) |
+| Service | Rust, Ruby, C# | a socket answering `{"hello": …}` and pushing its state | [Services](./services) |
+| AI function | Rust, Ruby, C# | a program that greets the name it is given | [AI functions](./ai-functions) |
+
+A Ruby GUI app needs a checkout of taunix (the window library and the SDK are taken from it on the PC; the device has
+them installed). The same without questions, for scripts:
+`cargo taunus new PATH --kind app|service|function --lang rust|ruby|csharp [--id com.example.Name] [--sdk-path DIR]`.
+
+<Lang for="csharp">
+
+The service clients above are generated source in a checkout of taunix (`sdk/csharp/Taunus.Sdk.csproj`, no NuGet
+package yet): add a `<ProjectReference>` to it. A native binary for the device, no .NET needed there:
+`dotnet publish -r linux-musl-arm64`.
 
 </Lang>
 <Lang for="ruby">
 
-The SDK is generated source in a checkout of taunix (there is no gem yet). Scaffold a project that puts it on the
-load path:
-
-```sh
-cargo install --git https://github.com/taunus-linux/taunix cargo-taunus
-cargo taunus new myhelper --lang ruby --sdk-path ~/src/taunix
-cd myhelper && ./run.sh
-```
-
-`cargo taunus` is the project scaffolder only: it is a Rust tool, so installing it needs a
-[Rust toolchain](https://rustup.rs), but you never write Rust. `run.sh` is just `ruby -I<checkout>/sdk/ruby/lib app.rb`. On the device, push `app.rb` with `tdt push` and run it with the SDK on `-I`.
+The service clients above are generated source in a checkout of taunix (no gem yet): `ruby -I<checkout>/sdk/ruby/lib`.
+On the device the SDK is on Ruby's load path already.
 
 </Lang>
 

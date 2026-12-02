@@ -11,6 +11,8 @@
 //! how colours are derived from the wallpaper is one edit in `taunus-wallpaper`.
 mod attach;
 pub mod fade;
+#[cfg(feature = "shot")]
+pub mod shot;
 mod language;
 mod look;
 

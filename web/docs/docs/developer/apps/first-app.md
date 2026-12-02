@@ -19,7 +19,7 @@ To start a project outside this repository, install the helper and scaffold one:
 
 ```sh
 cargo install --git https://github.com/taunus-linux/taunix cargo-taunus
-cargo taunus new hello               # a Rust GUI app (the default)
+cargo taunus new                     # GUI app, name "hello", Rust
 cd hello && cargo taunus run         # a window on this computer
 ```
 

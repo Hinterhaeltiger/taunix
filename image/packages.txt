@@ -66,6 +66,8 @@ alsa-utils
 alsa-ucm-conf
 
 # apps
+# Ruby apps (Taunus::UI windows through libtaunus_ui, the service clients); fiddle and json are in ruby-libs
+ruby
 # language model (Chat) on the CPU; the Vulkan builds (~110 MB) would be pulled in automatically
 # (install_if vulkan-loader, which wlroots needs) and are never used
 llama-server

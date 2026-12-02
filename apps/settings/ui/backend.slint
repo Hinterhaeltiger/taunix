@@ -158,6 +158,14 @@ export global Backend {
     // ---- about / developer
     in property <[InfoRow]> about;
     in property <string> dev-hint;
+    // software update (taunus-updated): the row's texts come from Rust, which also knows what a tap does
+    in property <string> update-title;
+    in property <string> update-value;
+    in property <string> update-footer;
+    in property <bool> update-busy;
+    in property <bool> update-enabled: true;
+    in property <bool> update-offered;
+    callback update-tap();
     callback about-name-tap();
     callback setup-again();
     callback factory-reset();

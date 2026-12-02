@@ -8,6 +8,7 @@ mod flash;
 mod image;
 mod programs;
 mod run;
+mod runtimes;
 mod sdcard;
 mod sdk;
 mod stamp;

@@ -1,8 +1,8 @@
 ---
 sidebar_position: 2
 title: Tokens
-langs: [rust]
-sidebar_class_name: lang-item lang-rust
+langs: [rust, ruby]
+sidebar_class_name: lang-item lang-rust lang-ruby
 ---
 
 # Tokens: the `Theme` global

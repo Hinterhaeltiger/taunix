@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+# Over-the-air updates: Settings › About asks on /run/taunus-updated.sock; it fetches, verifies and hands the image
+# to taunus-flash. Nothing runs by itself: it only answers.
+description="Taunus update service"
+command=/usr/local/sbin/taunus-updated
+command_background=true
+pidfile=/run/taunus-updated.pid
+output_log=/var/log/taunus-updated.log
+error_log=/var/log/taunus-updated.log
+
+depend() {
+	need localmount
+	after taunus-hwd
+}

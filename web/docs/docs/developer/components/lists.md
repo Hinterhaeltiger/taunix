@@ -1,8 +1,8 @@
 ---
 sidebar_position: 4
 title: Lists and pages
-langs: [rust]
-sidebar_class_name: lang-item lang-rust
+langs: [rust, ruby]
+sidebar_class_name: lang-item lang-rust lang-ruby
 ---
 
 # Lists and pages

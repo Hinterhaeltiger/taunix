@@ -30,6 +30,34 @@ pub use taunus_i18n as __i18n;
 #[doc(hidden)]
 pub use taunus_theme as __theme;
 
+/// `TAUNUS_SHOT`, when the framework is built with the `shot` feature (else never active).
+#[doc(hidden)]
+pub struct __Shot(#[cfg(feature = "shot")] Option<taunus_theme::shot::Shot>);
+
+impl __Shot {
+    pub fn begin() -> __Shot {
+        __Shot(
+            #[cfg(feature = "shot")]
+            taunus_theme::shot::begin(),
+        )
+    }
+
+    pub fn active(&self) -> bool {
+        #[cfg(feature = "shot")]
+        return self.0.is_some();
+        #[cfg(not(feature = "shot"))]
+        false
+    }
+
+    pub fn take(&self) -> Result<(), String> {
+        #[cfg(feature = "shot")]
+        if let Some(s) = &self.0 {
+            return s.take();
+        }
+        Ok(())
+    }
+}
+
 /// What the framework tells the app about itself.
 #[derive(Debug, Clone, Copy)]
 pub struct Context {
@@ -72,24 +100,31 @@ macro_rules! main {
 
         fn main() -> ::std::result::Result<(), ::std::boxed::Box<dyn ::std::error::Error>> {
             use $crate::ComponentHandle as _;
+            let shot = $crate::__Shot::begin();
             let ui = $window::new()?;
             $crate::__theme::follow_language();
             $crate::set_xdg_app_id(env!("TAUNUS_APP_ID"))?;
             $crate::__theme::attach!(ui);
 
-            // the wallpaper's colours: computed off the UI thread, applied when ready
+            // the wallpaper's colours: computed off the UI thread, applied when ready (a shot keeps the defaults)
             let size = ui.window().size();
             let size = if size.width > 0 && size.height > 0 { (size.width as usize, size.height as usize) } else { (1280, 800) };
             let weak = ui.as_weak();
-            ::std::thread::spawn(move || {
-                if let Ok(look) = $crate::__theme::Look::current(size) {
-                    let _ = weak.upgrade_in_event_loop(move |ui| $crate::__theme::apply!(ui.global::<Theme>(), &look));
-                }
-            });
+            if !shot.active() {
+                ::std::thread::spawn(move || {
+                    if let Ok(look) = $crate::__theme::Look::current(size) {
+                        let _ = weak.upgrade_in_event_loop(move |ui| $crate::__theme::apply!(ui.global::<Theme>(), &look));
+                    }
+                });
+            }
 
             let cx = $crate::Context::new(env!("TAUNUS_APP_ID"));
             let _app = <$app as $crate::App>::create(&ui, &cx);
 
+            if shot.active() {
+                ui.show()?;
+                return shot.take().map_err(::std::convert::Into::into);
+            }
             $crate::__devtools::register("main", &ui);
             $crate::__devtools::serve(env!("CARGO_PKG_NAME"));
             ui.run()?;

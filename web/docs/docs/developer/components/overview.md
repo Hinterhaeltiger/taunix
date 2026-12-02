@@ -1,8 +1,8 @@
 ---
 sidebar_position: 1
 title: Overview
-langs: [rust]
-sidebar_class_name: lang-item lang-rust
+langs: [rust, ruby]
+sidebar_class_name: lang-item lang-rust lang-ruby
 ---
 
 # UI components

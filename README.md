@@ -40,13 +40,13 @@ kept outside the repository behind the link `work`:
 | Directory | What |
 |---|---|
 | `apps/` | apps: settings, chat, calendar, alarm, browser |
-| `session/` | the shell and the services of the logged-in user |
+| `session/` | the shell and the services of the logged-in user (`services`: `taunus-servicesd` runs the services of apps) |
 | `system/` | services that run as root |
 | `libs/` | shared crates, in groups: `platform`, `ui`, `media`, `framework` |
 | `devices/<id>/` | one device: profile, overlay, kernel |
 | `image/` | the root filesystem: packages, files, build scripts |
 | `tools/` | `xtask` (build), `tdt` (debug tool), `apigen` and `cargo-taunus` |
-| `sdk/` | generated bindings (C#, Ruby) for the platform's services |
+| `sdk/` | generated bindings (C#, Ruby) for the platform's services; Ruby windows (`Taunus::UI`) on `libtaunus_ui` |
 | `docs/`, `web/` | design rules and open work; the website and documentation site |
 
 Each program has its own README. The [developer guide](https://docs.taunus-linux.org/developer) covers the

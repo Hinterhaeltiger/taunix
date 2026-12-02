@@ -17,7 +17,9 @@ const PRESENT: &str = "
     /etc/init.d/taunus-keyd /usr/local/sbin/taunus-keyd /etc/init.d/taunus-authd /usr/local/sbin/taunus-authd
     /etc/init.d/taunus-splash /usr/local/sbin/taunus-splash /usr/local/bin/taunus-webview /usr/bin/pipewire
     /usr/bin/wireplumber /usr/lib/spa-0.2/bluez5/libspa-bluez5.so /etc/bluetooth/main.conf
-    /usr/local/bin/taunus-castd /usr/bin/shairport-sync";
+    /usr/local/bin/taunus-castd /usr/local/bin/taunus-servicesd /usr/bin/shairport-sync /usr/local/sbin/taunus-updated /etc/init.d/taunus-updated
+    /usr/lib/libtaunus_ui.so /usr/share/taunus/theme/slint/index.slint /usr/lib/ruby/site_ruby/taunus/ui.rb /usr/bin/ruby
+    /usr/share/taunus/update-key.pub";
 
 const EXECUTABLE: &str = "
     /init /usr/local/sbin/taunus-firstboot /usr/local/sbin/taunus-datamount /usr/local/sbin/taunus-usb

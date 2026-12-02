@@ -16,6 +16,18 @@ export component AboutPage inherits Page {
         }
     }
     ListGroup {
+        footer: Backend.update-footer;
+        ListRow {
+            divider: false;
+            title: Backend.update-title;
+            value: Backend.update-value;
+            icon: Icon.sync;
+            enabled: Backend.update-enabled && !Backend.update-busy;
+            trailing: Backend.update-busy ? Trailing.busy : Trailing.value;
+            clicked => { Backend.update-tap(); }
+        }
+    }
+    ListGroup {
         ListRow { divider: false; title: @tr("about.setup-again"); icon: Icon.settings; trailing: Trailing.chevron; clicked => { Backend.setup-again(); } }
     }
     ListGroup {
