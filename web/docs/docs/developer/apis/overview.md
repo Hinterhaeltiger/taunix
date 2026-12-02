@@ -24,6 +24,9 @@ Taunus programs share functionality in two ways:
 When something may be useful to more than one program, it becomes a service or a library rather than code inside
 one app (the alarm rings from `taunus-clockd`, not from the Clock app).
 
+The pages here describe the services themselves. To call them from **C#**, **Ruby** or plain Rust, use the
+[SDK](../sdk/) — typed clients with examples in each language.
+
 ## Protocol conventions
 
 - One JSON object per line, UTF-8, `\n`-terminated.

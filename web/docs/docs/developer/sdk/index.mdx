@@ -1,0 +1,126 @@
+---
+sidebar_position: 1
+title: The SDK
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Talking to Taunus from other languages
+
+A Taunus **app** with a window is written in Rust on the [framework](../apps/first-app). But a program does not need a
+window to be useful: it can drive the device's services — the clock, the online accounts, the voice assistant, the
+shell — over their sockets. The **SDK** gives you typed clients for those services from **C#** and **Ruby**, generated
+from each service's protocol, plus the plain wire format so you can speak it from **Rust** or anything else.
+
+:::tip The language picker
+Every code block on these pages has a **Rust / C# / Ruby** switch. Pick one and the whole site follows — the choice
+sticks as you move between pages.
+:::
+
+<Tabs groupId="lang">
+<TabItem value="rust" label="Rust">
+
+There is no generated Rust client: a Rust program that wants a window uses the [app framework](../apps/first-app), and
+one that only talks to a service speaks the service's JSON-line protocol directly (a dozen lines, shown in
+[Concepts](./concepts)). The protocol is the same one the C# and Ruby clients are generated from.
+
+```rust
+// A clock client in full is in Concepts; the wire protocol is one JSON object per line over a Unix socket.
+let mut clock = Clockd::connect()?;          // $XDG_RUNTIME_DIR/taunus-clockd.sock
+for state in clock.states() {
+    println!("{} alarms", state["clock"]["alarms"].as_array().unwrap().len());
+}
+```
+
+</TabItem>
+<TabItem value="csharp" label="C#">
+
+.NET 8 or newer, Native AOT friendly (System.Text.Json source generation, no reflection). A published client is a
+~3.5 MB native binary.
+
+```csharp
+using Taunus.Clockd;
+
+using var clock = new ClockdClient();         // $XDG_RUNTIME_DIR/taunus-clockd.sock
+clock.StateReceived += s => Console.WriteLine($"{s.Clock.Alarms.Count} alarms");
+clock.Start();
+clock.SaveAlarm(new Alarm { Hour = 6, Minute = 30, Label = "Wake up", On = true });
+```
+
+</TabItem>
+<TabItem value="ruby" label="Ruby">
+
+Ruby 3.0 or newer, standard library only — nothing to install but the SDK itself.
+
+```ruby
+require "taunus"
+
+clock = Taunus::Clockd::Client.new            # $XDG_RUNTIME_DIR/taunus-clockd.sock
+clock.on_state { |s| puts "#{s.clock.alarms.size} alarms" }
+clock.start
+clock.save_alarm(Taunus::Clockd::Alarm.new(hour: 6, minute: 30, label: "Wake up", on: true))
+```
+
+</TabItem>
+</Tabs>
+
+## What the SDK covers
+
+| Service | What it does | Page |
+|---|---|---|
+| `clockd` | alarms, one timer, one stopwatch, what is ringing | [Clock](./clockd) |
+| `accountsd` | online accounts, calendar events, the voice assistant's questions | [Accounts](./accountsd) |
+| `shell` | open an app or a settings page, go home, recents, back | [Shell & passcode](./shell-and-auth) |
+| `auth` | a proof that the person knows the passcode | [Shell & passcode](./shell-and-auth) |
+| `voice` | the voice assistant's state and transcripts | [Voice](./voice) |
+
+The system's own sockets (per-app keys, the passcode store, the debug daemon, the compositor) are **not** in the SDK.
+
+## Set up a project
+
+<Tabs groupId="lang">
+<TabItem value="rust" label="Rust">
+
+A service-only Rust program needs no framework. Add `serde_json` and copy the small client from
+[Concepts](./concepts). For a Rust program **with a window**, start from the app framework instead:
+
+```sh
+cargo install --git https://github.com/taunus-linux/taunix cargo-taunus
+cargo taunus new myapp          # a GUI app
+```
+
+</TabItem>
+<TabItem value="csharp" label="C#">
+
+The SDK is generated source in a checkout of taunix (not a NuGet package yet). Scaffold a project that references it:
+
+```sh
+cargo install --git https://github.com/taunus-linux/taunix cargo-taunus
+cargo taunus new myhelper --lang csharp --sdk-path ~/src/taunix
+cd myhelper && dotnet run
+```
+
+The generated `.csproj` has `<ProjectReference Include=".../sdk/csharp/Taunus.Sdk.csproj" />`. For the device:
+
+```sh
+dotnet publish -r linux-musl-arm64 -p:PublishAot=true
+```
+
+</TabItem>
+<TabItem value="ruby" label="Ruby">
+
+The SDK is generated source in a checkout of taunix. Scaffold a project that puts it on the load path:
+
+```sh
+cargo install --git https://github.com/taunus-linux/taunix cargo-taunus
+cargo taunus new myhelper --lang ruby --sdk-path ~/src/taunix
+cd myhelper && ./run.sh
+```
+
+`run.sh` is just `ruby -I<checkout>/sdk/ruby/lib app.rb`. On the device, push `app.rb` and run it with the SDK on `-I`.
+
+</TabItem>
+</Tabs>
+
+Regenerate the SDK in the checkout after changing a service with `cargo xtask sdk`.
