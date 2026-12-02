@@ -1,6 +1,7 @@
 # apigen
 
     apigen csharp OUT_DIR API.toml...     Taunus.Runtime.cs and <Service>.g.cs in OUT_DIR
+    apigen ruby OUT_DIR API.toml...       taunus.rb and taunus/runtime.rb, taunus/<service>.rb in OUT_DIR
     apigen check API.toml...
 
 ## api.toml

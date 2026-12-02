@@ -1,8 +1,10 @@
 //! apigen: language bindings from a service's `api.toml`.
 //!
 //!     apigen csharp OUT_DIR API.toml...    writes OUT_DIR/Taunus.Runtime.cs and OUT_DIR/<Service>.g.cs
+//!     apigen ruby OUT_DIR API.toml...      writes OUT_DIR/taunus.rb and OUT_DIR/taunus/{runtime,<service>}.rb
 //!     apigen check API.toml...             parses and checks only
 mod csharp;
+mod ruby;
 mod schema;
 
 use schema::Api;
@@ -33,8 +35,18 @@ fn run(args: &[String]) -> Result<(), String> {
             }
             Ok(())
         }
+        Some("ruby") if args.len() >= 3 => {
+            let out = Path::new(&args[1]);
+            std::fs::create_dir_all(out.join("taunus")).map_err(|e| format!("{}: {e}", out.display()))?;
+            write(out.join("taunus/runtime.rb"), ruby::RUNTIME)?;
+            let apis: Vec<(String, Api)> = args[2..].iter().map(|p| load(p).map(|a| (p.clone(), a))).collect::<Result<_, _>>()?;
+            for (path, api) in &apis {
+                write(out.join(format!("taunus/{}.rb", api.service.to_ascii_lowercase())), &ruby::generate(api, path)?)?;
+            }
+            write(out.join("taunus.rb"), &ruby::index(&apis.iter().map(|(_, a)| a).collect::<Vec<_>>()))
+        }
         Some("check") if args.len() >= 2 => args[1..].iter().try_for_each(|p| load(p).map(|_| ())),
-        _ => Err("usage: apigen csharp OUT_DIR API.toml... | apigen check API.toml...".into()),
+        _ => Err("usage: apigen csharp|ruby OUT_DIR API.toml... | apigen check API.toml...".into()),
     }
 }
 
