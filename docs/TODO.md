@@ -150,6 +150,7 @@ Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Dev
 - [ ] **`check_rootfs` does not scan for setuid binaries** on the release image (a package may bring one in, e.g. pkexec) → add the scan
 - [ ] **UI taps are not proof of user presence**: labwc gives wlr-virtual-pointer and zwp-virtual-keyboard to any client, so pad can drive the confirm dialogs → restrict both protocols to a privileged client, or keep the passcode as the real proof; check what the installed labwc allows
 - [ ] **Bootloader**: check that an unlocked LK/fastboot does not undo the physical-access guarantees
+- [ ] **One shared Slint library for all programs** (tried, dropped on 2026-12-02): every program embeds its own ~14 MB of Slint, femtovg, focus and theme (programs are 17–23 MB). A soft fork of Slint 1.19.0 as a patched workspace built and passed all tests, but a shared Rust `dylib` for aarch64 musl needs `panic = "unwind"` (the shared `libstd` is built with it, so `panic = "abort"` fails; keep "a panic kills the daemon" with an aborting panic hook), no LTO (`-C prefer-dynamic` refuses it), and the matching `libstd-*.so` (5.6 MB) on the device. Cargo still rebuilds every app when the library changes, so only a C ABI boundary (also the basis for bindings in other languages) gives "change the library, apps stay as they are". Gain of the Rust dylib: smaller programs, shared RAM, quick relinks. Reconsider with the bindings work
 
 ## 7a. TV mode (branch `tv-mode`; rules in DESIGN.md §18)
 
