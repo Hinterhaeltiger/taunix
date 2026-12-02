@@ -114,8 +114,50 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-//2bi: all of this boilerplate (language, app ID, `attach!`, the Look thread, devtools) becomes one call,
-`taunus_theme::run(ui, "org.taunus.Hello")`, and the Look takes the window's real size instead of `(1280, 800)`.
+### The short way: `taunus-app`
+
+All of this boilerplate (language, app ID, `attach!`, the Look thread, devtools) is what the `taunus-app` framework
+does for you. An app that uses it depends on `taunus-app` only, and `main.rs` shrinks to its own logic
+(`apps/hello` is written this way):
+
+```toml
+# Cargo.toml
+[package.metadata.taunus]
+app-id = "org.taunus.Hello"
+name = "Hello"
+
+[dependencies]
+taunus-app = { path = "../../libs/app" }
+
+[build-dependencies]
+taunus-app-build = { path = "../../libs/app-build" }
+```
+
+```rust
+// build.rs
+fn main() { taunus_app_build::compile(); }
+```
+
+```rust
+// src/main.rs
+use taunus_app::{App, Context, ComponentHandle};
+
+taunus_app::main!(HelloApp, HelloWindow);
+
+struct HelloApp;
+
+impl App for HelloApp {
+    type Window = HelloWindow;
+
+    fn create(ui: &HelloWindow, _cx: &Context) -> HelloApp {
+        // wire the window's callbacks here
+        HelloApp
+    }
+}
+```
+
+`taunus_app_build::compile()` reads the manifest and exports `Theme`, `Focus`, `FocusDir` and `FormFactor` from the
+window's file for you, so the UI file does not. The plan for apps outside this repository is in `docs/APPS.md`.
 
 ## 4. Texts
 

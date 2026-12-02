@@ -5111,6 +5111,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "taunus-app"
+version = "0.1.0"
+dependencies = [
+ "slint",
+ "taunus-core",
+ "taunus-devtools",
+ "taunus-i18n",
+ "taunus-theme",
+]
+
+[[package]]
+name = "taunus-app-build"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "taunus-theme",
+ "toml",
+]
+
+[[package]]
 name = "taunus-browser"
 version = "0.1.0"
 dependencies = [
@@ -5257,6 +5277,14 @@ dependencies = [
  "taunus-perf",
  "taunus-theme",
  "taunus-wallpaper",
+]
+
+[[package]]
+name = "taunus-hello"
+version = "0.1.0"
+dependencies = [
+ "taunus-app",
+ "taunus-app-build",
 ]
 
 [[package]]
