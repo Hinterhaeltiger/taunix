@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Build a minimal graphical Alpine Linux (aarch64) root filesystem image for one device (DEVICE, default athena:
 # Echo Show 8 2nd gen, on TECHO5's mainline 6.18 kernel). The image carries that device's profile
-# (devices/$DEVICE/device.toml -> /usr/share/taunix/device.toml) and its overlay; everything else is the same for
+# (devices/$DEVICE/device.toml -> /usr/share/taunus/device.toml) and its overlay; everything else is the same for
 # every device.
 #
 # Rootless: runs inside a user namespace (unshare --map-auto) so file owners in
 # the image are right, and uses the x86_64 apk.static with --arch aarch64.
 # Package install scripts can't run here (no binfmt), so they are deferred:
-# the .apk files stay in /var/cache/apk and the first boot (taunix-firstboot,
+# the .apk files stay in /var/cache/apk and the first boot (taunus-firstboot,
 # system/services) runs the scripts natively, then `apk fix` to
 # correct owners of files belonging to the system groups they create.
 #
@@ -29,7 +29,7 @@ ROOT=$(dirname "$HERE")
 WORK=${WORK:-$ROOT/work/rootfs-build}
 # the built programs and downloads (cargo xtask ui / tdt)
 STAGE=${STAGE:-$ROOT/work/stage}
-OUT=$WORK/taunix.img
+OUT=$WORK/taunus.img
 PUBKEY=${PUBKEY:-$HOME/.ssh/id_ed25519.pub}
 BUILD_TYPE=${BUILD_TYPE:-release}
 DEVICE=${DEVICE:-athena}
@@ -103,17 +103,17 @@ ln -sfn /var/cache/apk "$R/etc/apk/cache"
 cp -a "$HERE/rootfs/." "$R/"
 cp -a "$STAGE/." "$R/"
 [ ! -d "$ROOT/devices/$DEVICE/overlay" ] || cp -a "$ROOT/devices/$DEVICE/overlay/." "$R/"
-install -D -m 644 "$ROOT/devices/$DEVICE/device.toml" "$R/usr/share/taunix/device.toml"
+install -D -m 644 "$ROOT/devices/$DEVICE/device.toml" "$R/usr/share/taunus/device.toml"
 # the ringtones (assets/ringtones): readable by everyone, whatever mode the files have here
-mkdir -p "$R/usr/share/taunix/ringtones"
-cp -R "$ROOT/assets/ringtones/." "$R/usr/share/taunix/ringtones/"
-rm -f "$R/usr/share/taunix/ringtones/.gitignore"
-chmod -R u=rwX,go=rX "$R/usr/share/taunix/ringtones"
+mkdir -p "$R/usr/share/taunus/ringtones"
+cp -R "$ROOT/assets/ringtones/." "$R/usr/share/taunus/ringtones/"
+rm -f "$R/usr/share/taunus/ringtones/.gitignore"
+chmod -R u=rwX,go=rX "$R/usr/share/taunus/ringtones"
 chown -R 0:0 "$R/init" "$R/etc" "$R/usr/local" 2>/dev/null || true
 chmod 755 "$R/init" "$R/usr/local/sbin/"* "$R/etc/init.d/"* 2>/dev/null || true
 # the browser engine and the WebKit processes it starts: executable but not readable by user programs, so the kernel
-# makes them non-dumpable (no ptrace, no /proc/PID/mem): the saved logins in their memory stay theirs (taunix-keyd)
-chmod 711 "$R/usr/local/bin/taunix-webview" "$R"/usr/libexec/webkitgtk-6.0/WebKit*Process 2>/dev/null || true
+# makes them non-dumpable (no ptrace, no /proc/PID/mem): the saved logins in their memory stay theirs (taunus-keyd)
+chmod 711 "$R/usr/local/bin/taunus-webview" "$R"/usr/libexec/webkitgtk-6.0/WebKit*Process 2>/dev/null || true
 
 # Wi-Fi firmware (athena: MT7663) also on the root, besides the boot ramdisk copy (from cargo xtask kernel)
 if [ -d "$WORK/../kbuild/ramdisk-firmware" ]; then
@@ -124,15 +124,15 @@ if [ "$BUILD_TYPE" = debug ]; then
 	# ssh: key only, for root
 	mkdir -p "$R/root/.ssh"; chmod 700 "$R/root/.ssh"
 	printf "%s\n" "$PUBKEY_TEXT" > "$R/root/.ssh/authorized_keys"; chmod 600 "$R/root/.ssh/authorized_keys"
-	# pre-authorize this computer for tdt (seeded into /home/pad/.config/taunix/tdt-authorized on first boot)
+	# pre-authorize this computer for tdt (seeded into /home/pad/.config/taunus/tdt-authorized on first boot)
 	if [ -n "$TDT_PUBKEY" ]; then
-		printf "%s %s\n" "$TDT_PUBKEY" "$TDT_HOST" > "$R/usr/local/share/taunix/tdt-debug-authorized"
-		chmod 644 "$R/usr/local/share/taunix/tdt-debug-authorized"
+		printf "%s %s\n" "$TDT_PUBKEY" "$TDT_HOST" > "$R/usr/local/share/taunus/tdt-debug-authorized"
+		chmod 644 "$R/usr/local/share/taunus/tdt-debug-authorized"
 	fi
 	# USB serial console (CDC ACM on the micro-USB port): root shell for recovery
 	echo "ttyGS0::respawn:/sbin/agetty --autologin root -L 115200 ttyGS0 vt100" >> "$R/etc/inittab"
 else
-	# no sshd (not installed), so no config for it; tdtd is only started by taunix-shell in developer mode
+	# no sshd (not installed), so no config for it; tdtd is only started by taunus-shell in developer mode
 	rm -rf "$R/etc/ssh" "$R/etc/init.d/tdtd"
 	# nothing setuid may hand out root: busybox-suid is not installed (packages.txt)
 	[ ! -e "$R/bin/bbsuid" ] || { echo "release image has /bin/bbsuid" >&2; exit 1; }
@@ -141,7 +141,7 @@ fi
 echo "$DEVICE" > "$R/etc/hostname"
 printf "127.0.0.1\tlocalhost %s\n::1\t\tlocalhost %s\n" "$DEVICE" "$DEVICE" > "$R/etc/hosts"
 touch "$R/etc/.firstboot"
-echo "${BUILD_ID:-unknown}" > "$R/etc/taunix-build"
+echo "${BUILD_ID:-unknown}" > "$R/etc/taunus-build"
 
 # image: content + 400 MiB headroom (first boot grows it to the partition)
 used=$(du -sm "$R" | cut -f1)

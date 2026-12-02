@@ -1,26 +1,26 @@
 //! Proof that the user entered the right passcode, for any program.
 //!
 //! A program that wants to know "is the person at the device really the user?" does not get a yes. It makes a
-//! fresh random nonce, asks the shell (`request`), and gets back a token signed by `taunix-authd` (a root service
+//! fresh random nonce, asks the shell (`request`), and gets back a token signed by `taunus-authd` (a root service
 //! with a key no user program can read). The signature covers the purpose, the nonce, the user id and the time, so a
 //! token cannot be forged, reused for another purpose or request, or replayed later. The program checks it with
-//! the service's public key (`verify`), which anybody may read (`/run/taunix-authd.pub`); nothing secret is needed.
+//! the service's public key (`verify`), which anybody may read (`/run/taunus-authd.pub`); nothing secret is needed.
 //!
-//! The passcode itself is checked inside taunix-authd, which only takes it from the shell (the program that draws
+//! The passcode itself is checked inside taunus-authd, which only takes it from the shell (the program that draws
 //! the passcode screen).
 //!
-//! Token: `taunix-auth-v1.<uid>.<purpose>.<nonce hex>.<issued>.<expires>.<signature hex>`, the signature over
-//! `taunix-auth-v1|<uid>|<purpose>|<nonce hex>|<issued>|<expires>`.
+//! Token: `taunus-auth-v1.<uid>.<purpose>.<nonce hex>.<issued>.<expires>.<signature hex>`, the signature over
+//! `taunus-auth-v1|<uid>|<purpose>|<nonce hex>|<issued>|<expires>`.
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::Duration;
 
-pub const VERSION: &str = "taunix-auth-v1";
+pub const VERSION: &str = "taunus-auth-v1";
 /// A token is good for this long (seconds).
 pub const LIFETIME: u64 = 60;
-pub const PUBLIC_KEY_FILE: &str = "/run/taunix-authd.pub";
+pub const PUBLIC_KEY_FILE: &str = "/run/taunus-authd.pub";
 pub const SERVICE_SOCKET: &str = crate::authd::SOCKET;
 
 /// The nonce is random bytes from the asking program: 16 to 64 of them.
@@ -57,7 +57,7 @@ pub fn verify_with(public_key: &[u8; 32], token: &str, purpose: &str, nonce_hex:
     let f: Vec<&str> = token.trim().split('.').collect();
     // the version contains no dot, the purpose may
     if f.len() < 7 || f[0] != VERSION {
-        return Err("not a Taunix token".into());
+        return Err("not a Taunus token".into());
     }
     let n = f.len();
     let (sig_hex, expires, issued, tok_nonce) = (f[n - 1], f[n - 2], f[n - 3], f[n - 4]);
@@ -97,7 +97,7 @@ pub fn verify(token: &str, purpose: &str, nonce_hex: &str) -> Result<Proof, Stri
 
 /// The socket the shell listens on for requests.
 pub fn request_socket() -> PathBuf {
-    crate::paths::runtime_dir().join("taunix-auth.sock")
+    crate::paths::runtime_dir().join("taunus-auth.sock")
 }
 
 /// Ask the user to enter the passcode (the shell shows the screen) and return the signed token for `purpose` and

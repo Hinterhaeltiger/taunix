@@ -1,5 +1,5 @@
 //! Drives the real windows with the software renderer and synthetic input (no display needed):
-//! `cargo test -p taunix-settings --features shot`. With TAUNIX_UITEST_SHOTS set, PNGs go there.
+//! `cargo test -p taunus-settings --features shot`. With TAUNUS_UITEST_SHOTS set, PNGs go there.
 use super::*;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -45,14 +45,14 @@ pub fn rig_as(tv: bool) -> Rig {
     let size = (1280, if tv { 720 } else { 800 });
     win.set_size(slint::PhysicalSize::new(size.0, size.1));
     let ui = SettingsWindow::new().unwrap();
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     let backs = Rc::new(Cell::new(0));
     let b = backs.clone();
-    taunix_theme::attach!(ui, back = move || b.set(b.get() + 1));
+    taunus_theme::attach!(ui, back = move || b.set(b.get() + 1));
     // whatever the PC running this is set to
     ui.global::<Theme>().set_device_form_factor(if tv { FormFactor::Tv } else { FormFactor::Tab });
     if tv {
-        taunix_focus::note_key();
+        taunus_focus::note_key();
     }
     ui.show().unwrap();
     win.dispatch_event(WindowEvent::WindowActiveChanged(true));
@@ -60,7 +60,7 @@ pub fn rig_as(tv: bool) -> Rig {
 }
 
 pub fn shots() -> Option<String> {
-    std::env::var("TAUNIX_UITEST_SHOTS").ok()
+    std::env::var("TAUNUS_UITEST_SHOTS").ok()
 }
 
 impl Rig {
@@ -90,13 +90,13 @@ impl Rig {
     }
     pub fn type_text(&self, s: &str) {
         for c in s.chars() {
-            taunix_focus::send_key(self.ui.window(), &c.to_string());
+            taunus_focus::send_key(self.ui.window(), &c.to_string());
         }
         self.settle();
     }
     pub fn key(&self, k: Key) {
         let t: slint::SharedString = k.into();
-        taunix_focus::send_key(self.ui.window(), &t);
+        taunus_focus::send_key(self.ui.window(), &t);
         self.settle();
     }
     /// A key, then everything that follows it (page previews, slides).
@@ -106,7 +106,7 @@ impl Rig {
     }
     /// The accessible label of the focused element.
     pub fn focus(&self) -> String {
-        taunix_focus::focused_label(self.ui.window()).unwrap_or_default()
+        taunus_focus::focused_label(self.ui.window()).unwrap_or_default()
     }
     /// Press Down until `label` has the focus.
     pub fn down_to(&self, label: &str) {
@@ -131,7 +131,7 @@ impl Rig {
         let rgb: Vec<u8> = self.draw().iter().flat_map(|p| [p.r, p.g, p.b]).collect();
         let (w, h) = (self.size.0 as usize, self.size.1 as usize);
         std::fs::create_dir_all(std::path::Path::new(path).parent().unwrap()).unwrap();
-        taunix_wallpaper::write_png(&taunix_wallpaper::Image { w, h, rgb }, std::path::Path::new(path)).unwrap();
+        taunus_wallpaper::write_png(&taunus_wallpaper::Image { w, h, rgb }, std::path::Path::new(path)).unwrap();
     }
     /// `<form>-<name>.png` into the shots folder, if there is one.
     pub fn shot(&self, name: &str) {

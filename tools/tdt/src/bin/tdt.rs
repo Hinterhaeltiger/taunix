@@ -1,4 +1,4 @@
-//! tdt: Taunix debug tool, the PC side. Like adb, for devices running Taunix.
+//! tdt: Taunus debug tool, the PC side. Like adb, for devices running Taunus.
 //! Needs developer mode on the device (Settings > About > tap the device name 5 times).
 use std::io::{self, BufRead, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -13,7 +13,7 @@ use tdt::proto::{self, read_frame, write_frame, Kind};
 use tdt::seq;
 
 const USAGE: &str = "\
-tdt - Taunix debug tool
+tdt - Taunus debug tool
 
 usage: tdt [-H host[:port]] [--root] <command>
 
@@ -23,7 +23,7 @@ usage: tdt [-H host[:port]] [--root] <command>
 
   devices                       is the device reachable, developer mode on, this computer allowed?
   shell [command...]            interactive shell on the device; with a command: run it (exit status passes through)
-  ui <args...>                  taunix-shell control command, e.g. `tdt ui --home`, `tdt ui --recents`, `tdt ui --state`
+  ui <args...>                  taunus-shell control command, e.g. `tdt ui --home`, `tdt ui --recents`, `tdt ui --state`
   push <local>... <remote>      copy files/directories to the device (a directory is copied recursively; a remote
                                 that is a directory, or ends in `/`, receives the items under their own names)
   pull <remote>... [local]      copy files/directories from the device (default: current directory)
@@ -613,16 +613,16 @@ fn main() {
         "pull" => pull(&host, rest),
         "ui" => {
             if rest.is_empty() {
-                die("usage: tdt ui <taunix-shell args>, e.g. tdt ui --home");
+                die("usage: tdt ui <taunus-shell args>, e.g. tdt ui --home");
             }
             let quoted: Vec<String> = rest.iter().map(|a| format!("'{}'", a.replace('\'', "'\\''"))).collect();
-            shell(&host, &["taunix-shell".to_string(), quoted.join(" ")])
+            shell(&host, &["taunus-shell".to_string(), quoted.join(" ")])
         }
         "press" => {
             let Some(code) = rest.first().and_then(|k| key_code(k)) else {
                 die("usage: tdt press up|down|left|right|ok|back|home|menu|vol-up|vol-down|mute|power");
             };
-            shell(&host, &["taunix-shell".to_string(), format!("--vkey {code}")])
+            shell(&host, &["taunus-shell".to_string(), format!("--vkey {code}")])
         }
         "screenshot" => {
             let target = rest.first().cloned().unwrap_or_else(|| format!("screenshot-{}.png", timestamp()));

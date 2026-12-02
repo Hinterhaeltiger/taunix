@@ -1,4 +1,4 @@
-# Alpine packages in the Taunix system image (one per line, # comments). The same for every device.
+# Alpine packages in the Taunus system image (one per line, # comments). The same for every device.
 # Add a package here, then either
 #   cargo xtask sync     install it on the running device right away, or
 #   cargo xtask rootfs   build a fresh image (+ cargo xtask deploy to install it).
@@ -72,7 +72,7 @@ llama-server
 llama.cpp-cpu
 !llama.cpp-vulkan
 !libggml-vulkan
-# speech recognition (taunix-voice links libwhisper; the whisper.cpp tools would pull in ffmpeg)
+# speech recognition (taunus-voice links libwhisper; the whisper.cpp tools would pull in ffmpeg)
 whisper.cpp-libs
 
 # sound: PipeWire + its PulseAudio/ALSA layers (WebKit and Firefox need a pulse server), WirePlumber links streams;
@@ -85,11 +85,11 @@ wireplumber
 libpulse
 # music to and from Bluetooth devices
 pipewire-spa-bluez
-# AirPlay and (debug builds) Spotify speaker on the network, run by taunix-castd while switched on
+# AirPlay and (debug builds) Spotify speaker on the network, run by taunus-castd while switched on
 shairport-sync
 spotifyd @debug
 
-# web engine of taunix-browser (taunix-webview loads GTK4 + WebKitGTK at runtime)
+# web engine of taunus-browser (taunus-webview loads GTK4 + WebKitGTK at runtime)
 webkit2gtk-6.0
 
 # tools

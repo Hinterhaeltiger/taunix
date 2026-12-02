@@ -5076,7 +5076,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "taunix-accounts"
+name = "taunus-accounts"
 version = "0.1.0"
 dependencies = [
  "chrono",
@@ -5088,30 +5088,30 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "taunix-core",
- "taunix-device",
- "taunix-i18n",
+ "taunus-core",
+ "taunus-device",
+ "taunus-i18n",
  "ureq",
 ]
 
 [[package]]
-name = "taunix-alarm"
+name = "taunus-alarm"
 version = "0.1.0"
 dependencies = [
  "libc",
  "serde_json",
  "slint",
- "taunix-clockd",
- "taunix-core",
- "taunix-devtools",
- "taunix-i18n",
- "taunix-ringtones",
- "taunix-theme",
- "taunix-wallpaper",
+ "taunus-clockd",
+ "taunus-core",
+ "taunus-devtools",
+ "taunus-i18n",
+ "taunus-ringtones",
+ "taunus-theme",
+ "taunus-wallpaper",
 ]
 
 [[package]]
-name = "taunix-browser"
+name = "taunus-browser"
 version = "0.1.0"
 dependencies = [
  "libc",
@@ -5120,16 +5120,16 @@ dependencies = [
  "serde_json",
  "slint",
  "smithay",
- "taunix-core",
- "taunix-devtools",
- "taunix-i18n",
- "taunix-kbd",
- "taunix-theme",
- "taunix-wallpaper",
+ "taunus-core",
+ "taunus-devtools",
+ "taunus-i18n",
+ "taunus-kbd",
+ "taunus-theme",
+ "taunus-wallpaper",
 ]
 
 [[package]]
-name = "taunix-calendar"
+name = "taunus-calendar"
 version = "0.1.0"
 dependencies = [
  "chrono",
@@ -5137,61 +5137,61 @@ dependencies = [
  "serde",
  "serde_json",
  "slint",
- "taunix-core",
- "taunix-devtools",
- "taunix-i18n",
- "taunix-theme",
- "taunix-wallpaper",
+ "taunus-core",
+ "taunus-devtools",
+ "taunus-i18n",
+ "taunus-theme",
+ "taunus-wallpaper",
 ]
 
 [[package]]
-name = "taunix-camera"
+name = "taunus-camera"
 version = "0.1.0"
 dependencies = [
  "libc",
  "slint",
- "taunix-device",
- "taunix-system",
+ "taunus-device",
+ "taunus-system",
 ]
 
 [[package]]
-name = "taunix-cast"
+name = "taunus-cast"
 version = "0.1.0"
 dependencies = [
  "libc",
- "taunix-core",
- "taunix-device",
+ "taunus-core",
+ "taunus-device",
 ]
 
 [[package]]
-name = "taunix-chat"
+name = "taunus-chat"
 version = "0.1.0"
 dependencies = [
  "libc",
  "serde_json",
  "slint",
- "taunix-core",
- "taunix-devtools",
- "taunix-i18n",
- "taunix-llm",
- "taunix-theme",
- "taunix-wallpaper",
+ "taunus-core",
+ "taunus-devtools",
+ "taunus-i18n",
+ "taunus-llm",
+ "taunus-theme",
+ "taunus-wallpaper",
 ]
 
 [[package]]
-name = "taunix-clockd"
+name = "taunus-clockd"
 version = "0.1.0"
 dependencies = [
  "libc",
  "serde",
  "serde_json",
- "taunix-core",
- "taunix-i18n",
- "taunix-ringtones",
+ "taunus-core",
+ "taunus-i18n",
+ "taunus-ringtones",
 ]
 
 [[package]]
-name = "taunix-core"
+name = "taunus-core"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
@@ -5201,13 +5201,13 @@ dependencies = [
  "pbkdf2",
  "serde_json",
  "sha2",
- "taunix-device",
- "taunix-i18n",
+ "taunus-device",
+ "taunus-i18n",
  "tempfile",
 ]
 
 [[package]]
-name = "taunix-device"
+name = "taunus-device"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -5215,28 +5215,28 @@ dependencies = [
 ]
 
 [[package]]
-name = "taunix-devtools"
+name = "taunus-devtools"
 version = "0.1.0"
 dependencies = [
  "glow",
  "i-slint-core",
  "slint",
- "taunix-core",
+ "taunus-core",
 ]
 
 [[package]]
-name = "taunix-fb"
+name = "taunus-fb"
 version = "0.1.0"
 dependencies = [
  "libc",
  "slint",
- "taunix-device",
+ "taunus-device",
  "wayland-client",
  "wayland-protocols-wlr",
 ]
 
 [[package]]
-name = "taunix-focus"
+name = "taunus-focus"
 version = "0.1.0"
 dependencies = [
  "i-slint-core",
@@ -5244,23 +5244,23 @@ dependencies = [
 ]
 
 [[package]]
-name = "taunix-gallery"
+name = "taunus-gallery"
 version = "0.1.0"
 dependencies = [
  "slint",
- "taunix-camera",
- "taunix-core",
- "taunix-devtools",
- "taunix-fb",
- "taunix-focus",
- "taunix-i18n",
- "taunix-perf",
- "taunix-theme",
- "taunix-wallpaper",
+ "taunus-camera",
+ "taunus-core",
+ "taunus-devtools",
+ "taunus-fb",
+ "taunus-focus",
+ "taunus-i18n",
+ "taunus-perf",
+ "taunus-theme",
+ "taunus-wallpaper",
 ]
 
 [[package]]
-name = "taunix-i18n"
+name = "taunus-i18n"
 version = "0.1.0"
 dependencies = [
  "serde_json",
@@ -5268,113 +5268,113 @@ dependencies = [
 ]
 
 [[package]]
-name = "taunix-kbd"
+name = "taunus-kbd"
 version = "0.1.0"
 
 [[package]]
-name = "taunix-keyd"
+name = "taunus-keyd"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",
  "hex",
  "libc",
- "taunix-core",
+ "taunus-core",
  "tempfile",
 ]
 
 [[package]]
-name = "taunix-llm"
+name = "taunus-llm"
 version = "0.1.0"
 dependencies = [
  "libc",
  "serde_json",
- "taunix-core",
+ "taunus-core",
 ]
 
 [[package]]
-name = "taunix-nav"
+name = "taunus-nav"
 version = "0.1.0"
 
 [[package]]
-name = "taunix-net"
+name = "taunus-net"
 version = "0.1.0"
 dependencies = [
  "async-channel",
  "serde",
- "taunix-i18n",
+ "taunus-i18n",
  "zbus",
 ]
 
 [[package]]
-name = "taunix-perf"
+name = "taunus-perf"
 version = "0.1.0"
 dependencies = [
  "slint",
- "taunix-core",
- "taunix-devtools",
+ "taunus-core",
+ "taunus-devtools",
 ]
 
 [[package]]
-name = "taunix-privacy"
+name = "taunus-privacy"
 version = "0.1.0"
 dependencies = [
  "serde_json",
- "taunix-device",
+ "taunus-device",
  "tempfile",
  "zbus",
 ]
 
 [[package]]
-name = "taunix-ringtones"
+name = "taunus-ringtones"
 version = "0.1.0"
 dependencies = [
  "lofty",
- "taunix-core",
- "taunix-i18n",
+ "taunus-core",
+ "taunus-i18n",
  "tempfile",
 ]
 
 [[package]]
-name = "taunix-settings"
+name = "taunus-settings"
 version = "0.1.0"
 dependencies = [
  "libc",
  "serde_json",
  "slint",
- "taunix-browser",
- "taunix-core",
- "taunix-device",
- "taunix-devtools",
- "taunix-focus",
- "taunix-i18n",
- "taunix-net",
- "taunix-system",
- "taunix-theme",
- "taunix-wallpaper",
+ "taunus-browser",
+ "taunus-core",
+ "taunus-device",
+ "taunus-devtools",
+ "taunus-focus",
+ "taunus-i18n",
+ "taunus-net",
+ "taunus-system",
+ "taunus-theme",
+ "taunus-wallpaper",
 ]
 
 [[package]]
-name = "taunix-shell"
+name = "taunus-shell"
 version = "0.1.0"
 dependencies = [
  "libc",
  "serde_json",
  "slint",
- "taunix-core",
- "taunix-device",
- "taunix-devtools",
- "taunix-focus",
- "taunix-i18n",
- "taunix-kbd",
- "taunix-nav",
- "taunix-net",
- "taunix-perf",
- "taunix-privacy",
- "taunix-system",
- "taunix-theme",
- "taunix-wallpaper",
- "taunix-wl",
+ "taunus-core",
+ "taunus-device",
+ "taunus-devtools",
+ "taunus-focus",
+ "taunus-i18n",
+ "taunus-kbd",
+ "taunus-nav",
+ "taunus-net",
+ "taunus-perf",
+ "taunus-privacy",
+ "taunus-system",
+ "taunus-theme",
+ "taunus-wallpaper",
+ "taunus-wl",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -5383,61 +5383,61 @@ dependencies = [
 ]
 
 [[package]]
-name = "taunix-splash"
+name = "taunus-splash"
 version = "0.1.0"
 dependencies = [
  "libc",
- "taunix-device",
+ "taunus-device",
 ]
 
 [[package]]
-name = "taunix-system"
+name = "taunus-system"
 version = "0.1.0"
 dependencies = [
  "flate2",
  "libc",
  "sha2",
- "taunix-device",
+ "taunus-device",
  "tempfile",
 ]
 
 [[package]]
-name = "taunix-theme"
+name = "taunus-theme"
 version = "0.1.0"
 dependencies = [
  "slint",
  "slint-build",
- "taunix-core",
- "taunix-focus",
- "taunix-i18n",
- "taunix-wallpaper",
+ "taunus-core",
+ "taunus-focus",
+ "taunus-i18n",
+ "taunus-wallpaper",
 ]
 
 [[package]]
-name = "taunix-voice"
+name = "taunus-voice"
 version = "0.1.0"
 dependencies = [
  "cc",
  "libc",
  "serde_json",
- "taunix-core",
- "taunix-i18n",
- "taunix-llm",
+ "taunus-core",
+ "taunus-i18n",
+ "taunus-llm",
  "tract-onnx",
 ]
 
 [[package]]
-name = "taunix-wallpaper"
+name = "taunus-wallpaper"
 version = "0.1.0"
 dependencies = [
  "png 0.17.16",
  "rayon",
  "serde_json",
- "taunix-core",
+ "taunus-core",
 ]
 
 [[package]]
-name = "taunix-wl"
+name = "taunus-wl"
 version = "0.1.0"
 dependencies = [
  "khronos-egl",

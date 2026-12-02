@@ -1,8 +1,8 @@
-//! taunix-voice: the session's voice assistant (started by labwc autostart, runs as the user).
+//! taunus-voice: the session's voice assistant (started by labwc autostart, runs as the user).
 //!
 //! * listens to the microphones all the time (PipeWire's default source, 16 kHz mono via pw-record)
 //!   for the wake word ("Hey Jarvis", see `wake`), on the little cores;
-//! * after the wake word: starts the language model (`taunix_llm`) while the user is still speaking,
+//! * after the wake word: starts the language model (`taunus_llm`) while the user is still speaking,
 //!   records the question until the user stops (`endpoint`), transcribes it (`stt`) and answers it.
 //!   The shell shows all of this in its voice panel on the home screen (it goes home and ends the
 //!   apps when it hears the wake word, so the model has the memory).
@@ -12,13 +12,13 @@
 //! reports `{"llm":"ready"}` and stays connected; its connection closing means its model is gone).
 //! A question that is being recorded or transcribed keeps speech recognition until it is through.
 //!
-//! Socket $XDG_RUNTIME_DIR/taunix-voice.sock, one JSON object per line, sent to every client:
+//! Socket $XDG_RUNTIME_DIR/taunus-voice.sock, one JSON object per line, sent to every client:
 //! `{"voice":"listening"|"transcribing"|"thinking"|"answering"|"done"|"idle"}`, `{"heard":"..."}`,
 //! `{"answer":"<the answer so far, plain text>"}`, `{"error":"..."}`.
 //! From clients: `{"llm":"loading"|"ready"}` (Chat), `{"cancel":true}` (shell: panel dismissed or
 //! the device is locked), and for tests `{"feed":"/path/16k-s16le-mono.raw"}`: that audio goes into the
-//! pipeline in place of the microphones (`taunix-voice --feed FILE` sends it).
-taunix_i18n::load!();
+//! pipeline in place of the microphones (`taunus-voice --feed FILE` sends it).
+taunus_i18n::load!();
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
@@ -27,7 +27,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use taunix_llm as llm;
+use taunus_llm as llm;
 
 mod endpoint;
 mod stt;
@@ -35,7 +35,7 @@ mod wake;
 
 use endpoint::{Endpoint, Floor, Verdict};
 
-const WAKE_DIR: &str = "/usr/share/taunix/voice";
+const WAKE_DIR: &str = "/usr/share/taunus/voice";
 const WAKE_MODEL: &str = "hey_jarvis_v0.1.onnx";
 const THRESHOLD: f32 = 0.5;
 const STT_MODEL: &str = "ggml-base.en-q5_1.bin";
@@ -66,11 +66,11 @@ enum SttCmd {
 }
 
 pub fn socket_path() -> PathBuf {
-    taunix_core::paths::runtime_dir().join("taunix-voice.sock")
+    taunus_core::paths::runtime_dir().join("taunus-voice.sock")
 }
 
 fn stt_model() -> PathBuf {
-    taunix_core::paths::data_dir().join("models").join(STT_MODEL)
+    taunus_core::paths::data_dir().join("models").join(STT_MODEL)
 }
 
 fn pin(cores: &[usize]) {
@@ -98,28 +98,28 @@ struct Turn {
     question: Option<String>,
     answering: bool,
     stop: Arc<AtomicBool>,
-    /// answered by the online assistant (Claude / Home Assistant through taunix-accountsd)
+    /// answered by the online assistant (Claude / Home Assistant through taunus-accountsd)
     online: bool,
 }
 
 /// An online assistant is set up in Settings › Accounts (Claude or Home Assistant).
 fn online_assistant() -> bool {
-    let p = taunix_core::paths::config_dir().join("accounts.json");
+    let p = taunus_core::paths::config_dir().join("accounts.json");
     let Some(v) = std::fs::read(p).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return false };
     v["accounts"].as_array().into_iter().flatten().any(|a| {
         matches!(a["kind"].as_str(), Some("claude" | "homeassistant")) && a["secret"].as_str().is_some_and(|s| !s.is_empty())
     })
 }
 
-/// Asks taunix-accountsd; blocks until the answer (or an error) is in.
+/// Asks taunus-accountsd; blocks until the answer (or an error) is in.
 fn ask_online(q: &str) -> Result<String, String> {
     use std::io::{BufRead, BufReader, Write};
-    let path = taunix_core::paths::runtime_dir().join("taunix-accountsd.sock");
-    let mut s = UnixStream::connect(path).map_err(|_| taunix_i18n::t!("voice.accounts-not-running"))?;
+    let path = taunus_core::paths::runtime_dir().join("taunus-accountsd.sock");
+    let mut s = UnixStream::connect(path).map_err(|_| taunus_i18n::t!("voice.accounts-not-running"))?;
     s.set_read_timeout(Some(Duration::from_secs(150))).ok();
     s.write_all(format!("{}\n", serde_json::json!({"ask": q, "rid": 7})).as_bytes()).map_err(|e| e.to_string())?;
     for line in BufReader::new(s).lines() {
-        let line = line.map_err(|_| taunix_i18n::t!("voice.no-answer"))?;
+        let line = line.map_err(|_| taunus_i18n::t!("voice.no-answer"))?;
         let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
         if v["reply"] != 7 {
             continue;
@@ -127,44 +127,44 @@ fn ask_online(q: &str) -> Result<String, String> {
         if let Some(a) = v["answer"].as_str() {
             return Ok(a.to_string());
         }
-        return Err(v["error"].as_str().map_or_else(|| taunix_i18n::t!("voice.assistant-failed"), str::to_string));
+        return Err(v["error"].as_str().map_or_else(|| taunus_i18n::t!("voice.assistant-failed"), str::to_string));
     }
-    Err(taunix_i18n::t!("voice.no-answer"))
+    Err(taunus_i18n::t!("voice.no-answer"))
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(String::as_str) == Some("--feed") {
         let path = std::fs::canonicalize(args.get(2).map(String::as_str).unwrap_or("")).unwrap_or_else(|e| {
-            eprintln!("taunix-voice --feed FILE: {e}");
+            eprintln!("taunus-voice --feed FILE: {e}");
             std::process::exit(2)
         });
         let mut s = UnixStream::connect(socket_path()).unwrap_or_else(|e| {
-            eprintln!("taunix-voice: {e}");
+            eprintln!("taunus-voice: {e}");
             std::process::exit(1)
         });
         let _ = s.write_all(format!("{}\n", serde_json::json!({ "feed": path })).as_bytes());
         return;
     }
     // one copy per session (two would both record and fight over the socket)
-    let _lock = match taunix_core::paths::only_instance("taunix-voice") {
+    let _lock = match taunus_core::paths::only_instance("taunus-voice") {
         Ok(Some(l)) => l,
         Ok(None) => {
-            eprintln!("taunix-voice: already running");
+            eprintln!("taunus-voice: already running");
             return;
         }
         Err(e) => {
-            eprintln!("taunix-voice: lock: {e}");
+            eprintln!("taunus-voice: lock: {e}");
             std::process::exit(1);
         }
     };
     pin(LITTLE_CORES);
     let (tx, rx) = channel::<Ev>();
-    let wake_dir = std::env::var_os("TAUNIX_VOICE_WAKE_DIR").map(PathBuf::from).unwrap_or_else(|| WAKE_DIR.into());
+    let wake_dir = std::env::var_os("TAUNUS_VOICE_WAKE_DIR").map(PathBuf::from).unwrap_or_else(|| WAKE_DIR.into());
     let mut wake = match wake::Wake::load(&wake_dir, WAKE_MODEL) {
         Ok(w) => w,
         Err(e) => {
-            eprintln!("taunix-voice: wake word model: {e}");
+            eprintln!("taunus-voice: wake word model: {e}");
             std::process::exit(1);
         }
     };
@@ -172,7 +172,7 @@ fn main() {
     spawn_mic(tx.clone());
     spawn_server(tx.clone());
 
-    let debug = std::env::var_os("TAUNIX_VOICE_DEBUG").is_some();
+    let debug = std::env::var_os("TAUNUS_VOICE_DEBUG").is_some();
     let mut clients: Vec<Client> = Vec::new();
     let mut floor = Floor(-60.0);
     let mut state = "idle";
@@ -212,14 +212,14 @@ fn main() {
                     match ep.frame(db, floor.0) {
                         Verdict::Continue => {}
                         Verdict::Nothing => {
-                            eprintln!("taunix-voice: nothing said");
+                            eprintln!("taunus-voice: nothing said");
                             turn.recording = None;
                             set_state!("idle");
                             wake.reset();
                         }
                         Verdict::Done => {
                             let (buf, _) = turn.recording.take().unwrap();
-                            eprintln!("taunix-voice: question of {:.1} s", buf.len() as f32 / 16000.0);
+                            eprintln!("taunus-voice: question of {:.1} s", buf.len() as f32 / 16000.0);
                             turn.transcribing = true;
                             set_state!("transcribing");
                             let _ = stt.send(SttCmd::Run(buf.iter().map(|&s| s as f32 / 32768.0).collect()));
@@ -231,7 +231,7 @@ fn main() {
                         Ok(Some(score)) => {
                             best = best.max(score);
                             if score >= THRESHOLD {
-                                eprintln!("taunix-voice: wake word ({score:.2}), floor {:.0} dB", floor.0);
+                                eprintln!("taunus-voice: wake word ({score:.2}), floor {:.0} dB", floor.0);
                                 wake.reset();
                                 // a new question replaces one still being answered
                                 turn.stop.store(true, Ordering::Relaxed);
@@ -244,17 +244,17 @@ fn main() {
                                         llm_loading = Some(turns);
                                         let tx = tx.clone();
                                         std::thread::spawn(move || {
-                                            let _ = tx.send(Ev::LlmReady(llm::start_ready(m, "taunix-voice")));
+                                            let _ = tx.send(Ev::LlmReady(llm::start_ready(m, "taunus-voice")));
                                         });
                                     }
                                 }
                             }
                         }
                         Ok(None) => {}
-                        Err(e) => eprintln!("taunix-voice: wake word: {e}"),
+                        Err(e) => eprintln!("taunus-voice: wake word: {e}"),
                     }
                     if debug && last_log.elapsed() > Duration::from_secs(2) {
-                        eprintln!("taunix-voice: level {db:.0} dB, floor {:.0} dB, best score {best:.3}", floor.0);
+                        eprintln!("taunus-voice: level {db:.0} dB, floor {:.0} dB, best score {best:.3}", floor.0);
                         best = 0.0;
                         last_log = Instant::now();
                     }
@@ -288,11 +288,11 @@ fn main() {
                 if let Some(f) = v["feed"].as_str() {
                     match std::fs::read(f) {
                         Ok(b) => feed.extend(b.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]))),
-                        Err(e) => eprintln!("taunix-voice: feed {f}: {e}"),
+                        Err(e) => eprintln!("taunus-voice: feed {f}: {e}"),
                     }
                 }
                 if v["cancel"].as_bool() == Some(true) && state != "idle" && state != "done" {
-                    eprintln!("taunix-voice: cancelled");
+                    eprintln!("taunus-voice: cancelled");
                     turn.stop.store(true, Ordering::Relaxed);
                     turns += 1;
                     turn = Turn { n: turns, ..Default::default() };
@@ -304,7 +304,7 @@ fn main() {
             Ev::Gone(id) => clients.retain(|c| c.id != id),
             Ev::SttLoaded(r) => {
                 if let Err(e) = r {
-                    eprintln!("taunix-voice: speech recognition: {e}");
+                    eprintln!("taunus-voice: speech recognition: {e}");
                 }
             }
             Ev::Text(r) => {
@@ -312,10 +312,10 @@ fn main() {
                 wake.reset();
                 match r.map(|t| stt::clean(&t)) {
                     Ok(text) if !text.is_empty() => {
-                        eprintln!("taunix-voice: heard {text:?}");
+                        eprintln!("taunus-voice: heard {text:?}");
                         send(&mut clients, serde_json::json!({ "heard": text }));
                         if !turn.online && server.is_none() && llm_loading.is_none() && llm::installed().is_none() {
-                            send(&mut clients, serde_json::json!({ "error": taunix_i18n::t!("voice.no-model") }));
+                            send(&mut clients, serde_json::json!({ "error": taunus_i18n::t!("voice.no-model") }));
                             set_state!("idle");
                         } else {
                             turn.question = Some(text);
@@ -323,11 +323,11 @@ fn main() {
                         }
                     }
                     Ok(_) => {
-                        eprintln!("taunix-voice: heard nothing");
+                        eprintln!("taunus-voice: heard nothing");
                         set_state!("idle");
                     }
                     Err(e) => {
-                        eprintln!("taunix-voice: {e}");
+                        eprintln!("taunus-voice: {e}");
                         send(&mut clients, serde_json::json!({ "error": e }));
                         set_state!("idle");
                     }
@@ -338,9 +338,9 @@ fn main() {
                 match r {
                     Ok(s) => server = Some(Arc::new(s)),
                     Err(e) => {
-                        eprintln!("taunix-voice: language model: {e}");
+                        eprintln!("taunus-voice: language model: {e}");
                         if turn.question.is_some() {
-                            send(&mut clients, serde_json::json!({ "error": taunix_i18n::t!("voice.model-not-started", e) }));
+                            send(&mut clients, serde_json::json!({ "error": taunus_i18n::t!("voice.model-not-started", e) }));
                             turn.question = None;
                             set_state!("idle");
                         }
@@ -355,7 +355,7 @@ fn main() {
             Ev::OnlineFailed(n, q, e) => {
                 if n == turn.n {
                     turn.answering = false;
-                    eprintln!("taunix-voice: online assistant: {e}");
+                    eprintln!("taunus-voice: online assistant: {e}");
                     // offline or refused: the model on the device answers instead, if there is one
                     match llm::installed() {
                         Some(m) if turn.online => {
@@ -365,7 +365,7 @@ fn main() {
                                 llm_loading = Some(turn.n);
                                 let tx = tx.clone();
                                 std::thread::spawn(move || {
-                                    let _ = tx.send(Ev::LlmReady(llm::start_ready(m, "taunix-voice")));
+                                    let _ = tx.send(Ev::LlmReady(llm::start_ready(m, "taunus-voice")));
                                 });
                             }
                         }
@@ -388,7 +388,7 @@ fn main() {
             }
         }
 
-        // online assistant: the question goes to taunix-accountsd
+        // online assistant: the question goes to taunus-accountsd
         if turn.online && turn.question.is_some() {
             let q = turn.question.take().unwrap();
             turn.answering = true;
@@ -424,7 +424,7 @@ fn main() {
         // nothing left to answer: unload our model
         let busy = turn.recording.is_some() || turn.transcribing || turn.question.is_some() || turn.answering;
         if !busy && server.is_some() {
-            eprintln!("taunix-voice: unloading the language model");
+            eprintln!("taunus-voice: unloading the language model");
             server = None;
         }
         // (a model still loading for a question that never came is dropped here once it arrives)
@@ -434,7 +434,7 @@ fn main() {
         let want = turn.recording.is_some() || turn.transcribing || !llm_in_memory;
         if want != stt_wanted {
             stt_wanted = want;
-            eprintln!("taunix-voice: {} speech recognition", if want { "loading" } else { "unloading" });
+            eprintln!("taunus-voice: {} speech recognition", if want { "loading" } else { "unloading" });
             let _ = stt.send(if want { SttCmd::Load } else { SttCmd::Unload });
         }
     }
@@ -453,7 +453,7 @@ fn spawn_stt(tx: Sender<Ev>) -> Sender<SttCmd> {
                 }
                 let t = Instant::now();
                 *model = Some(stt::Stt::load(&path)?);
-                eprintln!("taunix-voice: speech recognition loaded in {} ms", t.elapsed().as_millis());
+                eprintln!("taunus-voice: speech recognition loaded in {} ms", t.elapsed().as_millis());
             }
             Ok(())
         };
@@ -469,7 +469,7 @@ fn spawn_stt(tx: Sender<Ev>) -> Sender<SttCmd> {
                         pin(BIG_CORES);
                         let t = Instant::now();
                         let r = model.as_mut().unwrap().run(&pcm, STT_THREADS, STT_LANG);
-                        eprintln!("taunix-voice: transcribed {:.1} s of audio in {} ms", pcm.len() as f32 / 16000.0, t.elapsed().as_millis());
+                        eprintln!("taunus-voice: transcribed {:.1} s of audio in {} ms", pcm.len() as f32 / 16000.0, t.elapsed().as_millis());
                         pin(LITTLE_CORES);
                         r
                     });
@@ -485,7 +485,7 @@ fn download_stt_model() -> Result<(), String> {
     let path = stt_model();
     let _ = std::fs::create_dir_all(path.parent().unwrap());
     let part = path.with_extension("part");
-    eprintln!("taunix-voice: downloading {STT_MODEL}");
+    eprintln!("taunus-voice: downloading {STT_MODEL}");
     let ok = Command::new("wget").args(["-q", "-c", "-O"]).arg(&part).arg(STT_URL).status().map(|s| s.success()).unwrap_or(false);
     if !ok {
         return Err("could not download the speech recognition model".into());
@@ -498,7 +498,7 @@ fn spawn_mic(tx: Sender<Ev>) {
     std::thread::spawn(move || loop {
         let child = Command::new("pw-record")
             .args(["--rate", "16000", "--channels", "1", "--format", "s16", "--raw", "-"])
-            .env("PIPEWIRE_PROPS", "{ media.role = Communication node.name = taunix-voice }")
+            .env("PIPEWIRE_PROPS", "{ media.role = Communication node.name = taunus-voice }")
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
             .spawn();
@@ -515,9 +515,9 @@ fn spawn_mic(tx: Sender<Ev>) {
                 }
                 let _ = c.kill();
                 let _ = c.wait();
-                eprintln!("taunix-voice: microphone stream ended, restarting");
+                eprintln!("taunus-voice: microphone stream ended, restarting");
             }
-            Err(e) => eprintln!("taunix-voice: pw-record: {e}"),
+            Err(e) => eprintln!("taunus-voice: pw-record: {e}"),
         }
         std::thread::sleep(Duration::from_secs(2));
     });
@@ -529,7 +529,7 @@ fn spawn_server(tx: Sender<Ev>) {
     let l = match UnixListener::bind(&path) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("taunix-voice: {}: {e}", path.display());
+            eprintln!("taunus-voice: {}: {e}", path.display());
             std::process::exit(1);
         }
     };

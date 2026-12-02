@@ -1,4 +1,4 @@
-//! Flash Taunix onto an Echo Show 8 2nd gen (athena) sitting in TWRP (fallback when there is no working system).
+//! Flash Taunus onto an Echo Show 8 2nd gen (athena) sitting in TWRP (fallback when there is no working system).
 //! Writes ONLY the boot and system partitions (restore: and vendor). Never lk/tee/preloader/recovery, so TWRP stays
 //! and the unit can always be restored from the stock backup.
 use crate::config::Config;
@@ -102,5 +102,5 @@ pub fn restore(dir: &Path) -> Result<()> {
         return Err(format!("no {}", f.display()));
     }
     let parts: Vec<(&Path, &str)> = files.iter().map(|(f, p)| (f.as_path(), *p)).collect();
-    write(&parts, &std::env::temp_dir().join("taunix-flash-piece.gz"))
+    write(&parts, &std::env::temp_dir().join("taunus-flash-piece.gz"))
 }

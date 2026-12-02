@@ -6,9 +6,9 @@ use crate::{clamp01, now_ms, with, Card, Shell, HOLD_MIN_PX, HOLD_SPEED, HOLD_TI
 use slint::{ComponentHandle, Model, VecModel};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use taunix_core::motion::{lerp, project, rubber, Axis, Spring, Tracker};
-use taunix_nav::Event as Ev;
-use taunix_wl::Touch;
+use taunus_core::motion::{lerp, project, rubber, Axis, Spring, Tracker};
+use taunus_nav::Event as Ev;
+use taunus_wl::Touch;
 use crate::lifecycle::Key;
 use wayland_client::backend::ObjectId;
 
@@ -198,7 +198,7 @@ impl Shell {
         let (icon, name) = self.app_look(&app_id);
         CardS {
             id: id.clone(),
-            tint: app_id == taunix_core::SETTINGS_APP_ID || app_id == taunix_core::SETUP_APP_ID,
+            tint: app_id == taunus_core::SETTINGS_APP_ID || app_id == taunus_core::SETUP_APP_ID,
             icon,
             name,
             m: Spring::new(m, 0.32, 1.0, 0.002),
@@ -672,7 +672,7 @@ impl Shell {
             }
         }
         if self.pill.state == PillState::Idle && f.axis.is_some() {
-            if f.axis == Some(Axis::Y) && f.dy < 0.0 && self.nav.state == taunix_nav::State::Recents {
+            if f.axis == Some(Axis::Y) && f.dy < 0.0 && self.nav.state == taunus_nav::State::Recents {
                 // pulling the bar up always goes Home, also from Recents
                 self.pill.state = PillState::RecentsUp;
             } else if f.axis == Some(Axis::Y) && f.dy < 0.0 {

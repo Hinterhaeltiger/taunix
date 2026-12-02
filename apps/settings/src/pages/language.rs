@@ -1,8 +1,8 @@
-//! Language: the system-wide `language` setting; every program follows it by itself (taunix-i18n).
+//! Language: the system-wide `language` setting; every program follows it by itself (taunus-i18n).
 use crate::{worker, Backend, SettingsWindow};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
-use taunix_core::settings::Settings;
-use taunix_i18n::LANGUAGES;
+use taunus_core::settings::Settings;
+use taunus_i18n::LANGUAGES;
 
 type Language = (&'static str, &'static str);
 
@@ -10,12 +10,12 @@ type Language = (&'static str, &'static str);
 fn choices(developer: bool, chosen: &str) -> (Vec<Language>, usize) {
     let offered: Vec<Language> = LANGUAGES.iter().copied().filter(|&(c, _)| c != "template" || developer || chosen == c).collect();
     let find = |code: &str| offered.iter().position(|&(c, _)| c == code);
-    let at = find(chosen).or_else(|| find(taunix_i18n::DEFAULT)).unwrap_or(0);
+    let at = find(chosen).or_else(|| find(taunus_i18n::DEFAULT)).unwrap_or(0);
     (offered, at)
 }
 
 fn available() -> (Vec<Language>, usize) {
-    choices(Settings::load().developer(), &taunix_i18n::current())
+    choices(Settings::load().developer(), &taunus_i18n::current())
 }
 
 pub fn refresh(ui: &SettingsWindow) {

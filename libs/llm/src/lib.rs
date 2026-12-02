@@ -28,7 +28,7 @@ pub struct Model {
 
 /// Best first. The default is the first one that is installed (or the first one, to download).
 /// Short on purpose: every token of it is processed before the first answer (slowly, on this CPU).
-const SYSTEM: &str = "You are the assistant on Taunix, a small smart display. Answer briefly and plainly, \
+const SYSTEM: &str = "You are the assistant on Taunus, a small smart display. Answer briefly and plainly, \
 like in a conversation; no tables. If you do not know something, say so.";
 
 /// The system prompt with today's date (the model knows nothing about "now" otherwise). Chat and
@@ -85,11 +85,11 @@ pub fn prefetch() {
 
 /// Saved prompt states (see [`Server::restore`]).
 pub fn slot_dir() -> PathBuf {
-    taunix_core::paths::cache_dir().join("chat-slots")
+    taunus_core::paths::cache_dir().join("chat-slots")
 }
 
 pub fn models_dir() -> PathBuf {
-    taunix_core::paths::data_dir().join("models")
+    taunus_core::paths::data_dir().join("models")
 }
 
 /// The model to use: the first of [`MODELS`] that is on disk.
@@ -111,7 +111,7 @@ fn new_key() -> Result<(String, std::path::PathBuf), String> {
     let mut b = [0u8; 24];
     std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut b)).map_err(|e| format!("random: {e}"))?;
     let key: String = b.iter().map(|x| format!("{x:02x}")).collect();
-    let path = taunix_core::paths::runtime_dir().join("taunix-chat-llama.key");
+    let path = taunus_core::paths::runtime_dir().join("taunus-chat-llama.key");
     let _ = std::fs::remove_file(&path);
     std::fs::OpenOptions::new()
         .write(true)
@@ -140,7 +140,7 @@ fn spawn_owned(cmd: Command) -> std::io::Result<Child> {
     let tx = s.get_or_insert_with(|| {
         let (tx, rx) = channel::<Job>();
         std::thread::Builder::new()
-            .name("taunix-chat-spawner".into())
+            .name("taunus-chat-spawner".into())
             .spawn(move || {
                 for (mut cmd, back) in rx {
                     let _ = back.send(cmd.spawn());
@@ -174,7 +174,7 @@ impl Server {
     pub fn start(model: &Path) -> Result<Server, String> {
         let port = free_port().map_err(|e| format!("no free port: {e}"))?;
         let (key, key_file) = new_key()?;
-        let log = taunix_core::paths::runtime_dir().join("taunix-chat-llama.log");
+        let log = taunus_core::paths::runtime_dir().join("taunus-chat-llama.log");
         let log = std::fs::File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
         // big cores only (measured: the little ones slow everything down to their pace)
         let mut cmd = Command::new("taskset");
@@ -225,7 +225,7 @@ impl Server {
         let end = Instant::now() + Duration::from_secs(120);
         while Instant::now() < end {
             if let Ok(Some(status)) = server.child.try_wait() {
-                return Err(format!("llama-server stopped ({status}); see $XDG_RUNTIME_DIR/taunix-chat-llama.log"));
+                return Err(format!("llama-server stopped ({status}); see $XDG_RUNTIME_DIR/taunus-chat-llama.log"));
             }
             if matches!(server.get("/health"), Ok(200)) {
                 return Ok(server);

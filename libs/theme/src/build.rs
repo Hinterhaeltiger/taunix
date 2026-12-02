@@ -1,5 +1,5 @@
-//! For an app's build.rs (feature `build`): compile a `.slint` file that imports `@taunix/...`, with the texts of
-//! the app's `lang/` folder and of the libraries' (see taunix-i18n).
+//! For an app's build.rs (feature `build`): compile a `.slint` file that imports `@taunus/...`, with the texts of
+//! the app's `lang/` folder and of the libraries' (see taunus-i18n).
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -7,15 +7,15 @@ pub fn config() -> slint_build::CompilerConfiguration {
     config_with(&[])
 }
 
-/// Like [`config`], with more `@name` libraries (e.g. `("browser", taunix-browser's ui dir)` for its WebView).
+/// Like [`config`], with more `@name` libraries (e.g. `("browser", taunus-browser's ui dir)` for its WebView).
 pub fn config_with(libs: &[(&str, &str)]) -> slint_build::CompilerConfiguration {
-    let mut paths = HashMap::from([("taunix".to_string(), std::path::PathBuf::from(crate::SLINT_DIR))]);
+    let mut paths = HashMap::from([("taunus".to_string(), std::path::PathBuf::from(crate::SLINT_DIR))]);
     for (name, dir) in libs {
         paths.insert(name.to_string(), dir.into());
     }
     let config = slint_build::CompilerConfiguration::new()
         .with_library_paths(paths)
-        // element names and ids for taunix-devtools (layout bounds, `tdt layout`)
+        // element names and ids for taunus-devtools (layout bounds, `tdt layout`)
         .with_debug_info(true);
     match translations(libs) {
         // keys stand alone, without the component's name as context
@@ -44,7 +44,7 @@ fn translations(libs: &[(&str, &str)]) -> Option<PathBuf> {
     }
     let out = PathBuf::from(std::env::var_os("OUT_DIR")?).join("lang-po");
     let domain = std::env::var("CARGO_PKG_NAME").ok()?;
-    taunix_i18n::generate::po(&dirs, &domain, &out).unwrap_or_else(|e| panic!("{e}"));
+    taunus_i18n::generate::po(&dirs, &domain, &out).unwrap_or_else(|e| panic!("{e}"));
     Some(out)
 }
 
@@ -54,6 +54,6 @@ pub fn compile(ui: &str) -> Result<(), slint_build::CompileError> {
 
 pub fn compile_with(ui: &str, libs: &[(&str, &str)]) -> Result<(), slint_build::CompileError> {
     // for the Rust side's `t!`
-    taunix_i18n::generate::rust();
+    taunus_i18n::generate::rust();
     slint_build::compile_with_config(ui, config_with(libs))
 }

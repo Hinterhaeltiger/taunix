@@ -43,7 +43,11 @@ pub fn live(c: &Config, force: bool) -> Result<()> {
     programs::ui(c)?;
     device::need_root()?;
     // the packages (alpine-base vs busybox-suid), ssh and su differ: change the build type with an image
-    let running = root_output("cat /etc/taunix-build 2>/dev/null || true")?;
+    let running = root_output("cat /etc/taunus-build 2>/dev/null || true")?;
+    // programs and paths were renamed (taunix → taunus): an older image only takes a new image
+    if running.is_empty() {
+        return Err("the device runs an image from before the rename to Taunus Linux (or without a build id): deploy an image first (cargo xtask rootfs, then cargo xtask deploy)".into());
+    }
     if running.ends_with("-debug") != c.debug {
         return Err(format!("the device runs build '{running}', this is a {} build: deploy a {0} image first (cargo xtask rootfs, then cargo xtask deploy)", c.build_type()));
     }
@@ -54,9 +58,9 @@ pub fn live(c: &Config, force: bool) -> Result<()> {
         copy(&c.devdir.join("overlay"), "/", &[])?;
     }
     // the device has exactly these ringtones: removed ones go too
-    root_shell("rm -rf /usr/share/taunix/ringtones && mkdir -p /usr/share/taunix/ringtones")?;
-    copy(&c.root.join("assets/ringtones"), "/usr/share/taunix/ringtones", &["--exclude=.gitignore", "--mode=u=rwX,go=rX"])?;
-    device::push(&[&c.devdir.join("device.toml")], "/usr/share/taunix/device.toml")?;
+    root_shell("rm -rf /usr/share/taunus/ringtones && mkdir -p /usr/share/taunus/ringtones")?;
+    copy(&c.root.join("assets/ringtones"), "/usr/share/taunus/ringtones", &["--exclude=.gitignore", "--mode=u=rwX,go=rX"])?;
+    device::push(&[&c.devdir.join("device.toml")], "/usr/share/taunus/device.toml")?;
     root_script(include_str!("../scripts/sync-cleanup.sh"))?;
     if c.debug {
         root_shell("grep -q '^ttyGS0:' /etc/inittab || echo 'ttyGS0::respawn:/sbin/agetty --autologin root -L 115200 ttyGS0 vt100' >> /etc/inittab")?;

@@ -1,5 +1,5 @@
 [package]
-name = "taunix-perf"
+name = "taunus-perf"
 version = "0.1.0"
 edition = "2021"
 description = "Frame counter for Slint windows: fps overlay text + per-second log for the session"
@@ -7,5 +7,5 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 slint = { workspace = true }
-taunix-core = { path = "../core" }
-taunix-devtools = { path = "../devtools" }
+taunus-core = { path = "../core" }
+taunus-devtools = { path = "../devtools" }

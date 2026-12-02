@@ -1,11 +1,11 @@
-//! One Settings window: a second `taunix-settings <page>` hands the page to the running one and exits
+//! One Settings window: a second `taunus-settings <page>` hands the page to the running one and exits
 //! (the shell starts it with a page name to open e.g. Wi-Fi from the privacy strip).
 //! The shell also sends `@volume <0..1>` when a volume button is pressed while Settings is in front:
 //! the answer is `1` when the Sound page is open and shows the new volume (no banner needed then).
 use std::io::{Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 
-use taunix_core::settings_ipc::socket;
+use taunus_core::settings_ipc::socket;
 
 const PAGES: [&str; 11] = ["wifi", "bt", "display", "sound", "keyboard", "security", "power", "about", "developer", "accounts", "casting"];
 

@@ -1,22 +1,22 @@
-//! taunix-authd's own state. Nothing here reads a file the user's programs can write.
+//! taunus-authd's own state. Nothing here reads a file the user's programs can write.
 //!
 //! In its directory (/data/keys/authd, root only):
-//!   passcode    its copy of the passcode (format of taunix_core::passcode), changed only through the service:
+//!   passcode    its copy of the passcode (format of taunus_core::passcode), changed only through the service:
 //!               with the old code, or the first time when there is none
 //!   fails       wrong codes in a row and until when no code is checked: "COUNT UNTIL" (survives restarts;
 //!               rewritten in place, so a full /data cannot stop the counting; also kept in memory)
 //!   rootdebug   debug builds: rooted debugging kept over a restart (the shell asks: Keep)
 //!   imported    the passcode older systems kept in the user's config dir was taken over (once)
-//! and the authorization tdtd --root reads (taunix_core::rootdebug, /run/taunix-rootdebug).
+//! and the authorization tdtd --root reads (taunus_core::rootdebug, /run/taunus-rootdebug).
 //!
 //! The build type is `debug`: a debug build only skips checks (passcode, one computer, expiry, off after restart).
 use std::cell::Cell;
 use std::io::{Seek, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
-use taunix_core::passcode;
-use taunix_core::paths::write_atomic;
-use taunix_core::rootdebug::{self, Auth};
+use taunus_core::passcode;
+use taunus_core::paths::write_atomic;
+use taunus_core::rootdebug::{self, Auth};
 
 /// Wrong codes in a row before the delays start.
 pub const FREE_TRIES: u32 = 5;
@@ -116,7 +116,7 @@ impl Guard {
         if right() {
             self.mem.set((0, 0));
             if let Err(e) = self.set_fails(0, 0) {
-                eprintln!("taunix-authd: fails: {e}");
+                eprintln!("taunus-authd: fails: {e}");
             }
             return Ok(());
         }
@@ -140,8 +140,8 @@ impl Guard {
             });
             if read.is_ok() && passcode::valid(&b) {
                 match write_atomic(&passcode::file(&self.dir), &b, Some(0o600)) {
-                    Ok(()) => eprintln!("taunix-authd: took over the passcode of older systems"),
-                    Err(e) => eprintln!("taunix-authd: passcode: {e}"),
+                    Ok(()) => eprintln!("taunus-authd: took over the passcode of older systems"),
+                    Err(e) => eprintln!("taunus-authd: passcode: {e}"),
                 }
             }
         }
@@ -220,7 +220,7 @@ impl Guard {
         for p in [self.run.clone(), self.kept()] {
             if let Err(e) = std::fs::remove_file(&p) {
                 if e.kind() != std::io::ErrorKind::NotFound {
-                    eprintln!("taunix-authd: {}: {e}", p.display());
+                    eprintln!("taunus-authd: {}: {e}", p.display());
                 }
             }
         }
@@ -252,7 +252,7 @@ impl Guard {
         // made now, while there is room: later it is only rewritten in place
         let (n, until) = self.fails();
         if let Err(e) = self.set_fails(n, until) {
-            eprintln!("taunix-authd: fails: {e}");
+            eprintln!("taunus-authd: fails: {e}");
         }
         if !self.debug {
             let _ = std::fs::remove_file(self.kept());

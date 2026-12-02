@@ -57,7 +57,7 @@ fn accounts_rig(kind: &str) -> (Rig, Sent) {
 }
 
 fn shots() -> Option<String> {
-    std::env::var("TAUNIX_UITEST_SHOTS").ok()
+    std::env::var("TAUNUS_UITEST_SHOTS").ok()
 }
 
 #[test]

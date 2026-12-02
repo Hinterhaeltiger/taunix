@@ -1,4 +1,4 @@
-//! taunix-shell: the device's touch shell on labwc. One process, one layer surface per job:
+//! taunus-shell: the device's touch shell on labwc. One process, one layer surface per job:
 //!
 //!   home        background layer: wallpaper (sharp; blurred behind apps), clock, app grid, settings button
 //!   pill        bottom edge, over apps: swipe up = Home, swipe up and hold = Recents, flick sideways =
@@ -15,16 +15,16 @@
 //!   auth        app lock: the passcode before a locked app shows
 //!
 //! Control a running shell (as the session user), same commands as the socket:
-//!   taunix-shell --home | --recents | --settings [page] | --textsize <0-4> | --kbd show|hide|toggle
+//!   taunus-shell --home | --recents | --settings [page] | --textsize <0-4> | --kbd show|hide|toggle
 //!                --open <desktop id> | --state | --lock | --screenoff | --hud test|volume|long
 //!                --privacy toggle|sim mic,camera,location|off | --bar on|off|left|right | --fps on|off
 //!                --wallpaper new | --developer ask|off|root ask|root off | --kstate
 //!                --ktouch down|move|up <id> <x> <y> | --sim home|hold|cancel [seconds held]
 //!                --key home|volume-up|volume-down|mute|power (labwc's keybinds) | --back | --vkey <evdev code>
 //!
-//! Navigation is the state machine in taunix-nav: every action asks it first and is dropped if the
+//! Navigation is the state machine in taunus-nav: every action asks it first and is dropped if the
 //! current state does not allow it.
-taunix_i18n::load!();
+taunus_i18n::load!();
 #[macro_use]
 mod windows;
 mod aod;
@@ -52,12 +52,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use taunix_theme::Look;
-use taunix_core::{apps, control, hw, rootdebug, settings::Settings, tdt};
-use taunix_nav::{Event as Ev, Nav, State};
-use taunix_wallpaper as wp;
-use taunix_i18n::t;
-pub use taunix_wl::{Anchor, KeyboardInteractivity, LayerKind, LayerSpec};
+use taunus_theme::Look;
+use taunus_core::{apps, control, hw, rootdebug, settings::Settings, tdt};
+use taunus_nav::{Event as Ev, Nav, State};
+use taunus_wallpaper as wp;
+use taunus_i18n::t;
+pub use taunus_wl::{Anchor, KeyboardInteractivity, LayerKind, LayerSpec};
 use wayland_client::{backend::ObjectId, Proxy};
 
 slint::include_modules!();
@@ -85,7 +85,7 @@ pub fn with<R>(f: impl FnOnce(&mut Shell) -> R) -> Option<R> {
     SHELL.with(|s| match s.try_borrow_mut() {
         Ok(mut s) => s.as_mut().map(f),
         Err(_) => {
-            eprintln!("taunix-shell: re-entered shell state (bug)");
+            eprintln!("taunus-shell: re-entered shell state (bug)");
             None
         }
     })
@@ -170,7 +170,7 @@ pub struct Shell {
     pub aod: aod::Aod,
     pub launch: launch::Launch,
     pub applock: applock::AppLock,
-    /// the passcode as taunix-authd last told
+    /// the passcode as taunus-authd last told
     pub pc: passcode_state::Known,
     pub boot: boot::Boot,
     /// the surface with the keyboard (keys.rs)
@@ -184,7 +184,7 @@ pub struct Shell {
 
 // ------------------------------------------------------------------ clock
 
-pub use taunix_core::time::strftime;
+pub use taunus_core::time::strftime;
 
 /// Clock on home and lock screen: now and at the start of every minute.
 fn clock_tick() {
@@ -274,7 +274,7 @@ impl Shell {
         match self.nav.fire(e) {
             Some(f) => {
                 if f.changed {
-                    eprintln!("taunix-shell: {} {} -> {} (under {})", e.name(), f.from.name(), f.to.name(), self.nav.under.name());
+                    eprintln!("taunus-shell: {} {} -> {} (under {})", e.name(), f.from.name(), f.to.name(), self.nav.under.name());
                     self.sync_wallpaper();
                     self.keys_update();
                 }
@@ -301,7 +301,7 @@ impl Shell {
     /// Open windows, most recently used first (shell surfaces left out).
     pub fn ordered(&self) -> Vec<ObjectId> {
         let mut v: Vec<&Top> =
-            self.tops.values().filter(|t| !taunix_core::IGNORED_APP_IDS.contains(&t.app_id.as_str())).collect();
+            self.tops.values().filter(|t| !taunus_core::IGNORED_APP_IDS.contains(&t.app_id.as_str())).collect();
         v.sort_by(|a, b| b.order.cmp(&a.order));
         v.into_iter().map(|t| t.handle.id()).collect()
     }
@@ -414,7 +414,7 @@ impl Shell {
 
     /// Setup is running: it has to be finished (or left through its own buttons), no way home.
     pub fn in_setup(&self) -> bool {
-        self.tops.values().any(|t| t.app_id == taunix_core::SETUP_APP_ID)
+        self.tops.values().any(|t| t.app_id == taunus_core::SETUP_APP_ID)
     }
 
     pub fn apply_pill_input(&self) {
@@ -433,10 +433,10 @@ impl Shell {
     /// Icon of a window's app (cached), and its display name.
     pub fn app_look(&mut self, app_id: &str) -> (slint::Image, String) {
         let ic = self.w.stage.global::<Icon>();
-        if app_id == taunix_core::SETTINGS_APP_ID {
+        if app_id == taunus_core::SETTINGS_APP_ID {
             return (ic.get_settings(), t!("shell.settings"));
         }
-        if app_id == taunix_core::SETUP_APP_ID {
+        if app_id == taunus_core::SETUP_APP_ID {
             return (ic.get_tune(), t!("shell.setup"));
         }
         let app = self.app_for(app_id).cloned();
@@ -458,7 +458,7 @@ impl Shell {
     /// Open an app; `from` = where its icon is on the home screen (x, y, has an icon of its own): it opens out of it.
     fn open_app_from(&mut self, id: &str, from: Option<(f32, f32, bool)>) {
         let Some(app) = self.apps.iter().find(|a| a.id == id || a.id == format!("{id}.desktop")).cloned() else {
-            eprintln!("taunix-shell: open {id}: no such app");
+            eprintln!("taunus-shell: open {id}: no such app");
             return;
         };
         if !matches!(self.nav.state, State::Home | State::App) {
@@ -493,9 +493,9 @@ impl Shell {
         self.open_settings("");
     }
 
-    /// Settings is an app of its own (taunix-settings, no desktop entry): raise it or start it.
+    /// Settings is an app of its own (taunus-settings, no desktop entry): raise it or start it.
     fn open_settings(&mut self, page: &str) {
-        let h = self.ordered().into_iter().find(|h| self.tops[h].app_id == taunix_core::SETTINGS_APP_ID);
+        let h = self.ordered().into_iter().find(|h| self.tops[h].app_id == taunus_core::SETTINGS_APP_ID);
         if let Some(h) = &h {
             self.activate(h);
         }
@@ -505,12 +505,12 @@ impl Shell {
             if let Some(s) = &sock {
                 env.push(("WAYLAND_DISPLAY", s));
             }
-            let mut argv = vec!["/usr/local/bin/taunix-settings"];
+            let mut argv = vec!["/usr/local/bin/taunus-settings"];
             if !page.is_empty() {
                 argv.push(page);
             }
             if let Err(e) = spawn_env(&argv, &env) {
-                eprintln!("taunix-shell: settings: {e}");
+                eprintln!("taunus-shell: settings: {e}");
             }
         }
     }
@@ -630,16 +630,16 @@ impl Shell {
 
     // ---- look
     fn apply_text_step(&mut self, step: usize) {
-        let Some(&(_, scale)) = taunix_core::settings::TEXT_STEPS.get(step) else { return };
-        if let Err(e) = taunix_core::settings::write_text_files(step) {
-            eprintln!("taunix-shell: text size files: {e}");
+        let Some(&(_, scale)) = taunus_core::settings::TEXT_STEPS.get(step) else { return };
+        if let Err(e) = taunus_core::settings::write_text_files(step) {
+            eprintln!("taunus-shell: text size files: {e}");
         }
-        each_theme!(self.w, |t| taunix_theme::apply_text_scale!(t, scale));
+        each_theme!(self.w, |t| taunus_theme::apply_text_scale!(t, scale));
     }
 
     fn apply_animations(&mut self, on: bool) {
         self.animations = on;
-        each_theme!(self.w, |t| taunix_theme::apply_animations!(t, on));
+        each_theme!(self.w, |t| taunus_theme::apply_animations!(t, on));
     }
 
     /// Colours blend to the look's scheme; its wallpaper (if it has one) cross-fades in.
@@ -649,14 +649,14 @@ impl Shell {
         let anims = look.animations;
         self.animations = anims;
         each_theme!(self.w, |t| {
-            taunix_theme::apply_text_scale!(t, scale);
-            taunix_theme::apply_animations!(t, anims);
+            taunus_theme::apply_text_scale!(t, scale);
+            taunus_theme::apply_animations!(t, anims);
         });
-        taunix_theme::fade::fade_scheme(look.scheme.clone(), |s| {
+        taunus_theme::fade::fade_scheme(look.scheme.clone(), |s| {
             let s = s.clone();
             with(move |sh| {
                 sh.surface_color = Look::color(s.surface);
-                each_theme!(sh.w, |t| taunix_theme::apply_colours!(t, &s));
+                each_theme!(sh.w, |t| taunus_theme::apply_colours!(t, &s));
                 sh.privacy_render();
             });
         });
@@ -673,7 +673,7 @@ impl Shell {
             t.set_wallpaper_blur(blur.clone());
         });
         if had {
-            taunix_theme::fade::tween("wallpaper", taunix_theme::fade::WALLPAPER, |p| {
+            taunus_theme::fade::tween("wallpaper", taunus_theme::fade::WALLPAPER, |p| {
                 with(|sh| {
                     each_theme!(sh.w, |t| {
                         t.set_wallpaper_fade(p);
@@ -720,13 +720,13 @@ impl Shell {
     }
 
     // ---- screen off
-    // ---- alarm / timer ringing (taunix-clockd)
+    // ---- alarm / timer ringing (taunus-clockd)
     fn ring_show(&mut self, arg: &str) {
         let v: serde_json::Value = serde_json::from_str(arg).unwrap_or_default();
         let timer = v["kind"] == "timer";
         let label = v["label"].as_str().unwrap_or("");
         let title = if timer { t!("shell.time-up") } else if label.is_empty() { t!("shell.alarm") } else { label.to_string() };
-        eprintln!("taunix-shell: ringing: {title}");
+        eprintln!("taunus-shell: ringing: {title}");
         self.w.ring.set_heading(title.into());
         self.w.ring.set_can_snooze(!timer);
         self.w.ring.set_time(strftime("%H:%M").into());
@@ -749,7 +749,7 @@ impl Shell {
         self.ring_hide();
         let what = what.to_string();
         std::thread::spawn(move || {
-            if let Ok(mut s) = std::os::unix::net::UnixStream::connect(taunix_core::paths::runtime_dir().join("taunix-clockd.sock")) {
+            if let Ok(mut s) = std::os::unix::net::UnixStream::connect(taunus_core::paths::runtime_dir().join("taunus-clockd.sock")) {
                 use std::io::Write;
                 let _ = s.write_all(format!("{}\n", serde_json::json!({ "ring": what })).as_bytes());
             }
@@ -769,7 +769,7 @@ impl Shell {
         // is the one it remembered, not the one on the way
         let light = if self.aod.active { self.aod.light_from() } else { self.backlight.get() };
         self.saved_light = Some(light);
-        if Settings::load().aod().shows_at(taunix_core::time::minute_of_day()) {
+        if Settings::load().aod().shows_at(taunus_core::time::minute_of_day()) {
             // the lock goes up under it once it is all the way in
             self.aod_enter(light);
             return;
@@ -870,7 +870,7 @@ fn load_wallpaper(new: bool) {
     use std::sync::atomic::{AtomicU64, Ordering};
     // the wallpaper asked for last: a render overtaken by a newer "New wallpaper" is dropped
     static LATEST: AtomicU64 = AtomicU64::new(u64::MAX);
-    let (w, h) = taunix_wl::screen_size().unwrap_or((1280, 800));
+    let (w, h) = taunus_wl::screen_size().unwrap_or((1280, 800));
     std::thread::spawn(move || {
         let seed = if new { wp::new_seed() } else { wp::current_seed() };
         LATEST.store(seed, Ordering::SeqCst);
@@ -884,13 +884,13 @@ fn load_wallpaper(new: bool) {
         match Look::for_seed(seed, (w as usize, h as usize)) {
             Ok(_) if LATEST.load(Ordering::SeqCst) != seed => {}
             Ok(look) => {
-                eprintln!("taunix-shell: wallpaper {seed} in {} ms", t.elapsed().as_millis());
+                eprintln!("taunus-shell: wallpaper {seed} in {} ms", t.elapsed().as_millis());
                 wp::prune_later(seed);
                 let _ = slint::invoke_from_event_loop(move || {
                     with(|sh| sh.set_look(&look));
                 });
             }
-            Err(e) => eprintln!("taunix-shell: wallpaper {seed}: {e}"),
+            Err(e) => eprintln!("taunus-shell: wallpaper {seed}: {e}"),
         }
     });
 }
@@ -910,25 +910,25 @@ fn main() {
         }
     }
     if control::send("ping") {
-        eprintln!("taunix-shell is already running");
+        eprintln!("taunus-shell is already running");
         std::process::exit(0); // 0: the autostart loop stops, it is not a crash
     }
-    eprintln!("taunix-shell: {} build", taunix_core::build_type());
+    eprintln!("taunus-shell: {} build", taunus_core::build_type());
     // non-dumpable, before the first request to the auth service (the lock at start): other programs cannot read
-    // this process's memory or trace it, and taunix-authd answers only a shell that is
+    // this process's memory or trace it, and taunus-authd answers only a shell that is
     unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) };
     // the device's rotation first: the surfaces start at the size the user sees
     rotate::apply();
-    if let Err(e) = taunix_wl::init() {
-        eprintln!("taunix-shell: wayland: {e}");
+    if let Err(e) = taunus_wl::init() {
+        eprintln!("taunus-shell: wayland: {e}");
         std::process::exit(1);
     }
     // the boot screen's copy first: the screen is black from labwc's start until a surface is drawn
     let boot = boot::first_frame();
     let w = create_windows(boot);
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     let s = Settings::load();
-    let size = taunix_wl::screen_size().map(|(w, h)| (w as f32, h as f32)).unwrap_or((1280.0, 800.0));
+    let size = taunus_wl::screen_size().map(|(w, h)| (w as f32, h as f32)).unwrap_or((1280.0, 800.0));
 
     let proto = match proto::start(|ev| {
         let _ = slint::invoke_from_event_loop(move || {
@@ -937,12 +937,12 @@ fn main() {
     }) {
         Ok(p) => Some(p),
         Err(e) => {
-            eprintln!("taunix-shell: protocol connection: {e}");
+            eprintln!("taunus-shell: protocol connection: {e}");
             None
         }
     };
     if let Some(p) = &proto {
-        eprintln!("taunix-shell: apps connect through {}", p.sandbox.as_deref().unwrap_or("the main socket (no sandbox)"));
+        eprintln!("taunus-shell: apps connect through {}", p.sandbox.as_deref().unwrap_or("the main socket (no sandbox)"));
     }
     hide_cursor(proto.as_deref());
 
@@ -999,11 +999,11 @@ fn main() {
         let scale = s.text_scale();
         let anims = s.animations();
         each_theme!(sh.w, |t| {
-            taunix_theme::apply_text_scale!(t, scale);
-            taunix_theme::apply_animations!(t, anims);
+            taunus_theme::apply_text_scale!(t, scale);
+            taunus_theme::apply_animations!(t, anims);
         });
-        let _ = taunix_core::settings::write_text_files(s.text_step());
-        sh.w.home.set_show_fps(s.bool("show_fps") || std::env::var_os("TAUNIX_FPS").is_some());
+        let _ = taunus_core::settings::write_text_files(s.text_step());
+        sh.w.home.set_show_fps(s.bool("show_fps") || std::env::var_os("TAUNUS_FPS").is_some());
         sh.w.home.on_open(|id, x, y, has_icon| {
             let id = id.to_string();
             later(move |sh| sh.open_app_from(&id, Some((x, y, has_icon))))
@@ -1012,7 +1012,7 @@ fn main() {
         // double tap on the background: the always-on display, if it is on (else nothing happens)
         sh.w.home.on_sleep(|| {
             later(|sh| {
-                if sh.nav.state == State::Home && Settings::load().aod().shows_at(taunix_core::time::minute_of_day()) {
+                if sh.nav.state == State::Home && Settings::load().aod().shows_at(taunus_core::time::minute_of_day()) {
                     sh.screen_off();
                 }
             })
@@ -1022,7 +1022,7 @@ fn main() {
             later(move |sh| match what.as_str() {
                 "screenoff" => sh.screen_off(),
                 other => {
-                    // they ask taunix-hwd (only root may signal init); the menu tap was the confirmation
+                    // they ask taunus-hwd (only root may signal init); the menu tap was the confirmation
                     let cmd = if other == "reboot" { "reboot" } else { "poweroff" };
                     std::thread::spawn(move || {
                         let _ = std::process::Command::new(format!("/usr/local/bin/{cmd}")).status();
@@ -1045,13 +1045,13 @@ fn main() {
 
         let _ = sh.w.home.show();
         // TV: no touch gestures, so no pill (the remote's Home key goes home)
-        if taunix_core::form::form_factor() != taunix_core::form::FormFactor::Tv {
+        if taunus_core::form::form_factor() != taunus_core::form::FormFactor::Tv {
             let _ = sh.w.pill.show();
         }
         sh.update_chrome();
         sh.apply_pill_input();
         input(sh.w.hud.window(), Some(&[]));
-        if s.developer() || taunix_core::DEBUG_BUILD {
+        if s.developer() || taunus_core::DEBUG_BUILD {
             sh.start_tdtd();
         }
         let t = slint::Timer::default();
@@ -1069,9 +1069,9 @@ fn main() {
         let _ = sh.w.privacy.show();
         sh.privacy_apply_input();
     });
-    taunix_devtools::serve("taunix-shell");
+    taunus_devtools::serve("taunus-shell");
     let weak = SHELL.with(|c| c.borrow().as_ref().map(|s| s.w.home.as_weak())).unwrap();
-    let _fps = taunix_perf::attach(weak.upgrade().unwrap().window(), "shell", move |t| {
+    let _fps = taunus_perf::attach(weak.upgrade().unwrap().window(), "shell", move |t| {
         if let Some(ui) = weak.upgrade() {
             ui.set_fps(t);
         }
@@ -1089,7 +1089,7 @@ fn main() {
     with(|sh| sh.boot_start());
 
     if let Err(e) = slint::run_event_loop_until_quit() {
-        eprintln!("taunix-shell: {e}");
+        eprintln!("taunus-shell: {e}");
     }
 }
 
@@ -1099,11 +1099,11 @@ fn hide_cursor(proto: Option<&proto::Proto>) {
     const KEY_F18: u32 = 188;
     if let Some(p) = proto.filter(|_| !hw::mouse_present()) {
         p.tap(KEY_F18, 0);
-        eprintln!("taunix-shell: no mouse: cursor hidden");
+        eprintln!("taunus-shell: no mouse: cursor hidden");
     }
 }
 
-/// The USB network (taunix-usb's gadget) has a computer on the other end.
+/// The USB network (taunus-usb's gadget) has a computer on the other end.
 fn usb_link_up() -> bool {
     std::fs::read_to_string("/sys/class/net/usb0/carrier").is_ok_and(|c| c.trim() == "1")
 }

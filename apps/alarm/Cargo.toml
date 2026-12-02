@@ -1,21 +1,21 @@
 [package]
-name = "taunix-alarm"
+name = "taunus-alarm"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix Clock: alarms, timer and stopwatch (the model lives in taunix-clockd)"
+description = "Taunus Clock: alarms, timer and stopwatch (the model lives in taunus-clockd)"
 license = "GPL-3.0-or-later"
 
 [dependencies]
-taunix-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 libc = "0.2"
 serde_json = { workspace = true }
-taunix-core = { path = "../../libs/core" }
-taunix-clockd = { path = "../../session/clockd" }
-taunix-devtools = { path = "../../libs/devtools" }
-taunix-ringtones = { path = "../../libs/ringtones" }
-taunix-theme = { path = "../../libs/theme", features = ["winit"] }
-taunix-wallpaper = { path = "../../libs/wallpaper" }
+taunus-core = { path = "../../libs/core" }
+taunus-clockd = { path = "../../session/clockd" }
+taunus-devtools = { path = "../../libs/devtools" }
+taunus-ringtones = { path = "../../libs/ringtones" }
+taunus-theme = { path = "../../libs/theme", features = ["winit"] }
+taunus-wallpaper = { path = "../../libs/wallpaper" }
 
 [build-dependencies]
-taunix-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/theme", features = ["build"] }

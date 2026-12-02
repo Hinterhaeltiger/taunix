@@ -3,9 +3,9 @@
 use crate::{worker, Backend, SettingsWindow};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
-use taunix_device::Refresh;
-use taunix_i18n::t;
-use taunix_system::refresh;
+use taunus_device::Refresh;
+use taunus_i18n::t;
+use taunus_system::refresh;
 
 /// Requests on their way: until they are through, the slider shows what was picked.
 static BUSY: AtomicUsize = AtomicUsize::new(0);
@@ -13,7 +13,7 @@ static BUSY: AtomicUsize = AtomicUsize::new(0);
 static SHOWN: AtomicU32 = AtomicU32::new(0);
 
 fn profile() -> Option<&'static Refresh> {
-    taunix_device::get().ok()?.display.refresh.as_ref()
+    taunus_device::get().ok()?.display.refresh.as_ref()
 }
 
 /// Fill the slider's choices; true when they were not there yet.

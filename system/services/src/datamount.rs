@@ -1,4 +1,4 @@
-//! When taunix-datamount formats the user partition. Only ever on a first boot of a new image, or when the user
+//! When taunus-datamount formats the user partition. Only ever on a first boot of a new image, or when the user
 //! asked for it (factory reset, `cargo xtask deploy --wipe-data`).
 
 /// Before mounting: the partition has a filesystem with the profile's data label, or not.

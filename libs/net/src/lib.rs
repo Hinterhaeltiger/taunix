@@ -4,7 +4,7 @@
 //! commands through the returned `Net` handle and gets `Event`s back on the worker thread (the
 //! caller forwards them to its UI thread, e.g. with `slint::invoke_from_event_loop`).
 //! Any signal from iwd/BlueZ triggers a refresh (150 ms debounce), like the Python version did.
-taunix_i18n::load!();
+taunus_i18n::load!();
 use std::collections::HashMap;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
@@ -20,8 +20,8 @@ pub use pairing::PairRequest;
 
 pub const IWD: &str = "net.connman.iwd";
 pub const BLUEZ: &str = "org.bluez";
-const AGENT_PATH: &str = "/org/taunix/agent";
-const BT_AGENT_PATH: &str = "/org/taunix/btagent";
+const AGENT_PATH: &str = "/org/taunus/agent";
+const BT_AGENT_PATH: &str = "/org/taunus/btagent";
 
 // ---------------------------------------------------------------- plain data (testable)
 
@@ -365,7 +365,7 @@ fn set_bool(conn: &Connection, service: &str, path: &str, iface: &str, name: &st
 }
 
 fn log<T>(what: &str, r: zbus::Result<T>) -> Option<T> {
-    r.map_err(|e| eprintln!("taunix-net: {what}: {e}")).ok()
+    r.map_err(|e| eprintln!("taunus-net: {what}: {e}")).ok()
 }
 
 fn err_text(e: zbus::Error) -> String {
@@ -389,10 +389,10 @@ pub fn start_with(agents: bool, on_event: impl Fn(Event) + Send + Sync + 'static
     let net = Net { tx: tx.clone(), pending: pending.clone(), pairing: pairing.clone() };
     let events: Arc<dyn Fn(Event) + Send + Sync> = Arc::new(on_event);
     std::thread::Builder::new()
-        .name("taunix-net".into())
+        .name("taunus-net".into())
         .spawn(move || {
             if let Err(e) = worker(rx, tx, pending, pairing, events, agents) {
-                eprintln!("taunix-net: {e}");
+                eprintln!("taunus-net: {e}");
             }
         })
         .expect("spawn net worker");

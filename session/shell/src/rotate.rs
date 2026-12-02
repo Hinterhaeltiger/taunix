@@ -37,15 +37,15 @@ fn transform(deg: u16) -> Transform {
 
 /// Turn the profile's output (no-op when it already is, or when the compositor cannot).
 pub fn apply() {
-    let p = match taunix_device::get() {
+    let p = match taunus_device::get() {
         Ok(p) => p,
         Err(e) => {
-            eprintln!("taunix-shell: {e}");
+            eprintln!("taunus-shell: {e}");
             return;
         }
     };
     if let Err(e) = run(&p.display.output, transform(p.display.rotation)) {
-        eprintln!("taunix-shell: rotation: {e}");
+        eprintln!("taunus-shell: rotation: {e}");
     }
 }
 
@@ -86,7 +86,7 @@ fn run(output: &str, want: Transform) -> Result<(), String> {
     }
     c.destroy();
     if st.result == Some(true) {
-        eprintln!("taunix-shell: {output} turned to {want:?}");
+        eprintln!("taunus-shell: {output} turned to {want:?}");
         Ok(())
     } else {
         Err("the compositor did not apply it".into())

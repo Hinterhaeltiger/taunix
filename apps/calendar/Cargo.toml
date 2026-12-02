@@ -1,25 +1,25 @@
 [package]
-name = "taunix-calendar"
+name = "taunus-calendar"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix Calendar: month and agenda of all connected calendars (data from taunix-accountsd)"
+description = "Taunus Calendar: month and agenda of all connected calendars (data from taunus-accountsd)"
 license = "GPL-3.0-or-later"
 
 [dependencies]
-taunix-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-taunix-core = { path = "../../libs/core" }
-taunix-devtools = { path = "../../libs/devtools" }
-taunix-theme = { path = "../../libs/theme", features = ["winit"] }
-taunix-wallpaper = { path = "../../libs/wallpaper" }
+taunus-core = { path = "../../libs/core" }
+taunus-devtools = { path = "../../libs/devtools" }
+taunus-theme = { path = "../../libs/theme", features = ["winit"] }
+taunus-wallpaper = { path = "../../libs/wallpaper" }
 
 [features]
 # --shot EVENTS.json OUT.png: draw the window with sample events (PC previews)
 shot = ["slint/renderer-software", "slint/software-renderer-path", "slint/software-renderer-systemfonts"]
 
 [build-dependencies]
-taunix-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/theme", features = ["build"] }

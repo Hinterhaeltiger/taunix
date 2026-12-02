@@ -1,28 +1,28 @@
-//! taunix-authd: signs proofs that the user entered the right passcode, and decides rooted debugging. Runs as root;
+//! taunus-authd: signs proofs that the user entered the right passcode, and decides rooted debugging. Runs as root;
 //! its signing key and its own copy of the passcode (in /data/keys/authd, root only) are out of reach of the user's
 //! programs, so nobody else can make a proof or turn rooted debugging on.
 //!
-//! Serving (`taunix-authd`) on /run/taunix-authd.sock, one request per connection, answered only for the shell
-//! (/proc/PID/exe is taunix-shell, non-dumpable, untraced, only trusted code mapped) and Settings (the same checks).
+//! Serving (`taunus-authd`) on /run/taunus-authd.sock, one request per connection, answered only for the shell
+//! (/proc/PID/exe is taunus-shell, non-dumpable, untraced, only trusted code mapped) and Settings (the same checks).
 //! The service says `ready` once the caller is checked; the request must come after that, from that process
 //! (verify::request). It is the only holder of the passcode:
 //!   status                         shell, Settings: `none` or `set LENGTH WAIT`
 //!   check CODE                     shell, Settings: `ok` when it is the passcode (lock screen, app lock)
-//!   attest PURPOSE NONCE CODE      shell: a signed token when the code is right (see taunix_core::attest)
+//!   attest PURPOSE NONCE CODE      shell: a signed token when the code is right (see taunus_core::attest)
 //!   passcode OLD|- NEW|-           shell, Settings: set / change / remove the passcode (the old one when one is
 //!                                  set; the first one without: see TODO, presence proof for the first passcode)
 //!   rootdebug on CODE|- KEY...     shell: rooted debugging for these computers (release: one, with the passcode)
 //!   rootdebug off|keep|status      shell: off; debug builds: keep it after a restart; on / off / pending
 //!   factory-reset CODE|-           shell: erase the user partition at the next start and restart now (`-` only when
-//!                                  no passcode is set); the marker is for taunix-datamount
+//!                                  no passcode is set); the marker is for taunus-datamount
 //! Answers: a token or `ok`, or `wrong`, `wait SECONDS`, `short`, `nopasscode`, `refused`. Wrong codes make the
 //! service wait longer and longer (guard.rs), also across restarts. It starts and stops tdtd --root (OpenRC
-//! service tdtd-root) itself and writes what that reads (taunix_core::rootdebug).
+//! service tdtd-root) itself and writes what that reads (taunus_core::rootdebug).
 //!
 //! For programs and scripts (any user):
-//!   taunix-authd pubkey                      the public key (hex)
-//!   taunix-authd request PURPOSE             asks the user (the shell shows the passcode screen), checks and prints the token
-//!   taunix-authd verify TOKEN PURPOSE NONCE  checks a token (exit status 0 = valid)
+//!   taunus-authd pubkey                      the public key (hex)
+//!   taunus-authd request PURPOSE             asks the user (the shell shows the passcode screen), checks and prints the token
+//!   taunus-authd verify TOKEN PURPOSE NONCE  checks a token (exit status 0 = valid)
 use ed25519_dalek::{Signer, SigningKey};
 use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
@@ -30,11 +30,11 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
-use taunix_core::attest;
-use taunix_core::passcode;
-use taunix_core::rootdebug;
-use taunix_keyd::guard::{other, Guard, Refusal};
-use taunix_keyd::verify::{self, verify};
+use taunus_core::attest;
+use taunus_core::passcode;
+use taunus_core::rootdebug;
+use taunus_keyd::guard::{other, Guard, Refusal};
+use taunus_keyd::verify::{self, verify};
 
 struct Conf {
     dir: PathBuf,
@@ -45,7 +45,7 @@ struct Conf {
     shell: PathBuf,
     settings: PathBuf,
     run: PathBuf,
-    /// factory reset: taunix-datamount formats /data when this is there
+    /// factory reset: taunus-datamount formats /data when this is there
     reset: PathBuf,
 }
 
@@ -89,9 +89,9 @@ fn main() {
                 dir: "/data/keys/authd".into(),
                 socket: attest::SERVICE_SOCKET.into(),
                 public: attest::PUBLIC_KEY_FILE.into(),
-                passcode_dir: "/home/pad/.config/taunix".into(),
-                shell: "/usr/local/bin/taunix-shell".into(),
-                settings: "/usr/local/bin/taunix-settings".into(),
+                passcode_dir: "/home/pad/.config/taunus".into(),
+                shell: "/usr/local/bin/taunus-shell".into(),
+                settings: "/usr/local/bin/taunus-settings".into(),
                 run: rootdebug::FILE.into(),
                 reset: "/data/.factory-reset".into(),
             };
@@ -108,7 +108,7 @@ fn main() {
                     "--run" => c.run = v.into(),
                     "--reset-marker" => c.reset = v.into(),
                     x => {
-                        eprintln!("taunix-authd: unknown argument {x}");
+                        eprintln!("taunus-authd: unknown argument {x}");
                         std::process::exit(2);
                     }
                 }
@@ -122,7 +122,7 @@ fn main() {
 }
 
 fn fail(e: &str) -> ! {
-    eprintln!("taunix-authd: {e}");
+    eprintln!("taunus-authd: {e}");
     std::process::exit(1)
 }
 
@@ -150,7 +150,7 @@ fn signing_key(dir: &Path) -> std::io::Result<SigningKey> {
 }
 
 fn guard(c: &Conf) -> Guard {
-    Guard::new(c.dir.clone(), c.run.clone(), taunix_core::DEBUG_BUILD)
+    Guard::new(c.dir.clone(), c.run.clone(), taunus_core::DEBUG_BUILD)
 }
 
 /// tdtd --root (OpenRC service tdtd-root, not in any runlevel). False when it failed.
@@ -162,7 +162,7 @@ fn root_service(act: &Act) -> bool {
         Act::Reboot => {
             unsafe { libc::sync() };
             if let Err(e) = std::process::Command::new("/sbin/reboot").status() {
-                eprintln!("taunix-authd: reboot: {e}");
+                eprintln!("taunus-authd: reboot: {e}");
             }
             return true;
         }
@@ -170,11 +170,11 @@ fn root_service(act: &Act) -> bool {
     match std::process::Command::new("/sbin/rc-service").args(["tdtd-root", verb]).stdin(std::process::Stdio::null()).status() {
         Ok(s) if s.success() => true,
         Ok(s) => {
-            eprintln!("taunix-authd: tdtd-root {verb}: {s}");
+            eprintln!("taunus-authd: tdtd-root {verb}: {s}");
             false
         }
         Err(e) => {
-            eprintln!("taunix-authd: tdtd-root {verb}: {e}");
+            eprintln!("taunus-authd: tdtd-root {verb}: {e}");
             false
         }
     }
@@ -194,15 +194,15 @@ fn serve(c: &Conf) -> std::io::Result<()> {
     let g = guard(c);
     g.start();
     g.import(&c.passcode_dir);
-    eprintln!("taunix-authd: {} build", taunix_core::build_type());
+    eprintln!("taunus-authd: {} build", taunus_core::build_type());
     let _ = std::fs::remove_file(&c.socket);
     let l = UnixListener::bind(&c.socket)?;
     // anyone may connect; only the shell and Settings are answered
     std::fs::set_permissions(&c.socket, std::fs::Permissions::from_mode(0o666))?;
-    eprintln!("taunix-authd: serving on {}", c.socket.display());
+    eprintln!("taunus-authd: serving on {}", c.socket.display());
     loop {
         if g.expire(rootdebug::boot_now()) {
-            eprintln!("taunix-authd: rooted debugging ran out");
+            eprintln!("taunus-authd: rooted debugging ran out");
             root_service(&Act::Stop);
         }
         if !readable(&l, 30_000) {
@@ -213,7 +213,7 @@ fn serve(c: &Conf) -> std::io::Result<()> {
         let (reply, act) = match answer(c, &g, &key, &s) {
             Ok(r) => r,
             Err(Refusal::Other(e)) => {
-                eprintln!("taunix-authd: refused: {e}");
+                eprintln!("taunus-authd: refused: {e}");
                 (Refusal::Other(e).reply(), Act::None)
             }
             Err(r) => (r.reply(), Act::None),
@@ -256,9 +256,9 @@ fn handle(c: &Conf, g: &Guard, key: &SigningKey, who: Peer, uid: u32, line: &str
     match (who, &f[..]) {
         (_, ["status"]) => {
             let st = match passcode::length_in(&g.dir) {
-                Some(length) if g.has_passcode() => taunix_core::authd::Status::Set { length, wait: g.wait(now) },
-                _ if g.has_passcode() => taunix_core::authd::Status::Set { length: 0, wait: g.wait(now) },
-                _ => taunix_core::authd::Status::None,
+                Some(length) if g.has_passcode() => taunus_core::authd::Status::Set { length, wait: g.wait(now) },
+                _ if g.has_passcode() => taunus_core::authd::Status::Set { length: 0, wait: g.wait(now) },
+                _ => taunus_core::authd::Status::None,
             };
             Ok((st.render(), Act::None))
         }
@@ -266,7 +266,7 @@ fn handle(c: &Conf, g: &Guard, key: &SigningKey, who: Peer, uid: u32, line: &str
         (Peer::Shell, ["attest", ..]) => sign_for(g, key, uid, line, now).map(|t| (t, Act::None)),
         (_, ["passcode", old, new]) => {
             g.set_passcode(code_arg(old), code_arg(new), now)?;
-            eprintln!("taunix-authd: passcode {}", if *new == "-" { "removed" } else { "set" });
+            eprintln!("taunus-authd: passcode {}", if *new == "-" { "removed" } else { "set" });
             // release: without a passcode there is no rooted debugging
             let act = if *new == "-" && !g.debug { Act::Stop } else { Act::None };
             Ok(("ok".into(), act))
@@ -274,17 +274,17 @@ fn handle(c: &Conf, g: &Guard, key: &SigningKey, who: Peer, uid: u32, line: &str
         (Peer::Shell, ["rootdebug", "on", code, keys @ ..]) => {
             let keys: Vec<String> = keys.iter().map(|k| k.to_string()).collect();
             let a = g.on(code_arg(code), &keys, now, rootdebug::boot_now())?;
-            eprintln!("taunix-authd: rooted debugging on for {} computer(s){}", a.keys.len(), if a.expires > 0 { format!(", until {}", a.expires) } else { String::new() });
+            eprintln!("taunus-authd: rooted debugging on for {} computer(s){}", a.keys.len(), if a.expires > 0 { format!(", until {}", a.expires) } else { String::new() });
             Ok(("ok".into(), Act::Start))
         }
         (Peer::Shell, ["rootdebug", "off"]) => {
             g.off();
-            eprintln!("taunix-authd: rooted debugging off");
+            eprintln!("taunus-authd: rooted debugging off");
             Ok(("ok".into(), Act::Stop))
         }
         (Peer::Shell, ["rootdebug", "keep"]) => {
             g.keep()?;
-            eprintln!("taunix-authd: rooted debugging kept after the restart");
+            eprintln!("taunus-authd: rooted debugging kept after the restart");
             Ok(("ok".into(), Act::Start))
         }
         (Peer::Shell, ["rootdebug", "status"]) => Ok((g.status(rootdebug::boot_now()).into(), Act::None)),
@@ -296,7 +296,7 @@ fn handle(c: &Conf, g: &Guard, key: &SigningKey, who: Peer, uid: u32, line: &str
                 (false, None) => {}
             }
             std::fs::write(&c.reset, "").map_err(other)?;
-            eprintln!("taunix-authd: factory reset: erasing the user partition at the next start");
+            eprintln!("taunus-authd: factory reset: erasing the user partition at the next start");
             Ok(("ok".into(), Act::Reboot))
         }
         _ => Err(other(format!("bad request from {who:?}"))),

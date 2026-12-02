@@ -21,7 +21,7 @@ impl Shell {
             return;
         }
         if let Some(pid) = self.own_tdtd() {
-            eprintln!("taunix-shell: tdtd already runs ({pid})");
+            eprintln!("taunus-shell: tdtd already runs ({pid})");
             return;
         }
         let log = std::fs::OpenOptions::new().create(true).append(true).open("/tmp/tdtd.log");
@@ -32,7 +32,7 @@ impl Shell {
         }
         match c.spawn() {
             Ok(ch) => self.tdtd = Some(ch),
-            Err(e) => eprintln!("taunix-shell: tdtd: {e}"),
+            Err(e) => eprintln!("taunus-shell: tdtd: {e}"),
         }
     }
 
@@ -50,7 +50,7 @@ impl Shell {
         if on {
             self.start_tdtd();
         } else {
-            if !taunix_core::DEBUG_BUILD {
+            if !taunus_core::DEBUG_BUILD {
                 self.stop_tdtd();
             }
             Self::root_off();
@@ -58,13 +58,13 @@ impl Shell {
         self.privacy_read_dev();
     }
 
-    // ---- rooted debugging (tdt --root): taunix-authd decides, starts and stops tdtd --root
-    // (taunix_core::rootdebug). Release builds: one computer, with the passcode; debug builds: a tap, all of them.
+    // ---- rooted debugging (tdt --root): taunus-authd decides, starts and stops tdtd --root
+    // (taunus_core::rootdebug). Release builds: one computer, with the passcode; debug builds: a tap, all of them.
 
-    /// Ask taunix-authd off the UI thread; `then` gets its answer on the UI thread.
+    /// Ask taunus-authd off the UI thread; `then` gets its answer on the UI thread.
     pub fn authd(line: String, then: impl FnOnce(&mut Shell, Result<String, String>) + Send + 'static) {
         std::thread::spawn(move || {
-            let r = taunix_core::attest::service(&line);
+            let r = taunus_core::attest::service(&line);
             let _ = slint::invoke_from_event_loop(move || {
                 with(|sh| then(sh, r));
             });
@@ -74,7 +74,7 @@ impl Shell {
     pub fn root_off() {
         Self::authd("rootdebug off".into(), |_, r| {
             if r.as_deref() != Ok("ok") {
-                eprintln!("taunix-shell: rooted debugging off: {r:?}");
+                eprintln!("taunus-shell: rooted debugging off: {r:?}");
             }
         });
     }
@@ -89,7 +89,7 @@ impl Shell {
         Self::authd(format!("rootdebug on - {}", keys.join(" ")), |sh, r| match r.as_deref() {
             Ok("ok") => sh.root_done(),
             _ => {
-                eprintln!("taunix-shell: rooted debugging: {r:?}");
+                eprintln!("taunus-shell: rooted debugging: {r:?}");
                 sh.ask(overlays::Ask::RootInfo(overlays::RootInfo::Failed));
             }
         });
@@ -99,7 +99,7 @@ impl Shell {
         let ic = self.w.hud.global::<Icon>().get_terminal();
         let sub = if !usb_link_up() {
             t!("shell.connect-usb")
-        } else if taunix_core::DEBUG_BUILD {
+        } else if taunus_core::DEBUG_BUILD {
             "tdt --root".to_string()
         } else {
             t!("shell.root-hours", rootdebug::LIFETIME / 3600)
@@ -112,7 +112,7 @@ impl Shell {
         if !Settings::load().developer() || self.lock.locked || rootdebug::state().is_some() {
             return;
         }
-        if taunix_core::DEBUG_BUILD {
+        if taunus_core::DEBUG_BUILD {
             self.ask(overlays::Ask::DeveloperRoot);
             return;
         }
@@ -137,22 +137,22 @@ impl Shell {
         if left.len() == on.keys.len() {
             return;
         }
-        if left.is_empty() || !taunix_core::DEBUG_BUILD {
+        if left.is_empty() || !taunus_core::DEBUG_BUILD {
             Self::root_off();
         } else {
-            Self::authd(format!("rootdebug on - {}", left.join(" ")), |_, r| eprintln!("taunix-shell: rooted debugging computers: {r:?}"));
+            Self::authd(format!("rootdebug on - {}", left.join(" ")), |_, r| eprintln!("taunus-shell: rooted debugging computers: {r:?}"));
         }
     }
 
     /// Debug builds: a computer the user just allowed on the device joins rooted debugging that is on.
     pub fn developer_root_add(&mut self, key: &str) {
         let Some(on) = rootdebug::state() else { return };
-        if !taunix_core::DEBUG_BUILD || !rootdebug::key_ok(key) || on.keys.iter().any(|k| k == key) {
+        if !taunus_core::DEBUG_BUILD || !rootdebug::key_ok(key) || on.keys.iter().any(|k| k == key) {
             return;
         }
         let mut keys = on.keys.clone();
         keys.push(key.to_string());
-        Self::authd(format!("rootdebug on - {}", keys.join(" ")), |_, r| eprintln!("taunix-shell: rooted debugging computers: {r:?}"));
+        Self::authd(format!("rootdebug on - {}", keys.join(" ")), |_, r| eprintln!("taunus-shell: rooted debugging computers: {r:?}"));
     }
 
     /// Shell start. Debug builds: rooted debugging that was on before the restart waits for Keep (release builds

@@ -21,7 +21,7 @@ impl Speaker {
     /// Call regularly. True when it was just stopped because it is no longer wanted.
     pub fn keep(&mut self, wanted: bool, command: impl FnOnce() -> Command) -> bool {
         if let Some(status) = self.child.as_mut().and_then(|c| c.try_wait().ok().flatten()) {
-            eprintln!("taunix-castd: ended: {status}");
+            eprintln!("taunus-castd: ended: {status}");
             self.child = None;
             self.ended = Some(Instant::now());
         }
@@ -42,7 +42,7 @@ impl Speaker {
             match c.spawn() {
                 Ok(child) => self.child = Some(child),
                 Err(e) => {
-                    eprintln!("taunix-castd: {:?}: {e}", c.get_program());
+                    eprintln!("taunus-castd: {:?}: {e}", c.get_program());
                     self.ended = Some(Instant::now());
                 }
             }

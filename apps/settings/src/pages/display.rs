@@ -2,8 +2,8 @@
 //! shown on the Developer page).
 use crate::{worker, Backend, SettingsWindow, Theme};
 use slint::ComponentHandle;
-use taunix_core::settings::{write_text_files, Settings, HUD_STEPS};
-use taunix_core::{control::send, hw::Backlight};
+use taunus_core::settings::{write_text_files, Settings, HUD_STEPS};
+use taunus_core::{control::send, hw::Backlight};
 
 /// Values that other programs (the volume buttons, the shell) can change.
 pub fn refresh(ui: &SettingsWindow) {
@@ -46,8 +46,8 @@ pub fn connect(ui: &SettingsWindow) {
     let tick = move || {
         if let Some(ui) = weak.upgrade() {
             let b = ui.global::<Backend>();
-            b.set_aod_now(taunix_core::time::strftime("%H:%M").into());
-            b.set_aod_today(taunix_core::time::strftime("%A, %-d %B").into());
+            b.set_aod_now(taunus_core::time::strftime("%H:%M").into());
+            b.set_aod_today(taunus_core::time::strftime("%A, %-d %B").into());
         }
     };
     tick();
@@ -70,7 +70,7 @@ pub fn connect(ui: &SettingsWindow) {
     let weak = ui.as_weak();
     b.on_preview_text_step(move |step| {
         if let Some(ui) = weak.upgrade() {
-            taunix_theme::apply_text_scale!(ui.global::<Theme>(), taunix_core::settings::TEXT_STEPS[step as usize].1);
+            taunus_theme::apply_text_scale!(ui.global::<Theme>(), taunus_core::settings::TEXT_STEPS[step as usize].1);
         }
     });
     b.on_set_text_step(move |step| {
@@ -103,7 +103,7 @@ pub fn connect(ui: &SettingsWindow) {
     let weak = ui.as_weak();
     b.on_set_animations(move |on| {
         if let Some(ui) = weak.upgrade() {
-            taunix_theme::apply_animations!(ui.global::<Theme>(), on);
+            taunus_theme::apply_animations!(ui.global::<Theme>(), on);
         }
         worker::spawn(move || {
             let _ = Settings::save([("animations".to_string(), on.into())]);
@@ -130,11 +130,11 @@ pub fn connect(ui: &SettingsWindow) {
         worker::spawn(move || {
             // the shell renders and applies it (and records the new seed); this window follows once that is done
             // colours follow as soon as the seed is chosen; the spinner stays until the image is rendered
-            let before = taunix_wallpaper::current_seed();
+            let before = taunus_wallpaper::current_seed();
             send("wallpaper new");
             let mut seed = before;
             for _ in 0..50 {
-                seed = taunix_wallpaper::current_seed();
+                seed = taunus_wallpaper::current_seed();
                 if seed != before {
                     break;
                 }
@@ -143,7 +143,7 @@ pub fn connect(ui: &SettingsWindow) {
             let w = weak.clone();
             let _ = w.upgrade_in_event_loop(move |ui| crate::fade_colours(&ui, seed));
             for _ in 0..150 {
-                if seed == before || taunix_wallpaper::rendered(seed) {
+                if seed == before || taunus_wallpaper::rendered(seed) {
                     break;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(100));

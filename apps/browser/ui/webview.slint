@@ -1,15 +1,15 @@
-// Embeddable web page for Taunix apps.
+// Embeddable web page for Taunus apps.
 //
-//   build.rs:  taunix_theme::build::compile_with("ui/app.slint", &[("browser", taunix_browser::SLINT_DIR)])
+//   build.rs:  taunus_theme::build::compile_with("ui/app.slint", &[("browser", taunus_browser::SLINT_DIR)])
 //              (or the path "../browser/ui" in this workspace)
 //   .slint:    import { WebView, WebPage } from "@browser/webview.slint";   export { WebPage }
 //              ... WebView { }   // anywhere, any size
-//   Rust:      let web = taunix_browser::WebView::new("https://…")?;  taunix_browser::bind!(ui, web);
+//   Rust:      let web = taunus_browser::WebView::new("https://…")?;  taunus_browser::bind!(ui, web);
 //
 // One WebView per window: WebPage is its state (read it for title, url, loading, …) and its controls.
 // On TV the D-pad moves an arrow over the page (src/cursor.rs).
 
-import { Theme } from "@taunix/index.slint";
+import { Theme } from "@taunus/index.slint";
 
 export global WebPage {
     // page state (set from Rust)

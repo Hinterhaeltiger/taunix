@@ -1,6 +1,6 @@
 [package]
-name = "taunix-nav"
+name = "taunus-nav"
 version = "0.1.0"
 edition = "2021"
-description = "Navigation state machine of the Taunix shell (no_std, no GUI)"
+description = "Navigation state machine of the Taunus shell (no_std, no GUI)"
 license = "GPL-3.0-or-later"

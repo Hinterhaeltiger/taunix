@@ -2,7 +2,7 @@
 name = "tdt"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix debug tool: tdt (host CLI) talks to tdtd (daemon on the device, only running in developer mode)"
+description = "Taunus debug tool: tdt (host CLI) talks to tdtd (daemon on the device, only running in developer mode)"
 license = "GPL-3.0-or-later"
 
 [lib]

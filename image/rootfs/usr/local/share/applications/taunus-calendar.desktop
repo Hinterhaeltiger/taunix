@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar
+Comment=Your calendars from iCloud, Google, Microsoft and more
+Exec=taunus-calendar
+Icon=taunus-calendar
+Terminal=false
+StartupWMClass=org.taunus.Calendar
+Categories=Office;Calendar;

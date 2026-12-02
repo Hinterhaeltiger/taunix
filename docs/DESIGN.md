@@ -1,6 +1,6 @@
-# Taunix design guideline
+# Taunus design guideline
 
-For every screen of Taunix, in both form factors (the device profile's `form_factor`, see
+For every screen of Taunus, in both form factors (the device profile's `form_factor`, see
 [section 18](#18-form-factors-remote-and-keyboard)):
 
 - **Tablet** (`tab`): the Echo Show 8 (2nd gen), 8" touch display, 1280 × 800 landscape, about 189 ppi, seen
@@ -12,7 +12,7 @@ There is one UI: every screen works by touch and by keys on both. Sections 1–1
 
 Based on Settings (`settings/`), the home screen and Recents (`shell/ui/shell.slint`; `home/` is the older
 launcher for the Python shell) and Calendar (`calendar/`), studied in code and live on the device (text size
-"Larger", 25 Nov 2026). Tokens and widgets are in `theme/slint` and imported from `@taunix/index.slint`.
+"Larger", 25 Nov 2026). Tokens and widgets are in `theme/slint` and imported from `@taunus/index.slint`.
 Where the apps disagree, the decisions are in [Decisions](#17-decisions-where-the-apps-disagree). The
 [Audit](#audit) is at the end.
 
@@ -30,7 +30,7 @@ About pages, and the shell's lock screen and dialogs. Line numbers there may dri
 4. **Always a way back.** There is no system back gesture, so every sub-page, popup and sheet has its own Back
    or Cancel, always in the same place.
 5. **One pattern per job.** Use one confirmation, one back button, one empty state and one popup. Build them from
-   `@taunix` and don't copy them into each app.
+   `@taunus` and don't copy them into each app.
 6. **Quiet surfaces, one accent.** Glass and wallpaper are for the shell. Apps use opaque surfaces. The accent
    marks what is active or primary, and nothing else.
 
@@ -85,7 +85,7 @@ Rules:
 ## 4. Colour and surfaces
 
 All colours come from `Theme`. Rust sets `accent`, `on-accent`, `background`, `surface` and `surface-high` from
-the wallpaper palette (`taunix_wallpaper::scheme()`; accent is at least 4.5:1 on surfaces). Everything else is
+the wallpaper palette (`taunus_wallpaper::scheme()`; accent is at least 4.5:1 on surfaces). Everything else is
 derived from those.
 
 | Role | Token | Use for |
@@ -204,7 +204,7 @@ Rules:
 | Radio rows (`trailing: radio`) | choices that need a subtitle each | Setup wallpaper |
 | `TimeStepper` in a row | a time of day | 48 px repeat buttons, 15 min steps, value in `headline`. |
 | `PasscodePrompt` | every passcode entry (lock screen, app lock, Settings, Setup) | The lock screen's layout: lead content (clock, app icon or lock), title, text, dots and Cancel/Confirm in a 380 px column on the left, keypad on the right, centred as one group. Full screen: Settings hides its pages while it shows. Don't place `Keypad` + `PinDots` by hand. |
-| `CameraView` | a live camera picture (video calls, photos, QR codes) | Feed it from `taunix_camera::Viewfinder`; start the viewfinder only while the view is on screen and drop it right after. Shows the reason when there is no picture (cover closed, camera switch off, no camera, error). Black in both themes. |
+| `CameraView` | a live camera picture (video calls, photos, QR codes) | Feed it from `taunus_camera::Viewfinder`; start the viewfinder only while the view is on screen and drop it right after. Shows the reason when there is no picture (cover closed, camera switch off, no camera, error). Black in both themes. |
 
 ## 9. Popups, dialogs, sheets and menus
 
@@ -239,7 +239,7 @@ Common rules:
 - The first field takes focus when a popup opens (`init => { self.grab-focus(); }`). Enter moves to the next
   field. Enter on the last field submits if the form is valid (`FormFields` in `accounts.slint` is the model).
 - **Keyboard:** docked, 330 px high from y 470 (it can also float). `TextField` lifts itself above the keyboard
-  (`Theme.keyboard-*`, set by `taunix_theme::attach!`). That is the safety net, not the layout:
+  (`Theme.keyboard-*`, set by `taunus_theme::attach!`). That is the safety net, not the layout:
   - Popups sit at the top (D3). Their buttons must also stay above the keyboard.
   - Sheets and pages shrink or scroll so that the focused field **and** its submit button are visible.
   - Validation and errors show under the field, above the keyboard.
@@ -276,7 +276,7 @@ Common rules:
 
 | State | Pattern | Model |
 |---|---|---|
-| Empty list or page | Card on `Theme.surface`: 48 px icon (text-faint), heading (`headline` 600), one line why and what to do (`body`, dim), optional `filled` button | Calendar `Empty` (`calendar/ui/app.slint:162-178`). Suggestion: move it to `@taunix` as `EmptyState`. |
+| Empty list or page | Card on `Theme.surface`: 48 px icon (text-faint), heading (`headline` 600), one line why and what to do (`body`, dim), optional `filled` button | Calendar `Empty` (`calendar/ui/app.slint:162-178`). Suggestion: move it to `@taunus` as `EmptyState`. |
 | Empty group | One plain row saying so ("No computers yet", "No other apps installed") | Developer |
 | Loading, row-scoped | `trailing: busy` on that row | New wallpaper, Wi-Fi connect |
 | Loading, popup | `Spinner` + "Checking…" left of the buttons, primary button disabled | `AccountPopup` |
@@ -335,8 +335,8 @@ One curve everywhere: `cubic-bezier(0.2, 0, 0, 1)`.
 - Say what happens, not how it works: "Turns the screen off now", not "Blanks the backlight". Keep technical
   names in Developer.
 - No file paths, config keys or vendor jargon outside Developer ("Azure app ID with public client flows",
-  "~/.config/taunix/accounts.json").
-- Call the device "the device" ("Restart the device?"). Call the system "Taunix".
+  "~/.config/taunus/accounts.json").
+- Call the device "the device" ("Restart the device?"). Call the system "Taunus".
 - Buttons: verbs ("Add", "Connect", "Remove account"). Confirmation titles are questions that name the thing
   ("Remove 'Work calendar'?"). The danger button repeats the verb.
 - Footers: one or two short sentences. If it takes more, the setting needs a better name or a subtitle.
@@ -350,7 +350,7 @@ One curve everywhere: `cubic-bezier(0.2, 0, 0, 1)`.
 modal `Dialog`, `Popup`; feedback `Toast`, `Hud`; shell `Glass`, `Wallpaper`, `AppIcon`, `NavPill`;
 navigation `PushStack`, `PushPage`, `Hero`, `Page` (header + scroller + Back); modal `Popup` (top-anchored form),
 `Menu` / `MenuItem`; focus `Tappable` (any custom tap target: makes it a focus stop), `FocusRing`, `FocusTrap`,
-`FocusGroup`, `FocusPane`. A raw `TouchArea` cannot be reached with keys: wrap it in `Tappable`. If an app needs something new, add it to `@taunix` first, then use
+`FocusGroup`, `FocusPane`. A raw `TouchArea` cannot be reached with keys: wrap it in `Tappable`. If an app needs something new, add it to `@taunus` first, then use
 it. Today `Dialog`, `Hud`, `Toast`, `Segmented` and `Chip` exist in the theme but the apps redraw their own
 versions (Audit #29).
 
@@ -378,11 +378,11 @@ versions (Audit #29).
 ## 18. Form factors, remote and keyboard
 
 One UI, focus everywhere. Theme widgets bring their keys and their focus look with them, so an app built from
-`@taunix` needs no TV code. If an app has to write `if tv` for navigation, the platform is missing something.
+`@taunus` needs no TV code. If an app has to write `if tv` for navigation, the platform is missing something.
 
-The form factor comes from, in order: `$TAUNIX_FORM_FACTOR` (PC, tests), the Developer override (Settings ›
+The form factor comes from, in order: `$TAUNUS_FORM_FACTOR` (PC, tests), the Developer override (Settings ›
 Developer › Form factor, after a restart), the device profile's `form_factor`, else `tab`. Slint reads it as
-`Theme.tv`; Rust as `taunix_core::form::form_factor()`.
+`Theme.tv`; Rust as `taunus_core::form::form_factor()`.
 
 ### 18.1 Keys
 
@@ -399,7 +399,7 @@ Keys mean the same on both form factors, so a keyboard on the tablet behaves lik
 | – | Tab / Shift-Tab | Next/previous stop in reading order, wrapping inside the topmost modal |
 | – | PgUp/PgDn | Scroll a page, focus the first stop in view |
 
-System keys go through labwc keybinds to `taunix-shell --key …`, whatever has the focus. `tdt press KEY` sends a
+System keys go through labwc keybinds to `taunus-shell --key …`, whatever has the focus. `tdt press KEY` sends a
 key like a real one (for trying TV mode without a remote).
 
 ### 18.2 When the focus shows
@@ -505,7 +505,7 @@ chip, Down the bottom row (Clear all, Screenshot), OK selects, Back closes.
 - **Browser:** a remote has no pointer, so on TV the D-pad moves an arrow over the page (faster while held; pushed
   against an edge it scrolls). OK taps where it points, held while moving it drags. Back goes back a page, then
   the app's Back. Up at the top of a page that no longer scrolls moves to the toolbar. Every embedded `WebView`
-  gets it (`taunix_browser::bind!`).
+  gets it (`taunus_browser::bind!`).
 
 ### 18.10 Writing a widget that works with keys
 
@@ -518,15 +518,15 @@ chip, Down the bottom row (Clear all, Screenshot), OK selects, Back closes.
 - Add `form-factor` and resolve `tv` from it (`Theme.is-tv(form-factor)`); set `accessible-role` and
   `accessible-label` (tests and `tdt layout` use them).
 - Modal containers inherit `FocusTrap` and handle Escape; sidebars `FocusGroup` or `FocusPane`.
-- Every window calls `taunix_theme::attach!` once (apps: `attach!(ui)`; shell windows pass their own `back`).
-- Check it in the gallery (`cargo run --release -p taunix-gallery`, toolbar Tablet · TV) with arrows, Enter, Esc.
+- Every window calls `taunus_theme::attach!` once (apps: `attach!(ui)`; shell windows pass their own `back`).
+- Check it in the gallery (`cargo run --release -p taunus-gallery`, toolbar Tablet · TV) with arrows, Enter, Esc.
 
 ---
 
 # Audit
 
 Seen on the device at text size **Larger** (the current setting) and in code. Screenshots are in
-`/tmp/claude-1000/-home-oc-Projects-taunix/116d8f12-792c-4762-9001-779ae0a4e486/scratchpad/design/` (temporary).
+`/tmp/claude-1000/-home-oc-Projects-taunus/116d8f12-792c-4762-9001-779ae0a4e486/scratchpad/design/` (temporary).
 Ranked by impact: how often you would hit it × how bad it is when you do.
 
 | # | Screen | What I saw (screenshot) | Why it hurts | Suggested fix |
@@ -538,7 +538,7 @@ Ranked by impact: how often you would hit it × how bad it is when you do.
 | 5 | Settings › Power, Accounts detail, Developer, home power menu | Four confirmation styles: page swap with a centred question (`32-power-confirm.png`); "Tap again to remove"; none for keys; **none for Power off from the home menu** (`50-power-menu.png`; the code says "the menu tap was the confirmation"). Power off sits 64 px below Restart. | Inconsistent, and one slip from the menu powers off a device that has no easy power button. | D2. Use `Dialog` everywhere. `shell/src/main.rs:1484-1494`: send "off" and "reboot" to a `DialogWindow` question. `power.slint:18-37`, `accounts.slint:268-274`. |
 | 6 | All apps, text size Larger / Largest | At Larger: title 31.8, headline 29.7, body 24.75, caption 19.8 (`10-settings-open.png`). Page titles barely stand out. In Calendar, "November 2026" (headline) almost matches the page title. At Largest, headline (34.2) ≈ title (34.8). | People who chose large text, likely those viewing from further away, lose the structure. | D11. `theme/slint/theme.slint:51`: `title: 24px * (1 + (text-scale - 1) * 0.75)` or full scale. Check the sidebar fits (see #9). |
 | 7 | Settings footers, Accounts note, Calendar weekdays and other-month days | All `Theme.text-faint`: about 3.2:1 on the background (`11-display-scrolled.png`, `17-accounts.png`, `41-calendar.png`). | Below 4.5:1 at caption size, so it can't be read across a kitchen. Several footers hold the only explanation of a setting. | D6. `theme/slint/lists.slint:36` → `Theme.text-dim`; `accounts.slint:57`; `calendar/ui/app.slint:92` (weekday names) → `text-dim`. Other-month days (`app.slint:61`) may stay faint. |
-| 8 | Settings › Accounts › Microsoft | A normal chevron row opens a popup that says to add "microsoft_client_id" to `~/.config/taunix/accounts.json` with an "Azure app ID with public client flows". The only button is "Cancel" (`22-ms-popup.png`). | A dead end with developer jargon, unfixable on the device. | `accounts.slint:91`: `enabled: Backend.acc-ms-ready`, hint "Not available on this device" (like Google at line 85-89). Move the explanation to Developer or docs. |
+| 8 | Settings › Accounts › Microsoft | A normal chevron row opens a popup that says to add "microsoft_client_id" to `~/.config/taunus/accounts.json` with an "Azure app ID with public client flows". The only button is "Cancel" (`22-ms-popup.png`). | A dead end with developer jargon, unfixable on the device. | `accounts.slint:91`: `enabled: Backend.acc-ms-ready`, hint "Not available on this device" (like Google at line 85-89). Move the explanation to Developer or docs. |
 | 9 | Settings sidebar | At Larger, 10 entries don't fit: About and Developer are below the fold, and there is no hint that the list scrolls. "Settings" scrolls away with it (`10-settings-open.png`, `34-sidebar-scrolled.png`). | Pages you can't see aren't found. | `settings/ui/app.slint:34-61`: fix the sidebar row height at 56 (independent of text step), or cut the group gaps from 20 to 12 and merge into 3 groups. Keep the "Settings" header outside the `Scroller`. Add a bottom fade when more is below. |
 | 10 | Settings › Wi-Fi | The connected network shows no check mark. Only its icon tint and subtitle differ (`15-wifi.png`). | Which network you are on is the main question on this page. | `settings/ui/pages/rows.slint:13`: the row sets `trailing: check` but never `checked`, and ListRow only draws the check when `checked`. Add `checked: entry.connected;`. |
 | 11 | Settings › Bluetooth | "Searching for devices…" over an empty page: no spinner, no result, no hint (`16-bluetooth.png`). | It looks frozen, and people don't know they must put the device in pairing mode. | `settings/ui/pages/bluetooth.slint:10-28`: `trailing: busy` on the Bluetooth row while discovering, and a group with one row "No devices found yet — put your device in pairing mode". |
@@ -546,7 +546,7 @@ Ranked by impact: how often you would hit it × how bad it is when you do.
 | 13 | Settings › Always-on display › Try it | Disabled row: the title is faint but the subtitle and chevron look normal (`13-aod-scrolled.png`). | It looks tappable and nothing happens. | D12. `theme/slint/lists.slint:106-136`: `opacity: root.enabled ? 1 : 0.38` on the content layout. |
 | 14 | Settings › Power, About | "Power off…" and "Factory reset…" have red titles but teal icon chips (`31-power.png`, `35-about.png`). | Mixed signal. Red should be the first thing you see. | D9. `theme/slint/lists.slint:98,103`: chip colour `root.danger ? Theme.danger : root.icon-color`. |
 | 15 | Calendar › Next up | Tapping "No upcoming events" / the next event starts a sync. With accounts it has a chevron, which promises navigation. The "Accounts" row opens another app. | Hidden action, wrong promise, no visible feedback. | `calendar/ui/app.slint:237-245`: tapping selects the event's day in the agenda. Move sync to a refresh `IconButton` next to "Next up" or in the header, with `Spinner` while syncing. |
-| 16 | Calendar → Add account | Lands on the Accounts overview, not the account chooser. The only way back to Calendar is the sideways flick (`42-cal-add-account.png`). | One extra tap, and an unclear way back. | `calendar/src/main.rs:381-383`: open `taunix-settings accounts add` (add the argument in Settings). After an account is added from there, go back to the caller. |
+| 16 | Calendar → Add account | Lands on the Accounts overview, not the account chooser. The only way back to Calendar is the sideways flick (`42-cal-add-account.png`). | One extra tap, and an unclear way back. | `calendar/src/main.rs:381-383`: open `taunus-settings accounts add` (add the argument in Settings). After an account is added from there, go back to the caller. |
 | 17 | Settings › Display, Power page | "Turn screen off" uses the **power** icon (green), and the next row "Power off…" uses the same icon. The home menu uses a moon for the same action. `grid-view` means "Launcher apps", "Show layout bounds" and "Pictures". | Icons stop carrying meaning, and power off looks like screen off. | D10 + Section 14. `display.slint:87-89`, `power.slint:11-12` → `Icon.dark-mode`. `developer.slint:34` → `Icon.apps`. `setup.slint:56` → a picture icon (add `image` from Material Symbols). |
 | 18 | Calendar agenda | No space between the header subtitle and the first card (card at y 129). In Settings, pages leave 24 px (group at y 153) (`41-calendar.png` vs `15-wifi.png`). | Looks cramped next to the other apps. | `calendar/ui/app.slint:184`: `spacing: 0px` → keep 0 between rows but add `padding-bottom: 24px` to the header `HorizontalLayout` (188-194), or put a 24 px spacer before the first item. |
 | 19 | Settings › Accounts | Title "Accounts" and group title "Accounts" right below it. The note sits loose at x 428 while group footers start at x 448 (`17-accounts.png`). | Redundant, and a visible misalignment. | `accounts.slint:36`: drop `title`. `accounts.slint:54-60` → `ListGroup { footer: … }`. |
@@ -557,9 +557,9 @@ Ranked by impact: how often you would hit it × how bad it is when you do.
 | 24 | Keyboard | No `@` on the main layer for the "Apple ID (e-mail)" field, and two backspace keys are visible (letters and number pad) (`19-icloud-popup.png`). | Extra layer switches for every e-mail or URL. The duplicate key looks like a mistake. | Pass an input purpose from `TextField` (e-mail, URL, number) through input-method to the keyboard (`shell/src/osk.rs`, `kbd` crate). Show `@` and `.` on e-mail and URL fields. Keep one backspace. |
 | 25 | Settings scrolling pages | Content is cut hard at y 32 and y 776 with no fade. A group cut through the middle looks broken (`11-display-scrolled.png`). | It reads as a layout glitch, not as "scrolls". | `settings/ui/pages/page.slint`: 24 px gradient fades top and bottom inside the `Scroller` (when not at the end). |
 | 26 | Home | Double-tap to turn the screen off only works below the clock. The root `DoubleTap` is 0 × 0 (`tdt layout`: `DoubleTap { … width: 0px; height: 0px }`). | It works in one place and not in another. | `shell/ui/shell.slint:59`: `DoubleTap { width: 100%; height: 100%; … }`. |
-| 27 | Home | White clock, date and app labels sit straight on a random wallpaper with a 22 % dim. On light wallpapers (solid colour mode) the labels could fall below 3:1. | Today's wallpaper is fine (`00-initial.png`), but another one may not be. | `shell/ui/shell.slint:54-57`: derive `dim` from the wallpaper's luminance (`taunix-wallpaper` scheme), or add a soft text shadow to `AppIcon` labels and the clock. |
+| 27 | Home | White clock, date and app labels sit straight on a random wallpaper with a 22 % dim. On light wallpapers (solid colour mode) the labels could fall below 3:1. | Today's wallpaper is fine (`00-initial.png`), but another one may not be. | `shell/ui/shell.slint:54-57`: derive `dim` from the wallpaper's luminance (`taunus-wallpaper` scheme), or add a soft text shadow to `AppIcon` labels and the clock. |
 | 28 | Recents | "Clear all" is a plain Rectangle with no pressed state (the screenshot button has one). There is no hint that a card can be flicked up to close it (`44-recents.png`). Once, a tap on the centred card opened a different app; I could not make that happen again. | Missing feedback on a destructive control. Hidden gesture. | `shell/ui/shell.slint:316-325`: pressed tint like the screenshot button (`shot-pressed`). Consider a short first-use hint. |
-| 29 | Theme vs apps | `Dialog`, `Hud`, `Toast`, `Segmented` and `Chip` from `@taunix` are used only by the gallery. The shell draws its own `HudWindow` and `DialogWindow`. Calendar draws its own "Now" chip (`calendar/ui/app.slint:149-158`). Setup has its own popup (`setup.slint:247-287`). `home/` is an old copy of the home screen. | The look drifts: radii, scrims and spacing already differ. | Make the shell windows wrap the theme components. Use `Chip` for "Now". Use `Popup` in Setup. Retire `home/ui/home.slint` or mark it legacy. |
+| 29 | Theme vs apps | `Dialog`, `Hud`, `Toast`, `Segmented` and `Chip` from `@taunus` are used only by the gallery. The shell draws its own `HudWindow` and `DialogWindow`. Calendar draws its own "Now" chip (`calendar/ui/app.slint:149-158`). Setup has its own popup (`setup.slint:247-287`). `home/` is an old copy of the home screen. | The look drifts: radii, scrims and spacing already differ. | Make the shell windows wrap the theme components. Use `Chip` for "Now". Use `Popup` in Setup. Retire `home/ui/home.slint` or mark it legacy. |
 | 30 | Settings › Wi-Fi password (inline) | When iwd asks for a password, the page title and subtitle go blank and the list is replaced by a field (code: `wifi.slint:17-18,42-57`). | Loses context. It is a second implementation of `PasswordPopup`. | D5. Use `PasswordPopup` in Settings too, with "Cancel" in place of "Skip". |
 | 31 | Calendar, service down | `Cal.online` is set but never shown (`calendar/ui/app.slint:32`). When the accounts service is down, the app silently shows old data. | People trust a stale agenda. | Show "Can't reach the accounts service" as the Next-up subtitle in `Theme.danger`, and in the agenda header. |
 | 32 | Calendar header copy | With no accounts the subtitle says "Today · no events" above "Connect your calendars". The empty text repeats "Settings › Accounts" right above a button that goes there. | Small contradiction, and extra words. | `calendar/src/main.rs:212`: without accounts, the subtitle is just "Today". `app.slint:197`: "Add iCloud, Google, Microsoft or another calendar. Your events show up here and the assistant can tell you what's next." |

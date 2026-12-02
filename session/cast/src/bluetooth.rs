@@ -4,9 +4,9 @@
 use std::path::Path;
 
 /// below the user's config directory
-const FILE: &str = "wireplumber/wireplumber.conf.d/20-taunix-cast.conf";
+const FILE: &str = "wireplumber/wireplumber.conf.d/20-taunus-cast.conf";
 /// `override.`: without it the list would be added to the system's
-const OFF: &str = "# written by taunix-castd (Settings > Casting): not a Bluetooth speaker
+const OFF: &str = "# written by taunus-castd (Settings > Casting): not a Bluetooth speaker
 monitor.bluez.properties = {
     override.bluez5.roles = [ a2dp_source ]
 }
@@ -18,7 +18,7 @@ pub fn set(config: &Path, on: bool) -> std::io::Result<bool> {
     let now = std::fs::read_to_string(&file).ok();
     match (on, now) {
         (true, Some(_)) => std::fs::remove_file(&file)?,
-        (false, now) if now.as_deref() != Some(OFF) => taunix_core::paths::write_atomic(&file, OFF.as_bytes(), None)?,
+        (false, now) if now.as_deref() != Some(OFF) => taunus_core::paths::write_atomic(&file, OFF.as_bytes(), None)?,
         _ => return Ok(false),
     }
     Ok(true)
@@ -30,7 +30,7 @@ mod tests {
 
     #[test]
     fn changes_only_when_switched() {
-        let d = std::env::temp_dir().join(format!("taunix-cast-bt-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("taunus-cast-bt-{}", std::process::id()));
         let file = d.join(FILE);
         assert!(!set(&d, true).unwrap(), "on is the system's default: nothing written");
         assert!(!file.exists());

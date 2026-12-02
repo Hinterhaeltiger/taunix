@@ -1,5 +1,5 @@
 //! Who is on the other end of a socket: the peer's credentials, and whether a process is exactly one program,
-//! untraced, non-dumpable and running only code nobody else can change. Shared by taunix-keyd and taunix-authd.
+//! untraced, non-dumpable and running only code nobody else can change. Shared by taunus-keyd and taunus-authd.
 //!
 //! A pid check alone can be raced: a program connects, forks a child that keeps the socket, then execs the
 //! trusted binary, which passes; the child writes the request. So `request` checks the peer first, refuses data

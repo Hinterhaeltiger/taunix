@@ -1,5 +1,5 @@
 //! What About and Developer show about the device. Parsers are separate functions so they can be tested.
-use taunix_i18n::t;
+use taunus_i18n::t;
 
 pub fn pretty_name(os_release: &str) -> Option<String> {
     os_release.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).map(|v| v.trim().trim_matches('"').to_string())
@@ -56,7 +56,7 @@ pub struct Info {
 pub fn gather() -> Info {
     let (name, kernel) = uname();
     Info {
-        device: taunix_device::get().map(|p| p.name.clone()).unwrap_or_else(|_| t!("sysinfo.unknown-device")),
+        device: taunus_device::get().map(|p| p.name.clone()).unwrap_or_else(|_| t!("sysinfo.unknown-device")),
         name,
         system: pretty_name(&read("/etc/os-release")).unwrap_or_else(|| "Linux".into()),
         kernel,
@@ -73,7 +73,7 @@ mod tests {
 
     #[test]
     fn parsers() {
-        assert_eq!(pretty_name("NAME=Alpine\nPRETTY_NAME=\"Taunix 3.22\"\n").as_deref(), Some("Taunix 3.22"));
+        assert_eq!(pretty_name("NAME=Alpine\nPRETTY_NAME=\"Taunus 3.22\"\n").as_deref(), Some("Taunus 3.22"));
         assert_eq!(memory_gb("MemTotal:        1992392 kB\n").as_deref(), Some("1.9 GB"));
         assert_eq!(uptime_text("3725.12 100.0").as_deref(), Some("1h 2m"));
         assert_eq!(uptime_text("90061.0 1.0").as_deref(), Some("1d 1h"));

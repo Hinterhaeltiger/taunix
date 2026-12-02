@@ -44,9 +44,9 @@ pub fn wav(samples: &[f32]) -> Vec<u8> {
 
 /// The Chime as a file in the runtime directory (written again by each player).
 pub fn file() -> PathBuf {
-    let path = taunix_core::paths::runtime_dir().join("taunix-ringtone.wav");
+    let path = taunus_core::paths::runtime_dir().join("taunus-ringtone.wav");
     // atomically: another player may be reading it
-    if let Err(e) = taunix_core::paths::write_atomic(&path, &wav(&samples()), None) {
+    if let Err(e) = taunus_core::paths::write_atomic(&path, &wav(&samples()), None) {
         eprintln!("ringtones: {}: {e}", path.display());
     }
     path

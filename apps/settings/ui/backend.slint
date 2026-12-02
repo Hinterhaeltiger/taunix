@@ -129,7 +129,7 @@ export global Backend {
     in property <string> pair-code;     // "" when it shows none
     callback answer-pair(bool);
 
-    // ---- casting (taunix-castd)
+    // ---- casting (taunus-castd)
     in-out property <bool> cast-bluetooth;
     in-out property <bool> cast-airplay;
     in-out property <bool> cast-spotify;
@@ -183,7 +183,7 @@ export global Backend {
     in-out property <int> dev-refresh-step;
     callback set-dev-refresh(int);
 
-    // ---- accounts (taunix-accountsd)
+    // ---- accounts (taunus-accountsd)
     in property <[AccountRow]> acc-rows;
     in property <bool> acc-online: true;    // service reachable
     in property <bool> acc-syncing;

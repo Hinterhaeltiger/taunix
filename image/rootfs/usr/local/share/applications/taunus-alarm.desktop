@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+Comment=Alarms, timer and stopwatch
+Exec=taunus-alarm
+Icon=taunus-alarm
+Terminal=false
+StartupWMClass=org.taunus.Alarm
+Categories=Utility;

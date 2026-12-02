@@ -1,12 +1,12 @@
-//! Taunix Browser: one page, an address bar and back/forward/reload. `taunix-browser [URL]`.
-taunix_i18n::load!();
+//! Taunus Browser: one page, an address bar and back/forward/reload. `taunus-browser [URL]`.
+taunus_i18n::load!();
 use slint::ComponentHandle;
-use taunix_browser::{Event, WebView};
-use taunix_theme::Look;
+use taunus_browser::{Event, WebView};
+use taunus_theme::Look;
 
 slint::include_modules!();
 
-const APP_ID: &str = "org.taunix.Browser";
+const APP_ID: &str = "org.taunus.Browser";
 const HOME: &str = "https://duckduckgo.com/";
 
 #[cfg(feature = "shot")]
@@ -24,7 +24,7 @@ fn shot(page: &str, out: &str, loading: bool) -> Result<(), Box<dyn std::error::
     slint::platform::set_platform(Box::new(P(win.clone()))).map_err(|e| format!("{e:?}"))?;
     win.set_size(slint::PhysicalSize::new(w, h));
     let ui = BrowserWindow::new()?;
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     let p = ui.global::<WebPage>();
     p.set_frame(slint::Image::load_from_path(std::path::Path::new(page)).map_err(|_| "page image")?);
     p.set_url("https://example.com/".into());
@@ -39,13 +39,13 @@ fn shot(page: &str, out: &str, loading: bool) -> Result<(), Box<dyn std::error::
         r.render(&mut buf, w as usize);
     });
     let rgb: Vec<u8> = buf.iter().flat_map(|p| [p.r, p.g, p.b]).collect();
-    taunix_wallpaper::write_png(&taunix_wallpaper::Image { w: w as usize, h: h as usize, rgb }, std::path::Path::new(out))?;
+    taunus_wallpaper::write_png(&taunus_wallpaper::Image { w: w as usize, h: h as usize, rgb }, std::path::Path::new(out))?;
     Ok(())
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // before any thread: SIGTERM waits for the handler below (saves the page)
-    taunix_core::lifecycle::block_terminate();
+    taunus_core::lifecycle::block_terminate();
     #[cfg(feature = "shot")]
     {
         let a: Vec<String> = std::env::args().collect();
@@ -54,27 +54,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let ui = BrowserWindow::new()?;
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
-    taunix_theme::attach!(ui);
+    taunus_theme::attach!(ui);
     // an address given to us, else where we were last, else the start page
     let url = std::env::args()
         .nth(1)
-        .or_else(|| taunix_core::lifecycle::load_state("browser").and_then(|v| v["url"].as_str().map(str::to_string)))
+        .or_else(|| taunus_core::lifecycle::load_state("browser").and_then(|v| v["url"].as_str().map(str::to_string)))
         .unwrap_or_else(|| HOME.into());
-    let web = WebView::new(&taunix_browser::normalize(&url))?;
-    taunix_browser::bind!(ui, web);
+    let web = WebView::new(&taunus_browser::normalize(&url))?;
+    taunus_browser::bind!(ui, web);
 
     // remember the page (also for being ended in the background)
     web.on_event(|ev| {
         if let Event::Url(u) = ev {
             if u.starts_with("http") {
-                taunix_core::lifecycle::save_state("browser", &serde_json::json!({ "url": u }));
+                taunus_core::lifecycle::save_state("browser", &serde_json::json!({ "url": u }));
             }
         }
     });
-    taunix_core::lifecycle::on_terminate(|| {
-        let _ = slint::invoke_from_event_loop(|| taunix_core::lifecycle::exit());
+    taunus_core::lifecycle::on_terminate(|| {
+        let _ = slint::invoke_from_event_loop(|| taunus_core::lifecycle::exit());
     });
 
     let weak = ui.as_weak();
@@ -82,15 +82,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let look = Look::current((1280, 800)).ok();
         let _ = weak.upgrade_in_event_loop(move |ui| {
             if let Some(look) = look {
-                taunix_theme::apply!(ui.global::<Theme>(), &look);
+                taunus_theme::apply!(ui.global::<Theme>(), &look);
             }
         });
     });
     // pages follow the system text size
     web.set_zoom(ui.global::<Theme>().get_text_scale() as f64);
 
-    taunix_devtools::register("main", &ui);
-    taunix_devtools::serve("taunix-browser");
+    taunus_devtools::register("main", &ui);
+    taunus_devtools::serve("taunus-browser");
     ui.run()?;
     Ok(())
 }

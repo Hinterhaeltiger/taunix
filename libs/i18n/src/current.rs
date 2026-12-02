@@ -1,4 +1,4 @@
-//! Which language: `language` in ~/.config/taunix/settings.json (read here, so that taunix-core can use this crate).
+//! Which language: `language` in ~/.config/taunus/settings.json (read here, so that taunus-core can use this crate).
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -12,7 +12,7 @@ static CACHE: Mutex<Option<(Instant, String)>> = Mutex::new(None);
 fn settings_file() -> PathBuf {
     let config = std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()).map(PathBuf::from);
     let config = config.unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_else(|| "/tmp".into())).join(".config"));
-    config.join("taunix/settings.json")
+    config.join("taunus/settings.json")
 }
 
 fn read(file: &Path) -> String {
@@ -25,7 +25,7 @@ fn read(file: &Path) -> String {
 
 /// The language code in use, e.g. "en".
 pub fn current() -> String {
-    if let Ok(v) = std::env::var("TAUNIX_LANG") {
+    if let Ok(v) = std::env::var("TAUNUS_LANG") {
         return v;
     }
     let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());

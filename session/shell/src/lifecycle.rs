@@ -1,12 +1,12 @@
 //! Apps live only while they are used: one that has been out of sight for [`BACKGROUND_FOR`] is
 //! ended (SIGTERM, then SIGKILL after `lifecycle::GRACE`) unless it plays sound. It stays in Recents
 //! as a [`Ghost`] (name, icon, last thumbnail); tapping it starts the app again with
-//! `TAUNIX_RESTORE=1`, and native apps come back as they were (taunix_core::lifecycle).
+//! `TAUNUS_RESTORE=1`, and native apps come back as they were (taunus_core::lifecycle).
 //! The wake word ends every app at once (`end_all`): the voice assistant needs the memory.
 use crate::{with, Shell};
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
-use taunix_core::lifecycle::{GRACE, RESTORE_ENV};
+use taunus_core::lifecycle::{GRACE, RESTORE_ENV};
 use wayland_client::backend::ObjectId;
 
 pub const BACKGROUND_FOR: Duration = Duration::from_secs(10);
@@ -97,11 +97,11 @@ impl Shell {
             env.push((RESTORE_ENV, "1"));
         }
         let sock = self.proto.as_ref().and_then(|p| p.sandbox.clone());
-        let r = if app_id == taunix_core::SETTINGS_APP_ID {
-            crate::spawn_env(&["taunix-settings"], &env)
+        let r = if app_id == taunus_core::SETTINGS_APP_ID {
+            crate::spawn_env(&["taunus-settings"], &env)
         } else {
             let Some(app) = self.apps.iter().find(|a| a.id == app_id).or_else(|| self.app_for(app_id)).cloned() else {
-                eprintln!("taunix-shell: start {app_id}: no such app");
+                eprintln!("taunus-shell: start {app_id}: no such app");
                 return;
             };
             if let Some(s) = &sock {
@@ -111,10 +111,10 @@ impl Shell {
         };
         match r {
             Ok(pid) => {
-                eprintln!("taunix-shell: started {app_id} (pid {pid}{})", if restore { ", restoring" } else { "" });
+                eprintln!("taunus-shell: started {app_id} (pid {pid}{})", if restore { ", restoring" } else { "" });
                 self.launched.insert(app_id.to_lowercase(), pid);
             }
-            Err(e) => eprintln!("taunix-shell: starting {app_id}: {e}"),
+            Err(e) => eprintln!("taunus-shell: starting {app_id}: {e}"),
         }
     }
 
@@ -130,7 +130,7 @@ impl Shell {
     /// Once a second: end apps that have been out of sight long enough.
     pub fn reap(&mut self) {
         let now = Instant::now();
-        let front = if self.nav.state == taunix_nav::State::App { self.front() } else { None };
+        let front = if self.nav.state == taunus_nav::State::App { self.front() } else { None };
         let live: HashSet<ObjectId> = self.tops.keys().cloned().collect();
         self.bg_since.retain(|id, _| live.contains(id));
         let mut due = Vec::new();
@@ -170,12 +170,12 @@ impl Shell {
 
     pub fn end_app(&mut self, id: &ObjectId, why: &str) {
         let Some(t) = self.tops.get(id) else { return };
-        if t.app_id == taunix_core::SETUP_APP_ID || self.ending.contains(id) {
+        if t.app_id == taunus_core::SETUP_APP_ID || self.ending.contains(id) {
             return;
         }
         let app_id = t.app_id.clone();
         let target = self.target_of(&app_id);
-        eprintln!("taunix-shell: ending {app_id} ({why})");
+        eprintln!("taunus-shell: ending {app_id} ({why})");
         self.ending.insert(id.clone());
         self.ghosts.retain(|g| !g.app_id.eq_ignore_ascii_case(&app_id));
         self.ghost_seq += 1;
@@ -186,7 +186,7 @@ impl Shell {
             }
             None => {
                 // not found among the processes: ask the window to close
-                eprintln!("taunix-shell: no process found for {app_id}; closing its window");
+                eprintln!("taunus-shell: no process found for {app_id}; closing its window");
                 self.close_window(id);
             }
         }
@@ -197,7 +197,7 @@ impl Shell {
             with(|sh| {
                 if sh.tops.contains_key(&id) && sh.ending.remove(&id) {
                     let app_id = sh.tops[&id].app_id.clone();
-                    eprintln!("taunix-shell: {app_id} did not end");
+                    eprintln!("taunus-shell: {app_id} did not end");
                     sh.ghosts.retain(|g| !g.app_id.eq_ignore_ascii_case(&app_id));
                     sh.bg_since.insert(id.clone(), Instant::now());
                     sh.stage_sync();
@@ -213,8 +213,8 @@ impl Shell {
     fn target_of(&self, app_id: &str) -> Option<Vec<i32>> {
         let app = self.app_for(app_id);
         let mut names: Vec<String> = Vec::new();
-        if app_id == taunix_core::SETTINGS_APP_ID {
-            names.push("taunix-settings".into());
+        if app_id == taunus_core::SETTINGS_APP_ID {
+            names.push("taunus-settings".into());
         }
         if let Some(a) = app {
             if let Some(p) = a.argv().first() {

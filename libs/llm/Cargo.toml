@@ -1,5 +1,5 @@
 [package]
-name = "taunix-llm"
+name = "taunus-llm"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
@@ -8,4 +8,4 @@ description = "The on-device language model: llama-server as a child process and
 [dependencies]
 libc = "0.2"
 serde_json = { workspace = true }
-taunix-core = { path = "../core" }
+taunus-core = { path = "../core" }

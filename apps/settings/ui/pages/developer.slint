@@ -1,6 +1,6 @@
-import { Icon, ListGroup, ListRow, ControlRow, StepSlider, Trailing, Theme, Button, ButtonKind, PushStack, PushPage, Segmented } from "@taunix/index.slint";
+import { Icon, ListGroup, ListRow, ControlRow, StepSlider, Trailing, Theme, Button, ButtonKind, PushStack, PushPage, Segmented } from "@taunus/index.slint";
 import { Backend } from "../backend.slint";
-import { Page } from "@taunix/index.slint";
+import { Page } from "@taunus/index.slint";
 
 component DeveloperMain inherits Page {
     title: @tr("settings.developer");
@@ -121,7 +121,7 @@ component DeveloperMain inherits Page {
 
 component LauncherApps inherits Page {
     title: @tr("developer.launcher-apps");
-    subtitle: @tr("developer.launcher-not-taunix");
+    subtitle: @tr("developer.launcher-not-taunus");
     back: true;
     go-back => { Backend.dev-view = ""; }
     ListGroup {

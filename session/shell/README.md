@@ -1,4 +1,4 @@
-# taunix-shell
+# taunus-shell
 
 The touch shell on labwc: everything on screen that is not an app. One process, one layer-shell surface per job,
 on the custom Slint platform in `../../libs/wl`.
@@ -21,12 +21,12 @@ on the custom Slint platform in `../../libs/wl`.
 - Starts apps through a security-context socket, so they cannot draw layer surfaces, capture the screen or inject input.
 - Ends apps that stay in the background (they remain in Recents and restore when reopened).
 - Starts and stops `tdtd` with developer mode.
-- Asks `taunix-authd` for everything about the passcode.
+- Asks `taunus-authd` for everything about the passcode.
 
 ## Control
 
-As the session user, through `$XDG_RUNTIME_DIR/taunix-shell.sock` (one text command per connection), the same
-commands as `taunix-shell --…` and, from the PC, `tdt ui …`:
+As the session user, through `$XDG_RUNTIME_DIR/taunus-shell.sock` (one text command per connection), the same
+commands as `taunus-shell --…` and, from the PC, `tdt ui …`:
 
     --home | --recents | --settings [page] | --open <desktop id> | --state | --lock | --screenoff
     --kbd show|hide|toggle | --textsize <0-4> | --wallpaper new | --hud test|volume|long
@@ -41,5 +41,5 @@ commands as `taunix-shell --…` and, from the PC, `tdt ui …`:
 
 Navigation rules live in `../../libs/nav`: every action asks the state machine first.
 
-Started by `image/rootfs/etc/xdg/labwc/autostart`, restarted if it dies. Logs: `/tmp/taunix-shell.log`, and
-`taunix-shell.crash.log` for a run that died.
+Started by `image/rootfs/etc/xdg/labwc/autostart`, restarted if it dies. Logs: `/tmp/taunus-shell.log`, and
+`taunus-shell.crash.log` for a run that died.

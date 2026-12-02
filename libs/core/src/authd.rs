@@ -1,4 +1,4 @@
-//! Client of taunix-authd, the only holder of the device passcode (it answers only the shell and Settings).
+//! Client of taunus-authd, the only holder of the device passcode (it answers only the shell and Settings).
 //!
 //! One request per connection: the service checks who connected, says `ready`, then takes one line. Writing
 //! before `ready` is refused (that is how it tells a program that connected and then turned into the shell apart
@@ -7,7 +7,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
-pub const SOCKET: &str = "/run/taunix-authd.sock";
+pub const SOCKET: &str = "/run/taunus-authd.sock";
 
 /// What the service knows about the passcode.
 #[derive(Clone, Copy, Debug, PartialEq)]

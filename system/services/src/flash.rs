@@ -1,12 +1,12 @@
-//! taunix-flash's checks: the image's size and checksum, the boot image, what may run once / is read-only.
+//! taunus-flash's checks: the image's size and checksum, the boot image, what may run once / is read-only.
 use sha2::{Digest, Sha256};
 use std::io::{self, Read, Write};
 use std::path::Path;
 
 /// The splash reads the second phase's progress here: "WRITTEN READ" in bytes (writing, then reading back).
-pub const IO_FILE: &str = "/run/taunix-flash.io";
+pub const IO_FILE: &str = "/run/taunus-flash.io";
 /// The shell's update popup reads the first phase's percentage here.
-pub const PROGRESS_FILE: &str = "/run/taunix-update-progress";
+pub const PROGRESS_FILE: &str = "/run/taunus-update-progress";
 
 /// The checksum in a `sha256sum` line ("<hex>  <name>").
 pub fn parse_sum(text: &str) -> Option<String> {

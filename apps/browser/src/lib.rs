@@ -1,9 +1,9 @@
-//! taunix-browser: web pages inside Slint apps.
+//! taunus-browser: web pages inside Slint apps.
 //!
-//! [`WebView`] starts a nested Wayland compositor ([`compositor`]) and the engine process `taunix-webview`
+//! [`WebView`] starts a nested Wayland compositor ([`compositor`]) and the engine process `taunus-webview`
 //! (GTK4 + WebKitGTK) as its only client. The engine's window becomes a Slint image; input goes back to it.
 //! The Slint side is `ui/webview.slint` (`WebView` element + `WebPage` global); [`bind!`] wires the two.
-taunix_i18n::load!();
+taunus_i18n::load!();
 pub mod compositor;
 pub mod engine_env;
 
@@ -16,7 +16,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::rc::Rc;
 
 /// The `ui` directory with `webview.slint`, for an embedding app's build.rs:
-/// `taunix_theme::build::compile_with("ui/app.slint", &[("browser", taunix_browser::SLINT_DIR)])`
+/// `taunus_theme::build::compile_with("ui/app.slint", &[("browser", taunus_browser::SLINT_DIR)])`
 mod cursor;
 pub use cursor::Cursor;
 
@@ -81,13 +81,13 @@ impl Drop for Inner {
     }
 }
 
-/// `taunix-webview` next to our own program (cargo builds, /usr/local/bin), else from PATH.
+/// `taunus-webview` next to our own program (cargo builds, /usr/local/bin), else from PATH.
 fn engine_path() -> std::path::PathBuf {
     std::env::current_exe()
         .ok()
-        .and_then(|p| p.parent().map(|d| d.join("taunix-webview")))
+        .and_then(|p| p.parent().map(|d| d.join("taunus-webview")))
         .filter(|p| p.exists())
-        .unwrap_or_else(|| "taunix-webview".into())
+        .unwrap_or_else(|| "taunus-webview".into())
 }
 
 thread_local! {
@@ -182,7 +182,7 @@ impl WebView {
             .env("GDK_DISABLE", "gl,vulkan,dmabuf,offload")
             .env("GTK_A11Y", "none")
             .env("NO_AT_BRIDGE", "1")
-            .envs(self.0.private.then_some(("TAUNIX_WEBVIEW_PRIVATE", "1")))
+            .envs(self.0.private.then_some(("TAUNUS_WEBVIEW_PRIVATE", "1")))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped());
         // the engine goes with us, also when we crash or get killed
@@ -193,7 +193,7 @@ impl WebView {
                 Ok(())
             });
         }
-        let mut child = c.spawn().map_err(|e| format!("taunix-webview: {e}"))?;
+        let mut child = c.spawn().map_err(|e| format!("taunus-webview: {e}"))?;
         let stdin = child.stdin.take().unwrap();
         let stdout = child.stdout.take().unwrap();
         std::thread::spawn(move || {
@@ -350,7 +350,7 @@ impl WebView {
         if combo {
             // ctrl/alt held: key presses, not text (ctrl+c, ctrl+l, …)
             for ch in text.chars() {
-                if let Some((code, _)) = taunix_kbd::keys_for(ch.to_ascii_lowercase()) {
+                if let Some((code, _)) = taunus_kbd::keys_for(ch.to_ascii_lowercase()) {
                     let _ = self.0.cmd.send(Cmd::Key(code, true));
                     let _ = self.0.cmd.send(Cmd::Key(code, false));
                 }

@@ -1,34 +1,34 @@
 [package]
-name = "taunix-system"
+name = "taunus-system"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix system services (root): hardware keys and power (taunix-hwd), USB gadget, /data, first boot, system update, resolvconf"
+description = "Taunus system services (root): hardware keys and power (taunus-hwd), USB gadget, /data, first boot, system update, resolvconf"
 license = "GPL-3.0-or-later"
 
 [lib]
-name = "taunix_system"
+name = "taunus_system"
 path = "src/lib.rs"
 
-# taunix-flash must run while the root filesystem is overwritten: cargo xtask builds it statically (crt-static)
+# taunus-flash must run while the root filesystem is overwritten: cargo xtask builds it statically (crt-static)
 [[bin]]
-name = "taunix-flash"
-path = "src/bin/taunix-flash.rs"
+name = "taunus-flash"
+path = "src/bin/taunus-flash.rs"
 
 [[bin]]
-name = "taunix-hwd"
-path = "src/bin/taunix-hwd.rs"
+name = "taunus-hwd"
+path = "src/bin/taunus-hwd.rs"
 
 [[bin]]
-name = "taunix-usb"
-path = "src/bin/taunix-usb.rs"
+name = "taunus-usb"
+path = "src/bin/taunus-usb.rs"
 
 [[bin]]
-name = "taunix-datamount"
-path = "src/bin/taunix-datamount.rs"
+name = "taunus-datamount"
+path = "src/bin/taunus-datamount.rs"
 
 [[bin]]
-name = "taunix-firstboot"
-path = "src/bin/taunix-firstboot.rs"
+name = "taunus-firstboot"
+path = "src/bin/taunus-firstboot.rs"
 
 [[bin]]
 name = "resolvconf"
@@ -46,7 +46,7 @@ path = "src/bin/reboot.rs"
 libc = "0.2"
 sha2 = "0.10"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
-taunix-device = { path = "../../libs/device" }
+taunus-device = { path = "../../libs/device" }
 
 [dev-dependencies]
 tempfile = "3"

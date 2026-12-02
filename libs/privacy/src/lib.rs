@@ -49,7 +49,7 @@ pub fn mic_active(asound: &Path) -> bool {
 /// Programs that hold the microphones open without using them: the voice assistant listening for its wake word
 /// (the shell shows the indicator itself while it records a question). Matched by the program the PipeWire client
 /// really is (`pipewire.sec.pid`, which PipeWire sets from the socket), not by the node name a client picks.
-pub const PASSIVE_LISTENERS: &[&str] = &["/usr/local/bin/taunix-voice"];
+pub const PASSIVE_LISTENERS: &[&str] = &["/usr/local/bin/taunus-voice"];
 
 /// From `pw-dump` output: a capture stream that is running, other than the passive listeners'. `passive(pid)`
 /// says whether that process is one of them.
@@ -75,7 +75,7 @@ fn sec_pid(v: &serde_json::Value) -> Option<u32> {
     v.as_u64().map(|p| p as u32).or_else(|| v.as_str()?.parse().ok())
 }
 
-/// The process runs one of the [`PASSIVE_LISTENERS`] or was started by one (taunix-voice records through pw-record).
+/// The process runs one of the [`PASSIVE_LISTENERS`] or was started by one (taunus-voice records through pw-record).
 pub fn is_passive_listener(proc: &Path, pid: u32) -> bool {
     let runs = |pid: u32| {
         std::fs::read_link(proc.join(pid.to_string()).join("exe")).is_ok_and(|e| PASSIVE_LISTENERS.iter().any(|l| e == Path::new(l)))
@@ -206,7 +206,7 @@ pub struct Sensors {
 impl Sensors {
     pub fn read(&mut self) -> State {
         let (sys, proc) = (Path::new(SYS), Path::new(PROC));
-        let drivers = self.drivers.get_or_insert_with(|| taunix_device::get().map(|p| p.camera.sensor_drivers.clone()).unwrap_or_default());
+        let drivers = self.drivers.get_or_insert_with(|| taunus_device::get().map(|p| p.camera.sensor_drivers.clone()).unwrap_or_default());
         State {
             mic: mic_in_use(Path::new(ASOUND)),
             camera: camera_active(sys, proc, std::process::id(), drivers),
@@ -240,19 +240,19 @@ mod tests {
     fn pipewire_streams() {
         // client 30 is pid 7 (the voice daemon), client 31 pid 8 (anything else)
         let dump = |name: &str, client: u32, state: &str| {
-            format!(r#"[{{"id":30,"type":"PipeWire:Interface:Client","info":{{"props":{{"pipewire.sec.pid":7,"application.name":"taunix-voice"}}}}}},
+            format!(r#"[{{"id":30,"type":"PipeWire:Interface:Client","info":{{"props":{{"pipewire.sec.pid":7,"application.name":"taunus-voice"}}}}}},
                 {{"id":31,"type":"PipeWire:Interface:Client","info":{{"props":{{"pipewire.sec.pid":"8"}}}}}},
                 {{"type":"PipeWire:Interface:Node","info":{{"state":"{state}","props":{{"media.class":"Stream/Input/Audio","node.name":"{name}","client.id":{client}}}}}}},
                 {{"type":"PipeWire:Interface:Node","info":{{"state":"running","props":{{"media.class":"Audio/Source","node.name":"alsa_input.platform-sound.HiFi__Mic__source"}}}}}}]"#)
         };
         let voice = |pid: u32| pid == 7;
-        assert_eq!(pw_capture_in_use(dump("taunix-voice", 30, "running").as_bytes(), voice), Some(false));
+        assert_eq!(pw_capture_in_use(dump("taunus-voice", 30, "running").as_bytes(), voice), Some(false));
         // another program naming its stream like the voice daemon's
-        assert_eq!(pw_capture_in_use(dump("taunix-voice", 31, "running").as_bytes(), voice), Some(true));
+        assert_eq!(pw_capture_in_use(dump("taunus-voice", 31, "running").as_bytes(), voice), Some(true));
         assert_eq!(pw_capture_in_use(dump("Firefox", 31, "running").as_bytes(), voice), Some(true));
         assert_eq!(pw_capture_in_use(dump("Firefox", 31, "suspended").as_bytes(), voice), Some(false));
         // no client to tell: in use
-        assert_eq!(pw_capture_in_use(dump("taunix-voice", 99, "running").as_bytes(), voice), Some(true));
+        assert_eq!(pw_capture_in_use(dump("taunus-voice", 99, "running").as_bytes(), voice), Some(true));
         assert_eq!(pw_capture_in_use(b"garbage", voice), None);
     }
 
@@ -266,7 +266,7 @@ mod tests {
             std::os::unix::fs::symlink(exe, dir.join("exe")).unwrap();
             std::fs::write(dir.join("stat"), format!("{pid} (a) b) S {ppid} 1 1")).unwrap();
         };
-        proc_(7, "/usr/local/bin/taunix-voice", 1);
+        proc_(7, "/usr/local/bin/taunus-voice", 1);
         proc_(8, "/usr/bin/pw-cat", 7);
         proc_(9, "/usr/bin/pw-cat", 10);
         proc_(10, "/usr/bin/sh", 1);

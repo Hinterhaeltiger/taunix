@@ -1,6 +1,6 @@
 //! The data behind the theme: what the wallpaper and the settings say.
-use taunix_core::settings::Settings;
-use taunix_wallpaper as wp;
+use taunus_core::settings::Settings;
+use taunus_wallpaper as wp;
 
 /// Colours, wallpaper and text size. Plain data (Send): compute it on a worker thread, then
 /// [`apply!`](crate::apply) it on the UI thread.

@@ -100,16 +100,16 @@ pub fn ha_service(ag: &ureq::Agent, base: &str, token: &str, domain: &str, servi
 /// What the assistant can do on the device; implemented by the daemon.
 pub trait Tools {
     fn events(&mut self, from_ms: i64, to_ms: i64) -> Vec<crate::Event>;
-    /// sends one request line to taunix-clockd
+    /// sends one request line to taunus-clockd
     fn clock(&mut self, req: Value) -> Result<(), String>;
     /// (url, token) of the Home Assistant account
     fn home(&self) -> Option<(String, String)>;
 }
 
 pub fn system_prompt(home: bool) -> String {
-    let device = taunix_device::get().map(|p| p.name.as_str()).unwrap_or("smart display");
+    let device = taunus_device::get().map(|p| p.name.as_str()).unwrap_or("smart display");
     let mut s = format!(
-        "You are the voice assistant of a Taunix smart display (an {device} running Taunix) in someone's home. \
+        "You are the voice assistant of a Taunus smart display (an {device} running Taunus) in someone's home. \
 People talk to you from across the room; your answer is shown on screen and may be read aloud.\n\
 - Answer in one to three short sentences of plain text: no markdown, no lists, no emoji, no links.\n\
 - Lead with the answer. Say times like \"9:30\" or \"half past nine\", dates like \"Thursday the 26th\".\n\
@@ -237,7 +237,7 @@ pub fn ask(key: &str, model: &str, question: &str, history: &mut Vec<Value>, t: 
         if code != 200 {
             history.pop();
             let msg = v["error"]["message"].as_str().unwrap_or("");
-            eprintln!("taunix-accountsd: claude {code}: {msg}");
+            eprintln!("taunus-accountsd: claude {code}: {msg}");
             return Err(match code {
                 401 => "The Claude API key was refused.".into(),
                 429 | 529 => "Claude is busy right now. Try again in a moment.".into(),

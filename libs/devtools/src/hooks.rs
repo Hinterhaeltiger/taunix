@@ -28,7 +28,7 @@ pub fn on_render(window: &slint::Window, f: impl FnMut(RenderingState, &Graphics
                 h(state.clone(), api);
             }
         }) {
-            eprintln!("taunix-devtools: no rendering notifier: {e:?}");
+            eprintln!("taunus-devtools: no rendering notifier: {e:?}");
         }
     }
 }

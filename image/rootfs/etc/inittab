@@ -1,4 +1,4 @@
-# /etc/inittab (Taunix)
+# /etc/inittab (Taunus)
 ::sysinit:/sbin/openrc sysinit
 ::sysinit:/sbin/openrc boot
 ::wait:/sbin/openrc default

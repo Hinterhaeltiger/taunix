@@ -1,4 +1,4 @@
-//! Accounts: talks to taunix-accountsd (JSON lines on its socket); the page only shows the
+//! Accounts: talks to taunus-accountsd (JSON lines on its socket); the page only shows the
 //! service's state and sends requests. Secrets go straight to the service and are never shown.
 use crate::{AccountRow, Backend, CalRow, SettingsWindow, Theme, WebPage};
 use serde_json::{json, Value};
@@ -7,7 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
-use taunix_i18n::{t, tn};
+use taunus_i18n::{t, tn};
 
 thread_local! {
     static CONN: RefCell<Option<UnixStream>> = const { RefCell::new(None) };
@@ -15,7 +15,7 @@ thread_local! {
     static DETAIL: Cell<i64> = const { Cell::new(-1) };
     static PENDING: Cell<u64> = const { Cell::new(0) };
     /// Google's sign-in page, while there is one
-    static WEB: RefCell<Option<taunix_browser::WebView>> = const { RefCell::new(None) };
+    static WEB: RefCell<Option<taunus_browser::WebView>> = const { RefCell::new(None) };
 }
 
 /// Shows `url` in the browser widget (a private session: what is logged in to is forgotten afterwards).
@@ -23,10 +23,10 @@ fn start_web(ui: &SettingsWindow, url: &str) {
     if WEB.with(|w| w.borrow().is_some()) {
         return;
     }
-    match taunix_browser::WebView::new_private(url) {
+    match taunus_browser::WebView::new_private(url) {
         Ok(web) => {
             web.set_zoom(ui.global::<Theme>().get_text_scale() as f64);
-            taunix_browser::bind!(ui, web);
+            taunus_browser::bind!(ui, web);
             WEB.with(|w| *w.borrow_mut() = Some(web));
         }
         Err(e) => {
@@ -65,7 +65,7 @@ fn stop_web(ui: &SettingsWindow) {
 }
 
 fn socket() -> std::path::PathBuf {
-    taunix_core::paths::runtime_dir().join("taunix-accountsd.sock")
+    taunus_core::paths::runtime_dir().join("taunus-accountsd.sock")
 }
 
 fn send(v: Value) {
@@ -82,7 +82,7 @@ fn dial() -> Option<UnixStream> {
         return Some(s);
     }
     use std::os::unix::process::CommandExt;
-    let mut c = std::process::Command::new("taunix-accountsd");
+    let mut c = std::process::Command::new("taunus-accountsd");
     c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null());
     unsafe {
         c.pre_exec(|| {

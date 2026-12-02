@@ -4,14 +4,14 @@ use super::{about::row, refresh as rate, sysinfo};
 use crate::{worker, Backend, KeyRow, LauncherApp, SettingsWindow};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::time::Duration;
-use taunix_core::rootdebug::{self, fingerprint};
-use taunix_core::form::{self, FormFactor};
-use taunix_core::{control::send, settings::Settings, tdt};
-use taunix_i18n::t;
+use taunus_core::rootdebug::{self, fingerprint};
+use taunus_core::form::{self, FormFactor};
+use taunus_core::{control::send, settings::Settings, tdt};
+use taunus_i18n::t;
 
 /// What rooted debugging needs in this build (decided when it was built: BUILD_TYPE).
 fn root_footer() -> String {
-    if taunix_core::DEBUG_BUILD {
+    if taunus_core::DEBUG_BUILD {
         t!("developer.root-debug-footer")
     } else {
         t!("developer.root-footer", rootdebug::MIN_PASSCODE, rootdebug::LIFETIME / 3600)
@@ -28,7 +28,7 @@ fn root_info(keys: &[(String, String)]) -> String {
     if a.expires == 0 {
         who
     } else {
-        t!("developer.until", who, taunix_core::time::strftime_at("%H:%M", rootdebug::expiry_wall(a.expires)))
+        t!("developer.until", who, taunus_core::time::strftime_at("%H:%M", rootdebug::expiry_wall(a.expires)))
     }
 }
 
@@ -64,12 +64,12 @@ fn show_form(ui: &SettingsWindow, over: Option<FormFactor>) {
     b.set_dev_form_restart(form::after_restart(over) != form::form_factor());
 }
 
-/// Apps that are not Taunix's, with whether they are on the launcher. Only touches the model when it changed.
+/// Apps that are not Taunus's, with whether they are on the launcher. Only touches the model when it changed.
 fn refresh_launcher(ui: &SettingsWindow) {
     let on = Settings::load().launcher_apps();
-    let rows: Vec<LauncherApp> = taunix_core::apps::all()
+    let rows: Vec<LauncherApp> = taunus_core::apps::all()
         .into_iter()
-        .filter(|a| a.should_show() && !a.is_taunix())
+        .filter(|a| a.should_show() && !a.is_taunus())
         .map(|a| LauncherApp { on: on.contains(&a.id), id: a.id.into(), name: a.name.into() })
         .collect();
     let b = ui.global::<Backend>();
@@ -124,7 +124,7 @@ pub fn connect(ui: &SettingsWindow) {
         worker::spawn(move || {
             send(if on { "developer root ask" } else { "developer root off" });
         });
-        // the switch follows the real state: the shell asks on the device first, taunix-authd decides
+        // the switch follows the real state: the shell asks on the device first, taunus-authd decides
         if let Some(ui) = weak.upgrade() {
             ui.global::<Backend>().set_dev_root(rootdebug::state().is_some());
         }

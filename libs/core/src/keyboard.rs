@@ -14,7 +14,7 @@ pub struct Rect {
 }
 
 pub fn path() -> PathBuf {
-    runtime_dir().join("taunix-kbd")
+    runtime_dir().join("taunus-kbd")
 }
 
 fn encode(r: Option<Rect>) -> String {

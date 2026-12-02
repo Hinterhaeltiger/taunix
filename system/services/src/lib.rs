@@ -1,12 +1,13 @@
-//! Taunix system services, run as root (one binary each, src/bin): taunix-hwd (hardware keys, power),
-//! taunix-usb (USB gadget), taunix-datamount (/data), taunix-firstboot, taunix-flash (system update), resolvconf,
-//! and the poweroff / reboot commands. The logic worth testing lives here; device facts come from taunix-device.
+//! Taunus system services, run as root (one binary each, src/bin): taunus-hwd (hardware keys, power),
+//! taunus-usb (USB gadget), taunus-datamount (/data), taunus-firstboot, taunus-flash (system update), resolvconf,
+//! and the poweroff / reboot commands. The logic worth testing lives here; device facts come from taunus-device.
 pub mod block;
 pub mod datamount;
 pub mod flash;
 pub mod hwd;
 pub mod power;
 pub mod refresh;
+pub mod rename;
 pub mod resolv;
 
 use std::io::Write;
@@ -14,8 +15,8 @@ use std::path::Path;
 
 /// The user the session (labwc, the shell, the apps) runs as.
 pub const SESSION_USER: &str = "pad";
-/// /init and taunix-firstboot write a percentage here; the boot screen shows it.
-pub const PROGRESS_FILE: &str = "/run/taunix-progress";
+/// /init and taunus-firstboot write a percentage here; the boot screen shows it.
+pub const PROGRESS_FILE: &str = "/run/taunus-progress";
 
 /// A line to the kernel log (the only log before OpenRC) and to stdout.
 pub fn log(tag: &str, msg: &str) {
@@ -26,8 +27,8 @@ pub fn log(tag: &str, msg: &str) {
 }
 
 /// The device profile, or the end of the program with the reason.
-pub fn profile(tag: &str) -> &'static taunix_device::Profile {
-    match taunix_device::get() {
+pub fn profile(tag: &str) -> &'static taunus_device::Profile {
+    match taunus_device::get() {
         Ok(p) => p,
         Err(e) => {
             log(tag, &e.to_string());

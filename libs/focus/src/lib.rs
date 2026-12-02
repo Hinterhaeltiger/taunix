@@ -1,7 +1,7 @@
-//! Keyboard and remote navigation for every Taunix Slint window: spatial focus moves (D-pad, arrows), default
+//! Keyboard and remote navigation for every Taunus Slint window: spatial focus moves (D-pad, arrows), default
 //! focus and restore, modal traps, Back, scrolling, and when focus shows (keys) or hides (touch).
 //!
-//! Windows are registered once (`taunix_theme::attach!` does it). Theme widgets are FocusScopes; the engine
+//! Windows are registered once (`taunus_theme::attach!` does it). Theme widgets are FocusScopes; the engine
 //! moves between them. Element ids mark special containers: `focus-trap` (modal: only stops inside the topmost
 //! one count), `focus-default` (default focus), `focus-group` (a sidebar or list that is entered at its selected or
 //! last used stop), `focus-pane` (such a group, and Back inside returns focus to where it came from),

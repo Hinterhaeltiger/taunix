@@ -1,5 +1,5 @@
 //! `tdt layout`, device side: ask every Slint app of the session for the markup of its visible
-//! windows. Each app (taunix-devtools) listens on `$XDG_RUNTIME_DIR/taunix-devtools/<app>.<pid>.sock`.
+//! windows. Each app (taunus-devtools) listens on `$XDG_RUNTIME_DIR/taunus-devtools/<app>.<pid>.sock`.
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
@@ -7,7 +7,7 @@ use std::time::Duration;
 
 pub fn socket_dir() -> PathBuf {
     let run = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| format!("/run/user/{}", unsafe { libc::getuid() }));
-    Path::new(&run).join("taunix-devtools")
+    Path::new(&run).join("taunus-devtools")
 }
 
 /// `<app>.<pid>.sock` -> (app, pid)
@@ -40,7 +40,7 @@ pub fn collect(filter: &str) -> Result<String, String> {
         })
         .collect();
     // the shell first: its windows lie over the apps
-    socks.sort_by_key(|(app, pid, _)| (app != "taunix-shell", *pid));
+    socks.sort_by_key(|(app, pid, _)| (app != "taunus-shell", *pid));
     let mut out = String::new();
     for (app, pid, path) in socks {
         if !Path::new(&format!("/proc/{pid}")).exists() {
@@ -67,8 +67,8 @@ mod tests {
 
     #[test]
     fn socket_names() {
-        assert_eq!(parse_name("taunix-shell.1503.sock"), Some(("taunix-shell", 1503)));
-        assert_eq!(parse_name("taunix-settings.x.sock"), None);
+        assert_eq!(parse_name("taunus-shell.1503.sock"), Some(("taunus-shell", 1503)));
+        assert_eq!(parse_name("taunus-settings.x.sock"), None);
         assert_eq!(parse_name("other"), None);
     }
 }

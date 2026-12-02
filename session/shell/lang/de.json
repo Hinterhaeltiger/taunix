@@ -16,7 +16,7 @@
   "dialog.dev-body": "A computer connected over USB will be able to use this device through tdt: open a shell, take screenshots and send touch input. Each computer has to be allowed here first. Only turn this on if you know what it does.",
   "dialog.dev-title": "Turn on developer mode?",
   "dialog.disable": "Disable",
-  "dialog.erase-body": "Everything on this device is deleted: accounts and their passwords, Wi-Fi networks, paired Bluetooth devices, the passcode, settings, and the files and data of all apps. Taunix then restarts and Setup begins again.\n\nThis cannot be undone.",
+  "dialog.erase-body": "Everything on this device is deleted: accounts and their passwords, Wi-Fi networks, paired Bluetooth devices, the passcode, settings, and the files and data of all apps. Taunus then restarts and Setup begins again.\n\nThis cannot be undone.",
   "dialog.erase-button": "Erase everything",
   "dialog.erase-title": "Erase everything?",
   "dialog.erasing-body": "The device restarts in a moment. Do not unplug it or switch it off.",

@@ -1,6 +1,6 @@
-//! The clock model shared by taunix-clockd (which owns and persists it) and the Alarm app (which
+//! The clock model shared by taunus-clockd (which owns and persists it) and the Alarm app (which
 //! shows it): alarms, one timer, one stopwatch, and what is ringing.
-taunix_i18n::load!();
+taunus_i18n::load!();
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -9,7 +9,7 @@ pub const SNOOZE_MS: i64 = 9 * 60_000;
 pub const RING_MAX_MS: i64 = 10 * 60_000;
 
 pub fn socket() -> std::path::PathBuf {
-    taunix_core::paths::runtime_dir().join("taunix-clockd.sock")
+    taunus_core::paths::runtime_dir().join("taunus-clockd.sock")
 }
 
 pub fn now_ms() -> i64 {
@@ -26,7 +26,7 @@ pub struct Alarm {
     pub days: [bool; 7],
     #[serde(default)]
     pub label: String,
-    /// taunix-ringtones id; empty: the built-in one
+    /// taunus-ringtones id; empty: the built-in one
     #[serde(default)]
     pub ringtone: String,
     pub on: bool,
@@ -151,10 +151,10 @@ impl Alarm {
     pub fn days_text(&self) -> String {
         const N: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
         match self.days {
-            [false, false, false, false, false, false, false] => taunix_i18n::t!("clock.once"),
-            [true, true, true, true, true, true, true] => taunix_i18n::t!("clock.every-day"),
-            [true, true, true, true, true, false, false] => taunix_i18n::t!("clock.weekdays"),
-            [false, false, false, false, false, true, true] => taunix_i18n::t!("clock.weekends"),
+            [false, false, false, false, false, false, false] => taunus_i18n::t!("clock.once"),
+            [true, true, true, true, true, true, true] => taunus_i18n::t!("clock.every-day"),
+            [true, true, true, true, true, false, false] => taunus_i18n::t!("clock.weekdays"),
+            [false, false, false, false, false, true, true] => taunus_i18n::t!("clock.weekends"),
             d => N.iter().zip(d).filter(|(_, on)| *on).map(|(n, _)| *n).collect::<Vec<_>>().join(", "),
         }
     }
@@ -170,7 +170,7 @@ impl Clock {
     }
 
     fn timer_due(&self, at_ms: i64) -> Due {
-        Due { at_ms, kind: "timer", label: taunix_i18n::t!("clock.timer"), ringtone: self.timer_ringtone.clone(), id: None }
+        Due { at_ms, kind: "timer", label: taunus_i18n::t!("clock.timer"), ringtone: self.timer_ringtone.clone(), id: None }
     }
 
     /// The next thing that rings after `now`.
@@ -202,11 +202,11 @@ impl Clock {
 pub fn until_text(ms: i64) -> String {
     let mins = (ms + 59_999) / 60_000;
     match (mins / 1440, mins % 1440 / 60, mins % 60) {
-        (0, 0, 0) | (0, 0, 1) if ms < 60_000 => taunix_i18n::t!("clock.until-minute"),
-        (0, 0, m) => taunix_i18n::t!("clock.until-min", m),
-        (0, h, 0) => taunix_i18n::t!("clock.until-h", h),
-        (0, h, m) => taunix_i18n::t!("clock.until-h-min", h, m),
-        (d, h, _) => taunix_i18n::t!("clock.until-d-h", d, h),
+        (0, 0, 0) | (0, 0, 1) if ms < 60_000 => taunus_i18n::t!("clock.until-minute"),
+        (0, 0, m) => taunus_i18n::t!("clock.until-min", m),
+        (0, h, 0) => taunus_i18n::t!("clock.until-h", h),
+        (0, h, m) => taunus_i18n::t!("clock.until-h-min", h, m),
+        (d, h, _) => taunus_i18n::t!("clock.until-d-h", d, h),
     }
 }
 

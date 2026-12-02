@@ -1,8 +1,8 @@
 [package]
-name = "taunix-wl"
+name = "taunus-wl"
 version = "0.1.0"
 edition = "2021"
-description = "Slint platform for the Taunix shell: wlr-layer-shell surfaces, EGL + FemtoVG, touch/pointer input"
+description = "Slint platform for the Taunus shell: wlr-layer-shell surfaces, EGL + FemtoVG, touch/pointer input"
 license = "GPL-3.0-or-later"
 
 [dependencies]

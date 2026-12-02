@@ -1,5 +1,5 @@
 //! A second Wayland connection on its own thread for what the shell does *to* the session (the
-//! Slint windows use taunix-wl's connection):
+//! Slint windows use taunus-wl's connection):
 //!   - open app windows (wlr-foreign-toplevel-management: list, activate, minimize, close) and their
 //!     ext-foreign-toplevel-list identifiers (what `grim -T` takes for thumbnails)
 //!   - the apps' sandbox socket (wp_security_context_v1): apps connecting through it get no layer
@@ -150,7 +150,7 @@ mod grab;
 pub fn start(sink: impl Fn(Event) + Send + 'static) -> Result<Arc<Proto>, String> {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::Builder::new()
-        .name("taunix-proto".into())
+        .name("taunus-proto".into())
         .spawn(move || {
             let ext = Arc::new(Mutex::new(HashMap::new()));
             let mut st = St {
@@ -173,7 +173,7 @@ pub fn start(sink: impl Fn(Event) + Send + 'static) -> Result<Arc<Proto>, String
             let _ = tx.send(Ok(proto));
             loop {
                 if let Err(e) = queue.blocking_dispatch(&mut st) {
-                    eprintln!("taunix-shell: protocol connection: {e}");
+                    eprintln!("taunus-shell: protocol connection: {e}");
                     return;
                 }
             }
@@ -192,7 +192,7 @@ fn init(st: &mut St) -> Result<(Arc<Proto>, wayland_client::EventQueue<St>), Str
 
     match globals.bind::<ZwlrForeignToplevelManagerV1, _, _>(&qh, 1..=3, ()) {
         Ok(m) => keep.push(Box::new(m)),
-        Err(_) => eprintln!("taunix-shell: no foreign-toplevel support"),
+        Err(_) => eprintln!("taunus-shell: no foreign-toplevel support"),
     }
     if let Ok(l) = globals.bind::<ExtForeignToplevelListV1, _, _>(&qh, 1..=1, ()) {
         keep.push(Box::new(l));
@@ -203,7 +203,7 @@ fn init(st: &mut St) -> Result<(Arc<Proto>, wayland_client::EventQueue<St>), Str
             let vk = mgr.create_virtual_keyboard(seat, &qh, ());
             match keymap_fd() {
                 Ok((fd, len)) => vk.keymap(1, fd.as_fd(), len),
-                Err(e) => eprintln!("taunix-shell: keymap: {e}"),
+                Err(e) => eprintln!("taunus-shell: keymap: {e}"),
             }
             st.grab.vkm = Some(mgr.clone());
             st.grab.seat = Some(seat.clone());
@@ -211,7 +211,7 @@ fn init(st: &mut St) -> Result<(Arc<Proto>, wayland_client::EventQueue<St>), Str
             Some(vk)
         }
         _ => {
-            eprintln!("taunix-shell: no virtual-keyboard support, the keyboard cannot type");
+            eprintln!("taunus-shell: no virtual-keyboard support, the keyboard cannot type");
             None
         }
     };
@@ -223,7 +223,7 @@ fn init(st: &mut St) -> Result<(Arc<Proto>, wayland_client::EventQueue<St>), Str
         keep.push(Box::new(im));
         keep.push(Box::new(mgr));
     } else {
-        eprintln!("taunix-shell: no input-method support, the keyboard does not follow text fields");
+        eprintln!("taunus-shell: no input-method support, the keyboard does not follow text fields");
     }
 
     let sandbox = match globals.bind::<WpSecurityContextManagerV1, _, _>(&qh, 1..=1, ()) {
@@ -234,12 +234,12 @@ fn init(st: &mut St) -> Result<(Arc<Proto>, wayland_client::EventQueue<St>), Str
                 Some(path)
             }
             Err(e) => {
-                eprintln!("taunix-shell: sandbox socket: {e}");
+                eprintln!("taunus-shell: sandbox socket: {e}");
                 None
             }
         },
         Err(_) => {
-            eprintln!("taunix-shell: compositor has no security-context support, apps are not sandboxed");
+            eprintln!("taunus-shell: compositor has no security-context support, apps are not sandboxed");
             None
         }
     };
@@ -251,8 +251,8 @@ fn init(st: &mut St) -> Result<(Arc<Proto>, wayland_client::EventQueue<St>), Str
 }
 
 fn keymap_fd() -> std::io::Result<(OwnedFd, u32)> {
-    let data = format!("{}\0", taunix_kbd::KEYMAP);
-    let name = std::ffi::CString::new("taunix-keymap").unwrap();
+    let data = format!("{}\0", taunus_kbd::KEYMAP);
+    let name = std::ffi::CString::new("taunus-keymap").unwrap();
     let raw = unsafe { libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC) };
     if raw < 0 {
         return Err(std::io::Error::last_os_error());
@@ -263,13 +263,13 @@ fn keymap_fd() -> std::io::Result<(OwnedFd, u32)> {
     Ok((fd, data.len() as u32))
 }
 
-/// $XDG_RUNTIME_DIR/taunix-apps.sock, served by the compositor with a security context attached
+/// $XDG_RUNTIME_DIR/taunus-apps.sock, served by the compositor with a security context attached
 /// until we close the write end of the pipe (kept for the life of the shell).
 fn sandbox_socket(
     mgr: &WpSecurityContextManagerV1,
     qh: &QueueHandle<St>,
 ) -> std::io::Result<(String, Vec<Box<dyn std::any::Any + Send + Sync>>)> {
-    let path = taunix_core::paths::runtime_dir().join("taunix-apps.sock");
+    let path = taunus_core::paths::runtime_dir().join("taunus-apps.sock");
     let _ = std::fs::remove_file(&path);
     let listener = std::os::unix::net::UnixListener::bind(&path)?;
     let mut fds = [0i32; 2];
@@ -278,8 +278,8 @@ fn sandbox_socket(
     }
     let (r, w) = unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) };
     let ctx: WpSecurityContextV1 = mgr.create_listener(listener.as_fd(), r.as_fd(), qh, ());
-    ctx.set_sandbox_engine("de.taunix.Shell".into());
-    ctx.set_app_id("taunix-app".into());
+    ctx.set_sandbox_engine("de.taunus.Shell".into());
+    ctx.set_app_id("taunus-app".into());
     ctx.set_instance_id(std::process::id().to_string());
     ctx.commit();
     // the compositor got its own copies of both fds with the commit; r is dropped (closed) here
@@ -375,7 +375,7 @@ impl Dispatch<ZwpInputMethodV2, ()> for St {
                     (st.sink)(Event::TextInput(st.im_active));
                 }
             }
-            im::Event::Unavailable => eprintln!("taunix-shell: another input method is running (taunix-osk?)"),
+            im::Event::Unavailable => eprintln!("taunus-shell: another input method is running (taunus-osk?)"),
             _ => {}
         }
     }

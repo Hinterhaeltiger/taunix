@@ -11,7 +11,7 @@ pub fn fetch(ag: &ureq::Agent, url: &str) -> Result<String, String> {
     }
     let text = r.body_mut().with_config().limit(32 << 20).read_to_string().map_err(|e| crate::net_text(&e))?;
     if !text.contains("BEGIN:VCALENDAR") {
-        return Err(taunix_i18n::t!("accounts.not-a-calendar"));
+        return Err(taunus_i18n::t!("accounts.not-a-calendar"));
     }
     Ok(text)
 }
@@ -55,7 +55,7 @@ pub fn events(text: &str, from: i64, to: i64) -> Vec<Event> {
     let cal: Calendar = match text.parse() {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("taunix-accountsd: ics: {e}");
+            eprintln!("taunus-accountsd: ics: {e}");
             return vec![];
         }
     };
@@ -79,7 +79,7 @@ pub fn events(text: &str, from: i64, to: i64) -> Vec<Event> {
         let uid = ev.get_uid().unwrap_or("").to_string();
         let base = Event {
             uid: uid.clone(),
-            title: unescape(&ev.get_summary().map_or_else(|| taunix_i18n::t!("accounts.event"), str::to_string)),
+            title: unescape(&ev.get_summary().map_or_else(|| taunus_i18n::t!("accounts.event"), str::to_string)),
             location: unescape(ev.get_location().unwrap_or("")),
             all_day,
             start_ms: start,
@@ -97,7 +97,7 @@ pub fn events(text: &str, from: i64, to: i64) -> Vec<Event> {
         let set = match ev.get_recurrence() {
             Ok(s) => s.after(tz(from - len)).before(tz(to)),
             Err(e) => {
-                eprintln!("taunix-accountsd: rrule {uid}: {e}");
+                eprintln!("taunus-accountsd: rrule {uid}: {e}");
                 continue;
             }
         };

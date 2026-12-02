@@ -1,5 +1,5 @@
 //! End to end on loopback: real tdtd (user and root instance) and the real tdt binary, a throw-away
-//! config directory with this test's key already authorised, and the root daemon's authorization (as taunix-authd
+//! config directory with this test's key already authorised, and the root daemon's authorization (as taunus-authd
 //! writes it). Covers push/pull of files and directories, paths with spaces, modes, the root daemon's refusals.
 use std::fs;
 use std::net::{TcpListener, TcpStream};
@@ -23,10 +23,10 @@ impl Drop for Daemon {
     }
 }
 
-/// A stand-in for taunix-shell's control socket in `run`: answers `state` with the lock line in `run/lock`.
+/// A stand-in for taunus-shell's control socket in `run`: answers `state` with the lock line in `run/lock`.
 fn fake_shell(run: &Path) {
     use std::io::{Read, Write};
-    let l = std::os::unix::net::UnixListener::bind(run.join("taunix-shell.sock")).unwrap();
+    let l = std::os::unix::net::UnixListener::bind(run.join("taunus-shell.sock")).unwrap();
     let lock = run.join("lock");
     std::thread::spawn(move || {
         for mut c in l.incoming().flatten() {

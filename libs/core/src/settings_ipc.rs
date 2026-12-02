@@ -1,9 +1,9 @@
-//! The running Settings app's socket (one instance; see taunix-settings' instance.rs).
+//! The running Settings app's socket (one instance; see taunus-settings' instance.rs).
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 
 pub fn socket() -> std::path::PathBuf {
-    crate::paths::runtime_dir().join("taunix-settings.sock")
+    crate::paths::runtime_dir().join("taunus-settings.sock")
 }
 
 /// Shell side: tell Settings about a volume button; true when its Sound page shows the change.

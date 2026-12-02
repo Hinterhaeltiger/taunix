@@ -1,4 +1,4 @@
-//! The shell's control socket ($XDG_RUNTIME_DIR/taunix-shell.sock): one plain-text command per
+//! The shell's control socket ($XDG_RUNTIME_DIR/taunus-shell.sock): one plain-text command per
 //! connection, e.g. "settings wifi", "keyboard toggle", "developer root ask", "lock".
 use std::io::Write;
 use std::os::unix::net::UnixStream;

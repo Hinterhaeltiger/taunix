@@ -5,9 +5,9 @@
 //! the backlight follows, and when the home screen is underneath, the home clock glides to the middle (and back).
 use crate::Shell;
 use slint::ComponentHandle;
-use taunix_core::motion::{lerp, Spring};
-use taunix_core::settings::{Settings, AOD_LIGHT};
-use taunix_nav::State;
+use taunus_core::motion::{lerp, Spring};
+use taunus_core::settings::{Settings, AOD_LIGHT};
+use taunus_nav::State;
 
 pub struct Aod {
     p: Spring,
@@ -159,7 +159,7 @@ impl Shell {
             return;
         }
         let s = Settings::load().aod();
-        let want = s.shows_at(taunix_core::time::minute_of_day());
+        let want = s.shows_at(taunus_core::time::minute_of_day());
         if self.aod.active && !self.aod.leaving && !want {
             self.aod_sleep();
         } else if !self.aod.active && want && self.w.blackout.window().is_visible() {
@@ -194,7 +194,7 @@ impl Shell {
     }
 
     /// Schedule begins while the screen is dark: the clock fades in (no glide: the screen was black).
-    fn aod_from_dark(&mut self, s: &taunix_core::settings::Aod) {
+    fn aod_from_dark(&mut self, s: &taunus_core::settings::Aod) {
         let ui = &self.w.aod;
         ui.set_show_date(s.date);
         ui.set_clock_size(s.clock as i32);

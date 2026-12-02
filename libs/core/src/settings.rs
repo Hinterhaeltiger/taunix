@@ -1,4 +1,4 @@
-//! ~/.config/taunix/settings.json: one JSON object shared by the shell, Settings, Setup and tdtd.
+//! ~/.config/taunus/settings.json: one JSON object shared by the shell, Settings, Setup and tdtd.
 //! Unknown keys are kept as they are.
 use crate::form::FormFactor;
 use serde_json::{Map, Value};
@@ -99,7 +99,7 @@ impl Settings {
     pub fn nav_home_button(&self) -> bool {
         self.bool("nav_home_button")
     }
-    /// Casting (taunix-castd, Settings > Casting), each on unless switched off: phones play here over Bluetooth,
+    /// Casting (taunus-castd, Settings > Casting), each on unless switched off: phones play here over Bluetooth,
     pub fn cast_bluetooth(&self) -> bool {
         self.bool_or("cast_bluetooth", true)
     }
@@ -122,7 +122,7 @@ impl Settings {
     pub fn developer(&self) -> bool {
         self.bool("developer")
     }
-    /// Desktop ids of non-Taunix apps shown on the launcher anyway. Only while developer mode is on.
+    /// Desktop ids of non-Taunus apps shown on the launcher anyway. Only while developer mode is on.
     pub fn launcher_apps(&self) -> Vec<String> {
         if !self.bool("developer") {
             return Vec::new();
@@ -220,7 +220,7 @@ pub const AOD_LIGHT: [f32; 3] = [0.03, 0.08, 0.18];
 
 /// Apps that can be locked: (desktop id without .desktop, name). The shell guards them by their windows,
 /// so any app can be added here.
-pub const APP_LOCK_APPS: &[(&str, &str)] = &[("taunix-browser", "Browser")];
+pub const APP_LOCK_APPS: &[(&str, &str)] = &[("taunus-browser", "Browser")];
 
 /// Body text follows the factor fully; large display text (clock) only half as much.
 pub fn scaled(px: f32, scale: f32) -> f32 {

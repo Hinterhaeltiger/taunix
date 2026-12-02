@@ -1,5 +1,5 @@
 [package]
-name = "taunix-i18n"
+name = "taunus-i18n"
 version = "0.1.0"
 edition = "2021"
 description = "Translations: one lang/ folder per crate, one language for the whole system"

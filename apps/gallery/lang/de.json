@@ -57,7 +57,7 @@
   "gallery.sound": "Ton",
   "gallery.system-bar-right": "Systemleiste rechts anzeigen",
   "gallery.text": "Text",
-  "gallery.text-footer": "Textgröße in Taunix, Apps und Terminal",
+  "gallery.text-footer": "Textgröße in Taunus, Apps und Terminal",
   "gallery.text-size": "Text size",
   "gallery.title-sample": "Title",
   "gallery.turn-screen-off": "Turn screen off",
@@ -65,6 +65,6 @@
   "gallery.wallpaper-error": "wallpaper: {}",
   "gallery.wallpaper-sub": "Colours of the system follow it",
   "gallery.wifi": "Wi-Fi",
-  "gallery.window-title": "Taunix gallery",
+  "gallery.window-title": "Taunus gallery",
   "gallery.wrong-passcode": "Wrong passcode"
 }

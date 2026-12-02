@@ -1,15 +1,15 @@
-# Taunix TODO
+# Taunus Linux TODO
 
-Open work for the Taunix OS (Rust/Slint programs in `apps/ session/ system/ libs/`, tools in `tools/`, image in `image/`). 2026-11-25.
+Open work for Taunus Linux (Rust/Slint programs in `apps/ session/ system/ libs/`, tools in `tools/`, image in `image/`). 2026-11-25.
 
 Line numbers are from the review and may have moved. "(unconfirmed)" means the review called it plausible, not proven.
 
 ## 1. Done, not yet tested on the device
 
-- [x] **`pad` leaves the `input` group**: hardware keys and power go through the root service `taunix-hwd` (`system/services`); doas is gone.
-- [x] **Factory reset behind the passcode**: `factory-reset CODE` in `taunix-authd`.
-- [x] **Macropad, Flatpak, portals removed; app IDs `org.taunix.*`, D-Bus agent paths `/org/taunix/*`**.
-- [x] **Experimental refresh rate** setting (Settings › Developer › Experimental features): enabled by `[display.refresh]` (control file, min, max) in `device.toml`, else greyed out; `taunix-hwd` `refresh <Hz>` writes the file. athena has no variable refresh rate (greyed out); the enabled path has not run on any device.
+- [x] **`pad` leaves the `input` group**: hardware keys and power go through the root service `taunus-hwd` (`system/services`); doas is gone.
+- [x] **Factory reset behind the passcode**: `factory-reset CODE` in `taunus-authd`.
+- [x] **Macropad, Flatpak, portals removed; app IDs `org.taunus.*`, D-Bus agent paths `/org/taunus/*`**.
+- [x] **Experimental refresh rate** setting (Settings › Developer › Experimental features): enabled by `[display.refresh]` (control file, min, max) in `device.toml`, else greyed out; `taunus-hwd` `refresh <Hz>` writes the file. athena has no variable refresh rate (greyed out); the enabled path has not run on any device.
 - [x] **Device profile** (`devices/<id>/`, crate `libs/device`), **sbin scripts in Rust** (`system/services`: usb, datamount, firstboot, flash (static), resolvconf, hwd, poweroff/reboot), **audio via ALSA UCM**.
 - [x] **Debug-only packages** (`@debug`: libinput-tools, evtest, wayland-utils, fastfetch, wlr-randr, firefox).
 - [x] **Release tdtd refuses everything but `info` while locked** (user daemon). Root daemon: see P1.
@@ -20,7 +20,7 @@ Follow-ups from that work:
 - [ ] **`50-athena.conf` match unverified**: matches `alsa.card_name`; if the rule doesn't apply, match `api.alsa.card.name` or the node name (`devices/athena/overlay/etc/wireplumber/wireplumber.conf.d/50-athena.conf`)
 - [ ] **After `sync`, the running session keeps the `input` group** until the next login → note in the sync output, or restart the session
 - [ ] **`apk del` in sync can fail quietly** when another package still needs the removed one → check the result (`tools/xtask/src/sync.rs`)
-- [ ] **Firefox prefs ship in release** although Firefox is debug-only → move `image/rootfs/usr/lib/firefox/.../taunix.js` to a debug-only place
+- [ ] **Firefox prefs ship in release** although Firefox is debug-only → move `image/rootfs/usr/lib/firefox/.../taunus.js` to a debug-only place
 - [ ] **Still athena-only in the build**: tools/xtask/src/flash.rs and the Wi-Fi firmware copy in image/build-rootfs.sh; the kernel steps (devices/athena/kernel) still assume TECHO5
 - [ ] **`session/shell/src/overlays.rs` is 696 lines** → split (CLAUDE.md code style)
 
@@ -52,9 +52,9 @@ Done, not yet tested on the device (see D22-D25):
 - [x] **Devtools layout dump**: password fields show only their length.
 - [x] **llama-server**: random API key per start (`--api-key-file`, 0600 in the runtime dir), sent as `Authorization`.
 - [x] **Rooted-debugging expiry**: `expires` is CLOCK_BOOTTIME seconds (authd, tdtd, `state()`); Settings converts for display.
-- [x] **Build type in the binaries**: authd, shell, settings, tdtd carry `taunix-build-type=…`; `check_rootfs` checks it. The loopback exception stays: only the tests bind tdtd to loopback, OpenRC never does.
-- [x] **Microphone indicator**: the passive listener is matched by `pipewire.sec.pid` → the process's (or its parent's) exe is taunix-voice.
-- [x] **Rescue shell**: only in debug builds (`/etc/taunix-build`); release prints a reflash hint.
+- [x] **Build type in the binaries**: authd, shell, settings, tdtd carry `taunus-build-type=…`; `check_rootfs` checks it. The loopback exception stays: only the tests bind tdtd to loopback, OpenRC never does.
+- [x] **Microphone indicator**: the passive listener is matched by `pipewire.sec.pid` → the process's (or its parent's) exe is taunus-voice.
+- [x] **Rescue shell**: only in debug builds (`/etc/taunus-build`); release prints a reflash hint.
 
 Open:
 
@@ -98,7 +98,7 @@ Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Dev
 - [ ] **#13 Disabled "Try it" row looks tappable** → `opacity: root.enabled ? 1 : 0.38` on the content (`libs/theme/slint/lists.slint:106-136`)
 - [ ] **#14 Red titles with teal chips** (Power off, Factory reset) → chip colour `root.danger ? Theme.danger : root.icon-color` (`libs/theme/slint/lists.slint:98,103`)
 - [ ] **#15 Calendar "Next up" starts a sync, with a chevron** → tap selects the event's day; sync gets a refresh `IconButton` with Spinner (`apps/calendar/ui/app.slint:237-245`)
-- [ ] **#16 Calendar → Add account lands on the overview** → open `taunix-settings accounts add`; return to the caller afterwards (`apps/calendar/src/main.rs:381-383`)
+- [ ] **#16 Calendar → Add account lands on the overview** → open `taunus-settings accounts add`; return to the caller afterwards (`apps/calendar/src/main.rs:381-383`)
 - [ ] **#17 Icons repeat or mislead** (power for screen-off, `grid-view` for three things) → `Icon.dark-mode` for screen off, `Icon.apps` for Launcher apps, a picture icon for Pictures (`apps/settings/ui/pages/display.slint:87-89`, `power.slint:11-12`, `developer.slint:34`, `setup.slint:56`)
 - [ ] **#18 Calendar agenda: no space under the header** → 24 px bottom padding on the header (`apps/calendar/ui/app.slint:184-194`)
 - [ ] **#19 Accounts: duplicate title, misaligned note** → drop the group title; make the note a `ListGroup` footer (`apps/settings/ui/pages/accounts.slint:36,54-60`)
@@ -124,7 +124,7 @@ Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Dev
 
 ## 6. Performance and cleanup
 
-- [ ] **Privacy polling**: `pw-dump` every second (the mic is always held by taunix-voice) and a scan of every process's fds, also with the screen off → subscribe once (`pw-mon` / registry listener); scan `/proc` only on a hint (sensor power, inotify on `/dev/video*`); poll slower with the screen off (`session/shell/src/privacy.rs:507-521`, `libs/privacy/src/lib.rs:70-78,98-118`)
+- [ ] **Privacy polling**: `pw-dump` every second (the mic is always held by taunus-voice) and a scan of every process's fds, also with the screen off → subscribe once (`pw-mon` / registry listener); scan `/proc` only on a hint (sensor power, inotify on `/dev/video*`); poll slower with the screen off (`session/shell/src/privacy.rs:507-521`, `libs/privacy/src/lib.rs:70-78,98-118`)
 - [ ] **Compositor copies full frames per commit**: new 4 MB buffer plus a `Vec` per surface for the swizzle → reuse buffers; copy damaged rectangles only (`apps/browser/src/compositor.rs:363-386,515-531`)
 - [ ] **Model downloads are not verified**: wget of GGUF/GGML files; whisper has no size check either → pin a SHA-256 per model; verify before the rename (`libs/llm/src/lib.rs:408-443`, `session/voice/src/main.rs:471-481`)
 - [ ] **`/tmp/tdt-control.pid` is a fixed path**: written through symlinks, any pad process can fake it, a second session's exit deletes the first's. Pad-to-pad only (root refuses `control`) → use the runtime dir with `O_NOFOLLOW` and `O_EXCL`; count sessions (`tools/tdt/src/control/serve.rs:14,57,79`, `libs/core/src/hw.rs:138`)
@@ -146,7 +146,7 @@ Source: the Audit at the end of `docs/DESIGN.md` (item numbers are its own). Dev
 ## 7a. TV mode (branch `tv-mode`; rules in DESIGN.md §18)
 
 Done, tested on athena with the TV override and a Chromecast remote: focus engine (`libs/focus`), theme widgets,
-Settings, shell keyboard (home, recents, dialogs, lock), system keys (labwc → `taunix-shell --key`), TV on-screen
+Settings, shell keyboard (home, recents, dialogs, lock), system keys (labwc → `taunus-shell --key`), TV on-screen
 keyboard, remote auto-pairing, browser arrow (the last two not yet tried by hand).
 
 - [ ] **Real TV hardware**: a device profile with `form_factor = "tv"`, HDMI output, CEC, screen off by DPMS/CEC instead of the backlight, fractional scale (`wp_fractional_scale_v1` in `libs/wl`, profile `display.scale`: 1.5 on 1080p, 3.0 on 4K)
@@ -156,7 +156,7 @@ keyboard, remote auto-pairing, browser arrow (the last two not yet tried by hand
 - [ ] **Privacy panel by keys** (shell; touch only today)
 - [ ] **Browser arrow, top of page**: "can't scroll further up" is guessed from no new frame for 250 ms, so on a page with video or animation at the top Up keeps scrolling instead of reaching the toolbar → ask the engine for the scroll position (`apps/browser/src/cursor.rs`)
 - [ ] **Auto-pairing accepts any advertising input device** while no remote or keyboard is connected (`libs/net/src/autopair.rs`) → consider a confirm step (OK on the new remote) or a short window after boot
-- [ ] **`taunix-flash` phase 2 logs "verify failed" for the system partition** (mmcblk0p21) twice, yet the system boots → find out what it compares
+- [ ] **`taunus-flash` phase 2 logs "verify failed" for the system partition** (mmcblk0p21) twice, yet the system boots → find out what it compares
 - [ ] **Bluetooth pairings move to `/data` on the first boot of the new image**: a device updated from an older image needs one plain reboot before the next image install, or it loses its pairings once
 
 ## 8. Test on the device: debug image first, then release
@@ -175,14 +175,14 @@ Debug image
 - [ ] **D8 Root access paths**: root ssh with your key, serial autologin and `su` all exist
 - [ ] **D9 Lock backoff**: 6 or more wrong lock-screen codes give a wait; a restart keeps it
 - [ ] **D10 Sync**: `cargo xtask sync` works on debug; with a release BUILD_TYPE it refuses with the mismatch message
-- [ ] **D11 Update and first boot**: deploy onto the old image works with the pushed static `taunix-flash`; splash progress shown and rotated right; firstboot log has no "failed"; usb0 172.16.42.1 + DHCP; `/data` and its binds mounted; `/usr/share/taunix/device.toml` present
+- [ ] **D11 Update and first boot**: deploy onto the old image works with the pushed static `taunus-flash`; splash progress shown and rotated right; firstboot log has no "failed"; usb0 172.16.42.1 + DHCP; `/data` and its binds mounted; `/usr/share/taunus/device.toml` present
 - [ ] **D12 Display**: rotated before the first frame (no wlr-randr); touch lands where tapped
 - [ ] **D13 Keys**: volume keys change volume + HUD; both together take a screenshot; mute switch and camera cover update the UI, also right after a shell restart; `id pad` has no `input`
 - [ ] **D14 Audio** (quietly): `pw-dump` shows the UCM Speaker and Mic as defaults; first-boot volume 35 %, kept across a reboot; wake word and voice work; mic indicator shows
 - [ ] **D15 Power**: power off and restart from the shell and from `tdt reboot`; another uid gets `error`
 - [ ] **D16 Factory reset**: wrong code backs off; right code reboots into a wiped `/data`
-- [ ] **D18 Passcode via authd**: lock screen, app lock, Settings change/remove work; 5 wrong codes on the lock screen give a wait that Settings and the app lock also show; an older device's passcode still works after the update (imported); `ls -l /home/pad/.config/taunix/passcode` gone after a change in Settings
-- [ ] **D19 Lock without authd**: `rc-service taunix-authd stop`, lock: the keypad stays (no way past it); start it again, unlocking works
+- [ ] **D18 Passcode via authd**: lock screen, app lock, Settings change/remove work; 5 wrong codes on the lock screen give a wait that Settings and the app lock also show; an older device's passcode still works after the update (imported); `ls -l /home/pad/.config/taunus/passcode` gone after a change in Settings
+- [ ] **D19 Lock without authd**: `rc-service taunus-authd stop`, lock: the keypad stays (no way past it); start it again, unlocking works
 - [ ] **D20 tdt v2**: `cargo xtask tdt` + sync; first `tdt shell` prints "new device key"; `tdt --root` on port 578; after deleting `/data/keys/tdtd-root/key` and restarting rooted debugging, tdt refuses with "changed", `tdt forget` fixes it
 - [ ] **D21 Bluetooth**: pairing a headset from Settings works; a phone trying to pair with the device by itself is refused
 - [ ] **D22 Release sync onto a debug image**: after `cargo xtask sync` (release): no sshd, `/bin/bbsuid`, `authorized_keys`, ttyGS0 login; reboot, everything else works
@@ -190,9 +190,9 @@ Debug image
 - [ ] **D24 Locked device**: release, locked: `tdt --root shell true` refused ("locked"), `tdt --root info` works
 - [ ] **D25 Misc security**: Chat answers (llama-server with API key; `curl 127.0.0.1:PORT/slots` gives 401); mic indicator stays off while only the wake word listens and turns on for another recorder; Settings › Developer shows the right "until" time
 - [ ] **D26 Alarms**: two alarms at the same minute both ring (one ring) and both one-shot alarms turn off; an alarm set 2 min ahead rings with the screen asleep; snooze and timer still ring
-- [ ] **D27 Accounts**: Google/iCloud sync works; turning off Wi-Fi keeps the events; a re-sign-in during a sync keeps working afterwards; `pkill -STOP taunix-calendar` does not stop alarms or syncs (resume it after)
-- [ ] **D28 Browser and Settings**: Google sign-in twice in a row: no extra threads in `ps -T -p $(pidof taunix-settings)`; Browser keeps its logins after the shell ends it in the background; `<select>` popups open and close
-- [ ] **D17 Misc**: Wi-Fi DNS in `/etc/resolv.conf`; apps show as `org.taunix.*` in Recents (icons, names); Wi-Fi and Bluetooth agents work; debug tools present
+- [ ] **D27 Accounts**: Google/iCloud sync works; turning off Wi-Fi keeps the events; a re-sign-in during a sync keeps working afterwards; `pkill -STOP taunus-calendar` does not stop alarms or syncs (resume it after)
+- [ ] **D28 Browser and Settings**: Google sign-in twice in a row: no extra threads in `ps -T -p $(pidof taunus-settings)`; Browser keeps its logins after the shell ends it in the background; `<select>` popups open and close
+- [ ] **D17 Misc**: Wi-Fi DNS in `/etc/resolv.conf`; apps show as `org.taunus.*` in Recents (icons, names); Wi-Fi and Bluetooth agents work; debug tools present
 
 Release image
 

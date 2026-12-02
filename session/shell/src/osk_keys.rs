@@ -3,8 +3,8 @@
 //! alternates), Back leaves the text field. Any other key, a hardware keyboard typing, hides the on-screen keyboard
 //! and goes on to the app. Child module of osk.rs.
 use super::*;
-use taunix_focus::pick::{self, Rect as R};
-use taunix_focus::Dir;
+use taunus_focus::pick::{self, Rect as R};
+use taunus_focus::Dir;
 
 /// OK held this long: the key's alternates.
 const HOLD: Duration = Duration::from_millis(450);
@@ -12,7 +12,7 @@ const HOLD: Duration = Duration::from_millis(450);
 const KEY_REPEAT: (Duration, Duration) = (Duration::from_millis(400), Duration::from_millis(70));
 
 pub fn tv() -> bool {
-    taunix_core::form::form_factor() == taunix_core::form::FormFactor::Tv
+    taunus_core::form::form_factor() == taunus_core::form::FormFactor::Tv
 }
 
 /// What a grabbed key means here.

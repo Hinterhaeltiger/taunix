@@ -1,22 +1,22 @@
-//! taunix-clockd: keeps the alarms, the timer and the stopwatch (started by the session's autostart,
+//! taunus-clockd: keeps the alarms, the timer and the stopwatch (started by the session's autostart,
 //! a few hundred KB). It rings when one is due, also with the Alarm app closed and the device locked
 //! or off: it plays its ringtone and asks the shell (control socket `ring <json>` / `ring-end`) to
 //! wake the screen and show Snooze / Stop.
 //!
-//! Socket $XDG_RUNTIME_DIR/taunix-clockd.sock, JSON lines. Every client gets `{"clock":{...},
+//! Socket $XDG_RUNTIME_DIR/taunus-clockd.sock, JSON lines. Every client gets `{"clock":{...},
 //! "now":ms}` on connecting and after each change. Requests:
 //! `{"alarm":{...}}` add/replace (id 0 = new), `{"delete":id}`,
 //! `{"timer":"start","ms":N}` | `{"timer":"pause"|"resume"|"cancel"|"add","ms":N}`,
 //! `{"timer_ringtone":id}`, `{"stopwatch":"start"|"pause"|"lap"|"reset"}`, `{"ring":"stop"|"snooze"}`.
-//! Ringtones (`"ringtone"` of an alarm, the timer's) are taunix-ringtones ids.
-//! State: $XDG_DATA_HOME/taunix/clock.json (alarms survive a restart).
-taunix_i18n::load!();
+//! Ringtones (`"ringtone"` of an alarm, the timer's) are taunus-ringtones ids.
+//! State: $XDG_DATA_HOME/taunus/clock.json (alarms survive a restart).
+taunus_i18n::load!();
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::mpsc::{channel, RecvTimeoutError};
 use std::time::Duration;
-use taunix_clockd::*;
-use taunix_ringtones::Player;
+use taunus_clockd::*;
+use taunus_ringtones::Player;
 
 enum Ev {
     Client(UnixStream),
@@ -25,7 +25,7 @@ enum Ev {
 }
 
 fn file() -> std::path::PathBuf {
-    taunix_core::paths::data_dir().join("clock.json")
+    taunus_core::paths::data_dir().join("clock.json")
 }
 
 fn load() -> Clock {
@@ -39,7 +39,7 @@ fn save(c: &Clock) {
     let p = file();
     let _ = std::fs::create_dir_all(p.parent().unwrap());
     if let Ok(b) = serde_json::to_vec_pretty(c) {
-        let _ = taunix_core::paths::write_atomic(&p, &b, None);
+        let _ = taunus_core::paths::write_atomic(&p, &b, None);
     }
 }
 
@@ -50,26 +50,26 @@ fn main() {
     let path = socket();
     // one service per session
     // the lock first: two copies started together both see no socket
-    let _lock = match taunix_core::paths::only_instance("taunix-clockd") {
+    let _lock = match taunus_core::paths::only_instance("taunus-clockd") {
         Ok(Some(l)) => l,
         Ok(None) => {
-            eprintln!("taunix-clockd: already running");
+            eprintln!("taunus-clockd: already running");
             return;
         }
         Err(e) => {
-            eprintln!("taunix-clockd: lock: {e}");
+            eprintln!("taunus-clockd: lock: {e}");
             std::process::exit(1);
         }
     };
     if UnixStream::connect(&path).is_ok() {
-        eprintln!("taunix-clockd: already running");
+        eprintln!("taunus-clockd: already running");
         return;
     }
     let _ = std::fs::remove_file(&path);
     let listener = match UnixListener::bind(&path) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("taunix-clockd: {}: {e}", path.display());
+            eprintln!("taunus-clockd: {}: {e}", path.display());
             std::process::exit(1);
         }
     };
@@ -107,7 +107,7 @@ fn main() {
         let due = clock.due(checked, now);
         checked = checked.max(now);
         for Due { at_ms, kind, label, id, .. } in &due {
-            eprintln!("taunix-clockd: ringing ({kind} {label:?})");
+            eprintln!("taunus-clockd: ringing ({kind} {label:?})");
             match *kind {
                 "timer" => {
                     clock.timer = None;
@@ -137,7 +137,7 @@ fn main() {
                 changed = true;
             } else if !told_shell {
                 let msg = serde_json::json!({ "kind": r.kind, "label": r.label });
-                told_shell = taunix_core::control::send(&format!("ring {msg}"));
+                told_shell = taunus_core::control::send(&format!("ring {msg}"));
             }
         }
         if changed {
@@ -196,7 +196,7 @@ fn end_ring(clock: &mut Clock, ringer: &mut Option<Player>) {
     clock.ringing = None;
     // dropping it stops the sound
     ringer.take();
-    taunix_core::control::send("ring-end");
+    taunus_core::control::send("ring-end");
 }
 
 /// One request; true when the clock changed.

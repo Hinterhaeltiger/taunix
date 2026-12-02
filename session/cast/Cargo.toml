@@ -1,15 +1,15 @@
 [package]
-name = "taunix-cast"
+name = "taunus-cast"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix casting service: makes the device a speaker on the network while that is switched on"
+description = "Taunus casting service: makes the device a speaker on the network while that is switched on"
 license = "GPL-3.0-or-later"
 
 [[bin]]
-name = "taunix-castd"
+name = "taunus-castd"
 path = "src/main.rs"
 
 [dependencies]
 libc = "0.2"
-taunix-core = { path = "../../libs/core" }
-taunix-device = { path = "../../libs/device" }
+taunus-core = { path = "../../libs/core" }
+taunus-device = { path = "../../libs/device" }

@@ -1,4 +1,4 @@
-//! Linux framebuffer (/dev/fb0 or /dev/graphics/fb0) with rotation from taunix-device.
+//! Linux framebuffer (/dev/fb0 or /dev/graphics/fb0) with rotation from taunus-device.
 use slint::Rgb8Pixel;
 use std::os::fd::{IntoRawFd, RawFd};
 use std::path::Path;
@@ -95,7 +95,7 @@ impl Framebuffer {
         }
         // Required on Exynos decon before FBIOPAN_DISPLAY will scan out.
         unsafe { libc::ioctl(fd, FBIOBLANK as _, 0 as libc::c_int) };
-        let rotation = taunix_device::get().map(|p| p.display.rotation).unwrap_or(0);
+        let rotation = taunus_device::get().map(|p| p.display.rotation).unwrap_or(0);
         Ok(Self {
             fd,
             var: v,
@@ -184,7 +184,7 @@ impl Drop for Framebuffer {
     }
 }
 
-/// Logical (user) pixel -> physical panel pixel (matches taunix-splash and wl_output transform).
+/// Logical (user) pixel -> physical panel pixel (matches taunus-splash and wl_output transform).
 pub fn panel_xy(rotation: u16, w: usize, h: usize, lx: usize, ly: usize) -> (usize, usize) {
     match rotation {
         90 => (ly, h.wrapping_sub(1 + lx)),

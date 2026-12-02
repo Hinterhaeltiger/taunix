@@ -66,7 +66,7 @@ fn last_build(c: &Config) -> String {
 }
 
 pub fn status(c: &Config) -> Result<()> {
-    let running = run::output(tdt().args(["shell", "cat /etc/taunix-build 2>/dev/null || echo \"(unknown, image without a build id)\""]))?;
+    let running = run::output(tdt().args(["shell", "cat /etc/taunus-build 2>/dev/null || cat /etc/taunix-build 2>/dev/null || echo \"(unknown, image without a build id)\""]))?;
     println!("The device runs build: {running}");
     println!("last local {} build: {}", c.build_type(), last_build(c));
     Ok(())
@@ -105,28 +105,28 @@ pub fn deploy(c: &Config, boot: bool, wipe: bool) -> Result<()> {
     root_shell("mkdir -p /data/update && rm -f /data/update/*")?;
     push(&[&gz], "/data/update/system.img.gz")?;
     // the installer comes with the update (static), with the boot screen and the device profile it shows progress with
-    let (flash, splash) = (c.stage("usr/local/sbin/taunix-flash"), c.stage("usr/local/sbin/taunix-splash"));
+    let (flash, splash) = (c.stage("usr/local/sbin/taunus-flash"), c.stage("usr/local/sbin/taunus-splash"));
     push(&[&flash, &splash, &c.devdir.join("device.toml")], "/data/update/")?;
-    root_shell("chmod 755 /data/update/taunix-flash /data/update/taunix-splash")?;
+    root_shell("chmod 755 /data/update/taunus-flash /data/update/taunus-splash")?;
     root_shell(&format!("echo {sum} > /data/update/system.sha256"))?;
     if wipe {
-        // taunix-flash erases userdata after the system is written
+        // taunus-flash erases userdata after the system is written
         root_shell("touch /data/update/wipe-data")?;
     }
     if boot {
         push(&[&c.out.join("boot.img"), &c.out.join("boot.sha256")], "/data/update/")?;
     }
     // the device says what is going on (a popup until the restart); older shells do not know the command
-    run::quiet(tdt().args(["shell", &format!("taunix-shell --update{}", if wipe { " wipe" } else { "" })]));
-    say("installing on the device (it verifies, writes, reboots; log: /var/log/taunix-flash.log)");
-    root_shell("setsid /data/update/taunix-flash /data/update </dev/null >/dev/null 2>&1 &")?;
+    run::quiet(tdt().args(["shell", &format!("w={}; taunus-shell --update $w || taunix-shell --update $w", if wipe { "wipe" } else { "" })]));
+    say("installing on the device (it verifies, writes, reboots; log: /var/log/taunus-flash.log)");
+    root_shell("setsid /data/update/taunus-flash /data/update </dev/null >/dev/null 2>&1 &")?;
     eprint!("waiting for reboot");
     let start = Instant::now();
     while reachable() {
         dots();
         if start.elapsed() > Duration::from_secs(300) {
             eprintln!();
-            let _ = root_shell("tail -20 /var/log/taunix-flash.log");
+            let _ = root_shell("tail -20 /var/log/taunus-flash.log");
             return Err("The device did not reboot".into());
         }
     }
@@ -147,7 +147,7 @@ pub fn deploy(c: &Config, boot: bool, wipe: bool) -> Result<()> {
         dots();
     }
     eprintln!();
-    run::run(tdt().args(["shell", "tail -5 /var/log/taunix-flash.log; grep -E \"failed\" /var/log/firstboot.log | head; true"]))?;
+    run::run(tdt().args(["shell", "tail -5 /var/log/taunus-flash.log; grep -E \"failed\" /var/log/firstboot.log | head; true"]))?;
     status(c)?;
     eprintln!(
         "rooted debugging is off again{}",

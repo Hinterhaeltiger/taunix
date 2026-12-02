@@ -1,8 +1,8 @@
 //! `attach!`: what every window does once to take part in the platform (form factor, focus, keyboard).
 
-/// Hook a window up to the platform: `taunix_theme::attach!(ui)` (apps: Back with nothing left to go back
-/// to asks the shell) or `taunix_theme::attach!(win, back = move || …)` (own fallback). Sets the form factor,
-/// connects the focus engine (taunix-focus) and its `Focus` global, and follows the on-screen keyboard
+/// Hook a window up to the platform: `taunus_theme::attach!(ui)` (apps: Back with nothing left to go back
+/// to asks the shell) or `taunus_theme::attach!(win, back = move || …)` (own fallback). Sets the form factor,
+/// connects the focus engine (taunus-focus) and its `Focus` global, and follows the on-screen keyboard
 /// (`watch_keyboard!`). `Theme`, `Focus`, `FocusDir` and `FormFactor` must be in scope (export them from the
 /// app's main .slint file). Shell surfaces use `attach!(win, back = …, osk = false)`: they never move for the
 /// on-screen keyboard, so they skip following it.
@@ -68,12 +68,12 @@ macro_rules! attach {
 
 /// Back with nothing left to go back to in an app: the shell goes to the app that opened it, or home.
 pub fn shell_back() {
-    taunix_core::control::send("back");
+    taunus_core::control::send("back");
 }
 
-/// The winit hook of taunix-focus (remote keys, touch), for apps built with the `winit` feature.
+/// The winit hook of taunus-focus (remote keys, touch), for apps built with the `winit` feature.
 #[doc(hidden)]
 pub fn __winit(_w: &slint::Window) {
     #[cfg(feature = "winit")]
-    taunix_focus::winit::install(_w);
+    taunus_focus::winit::install(_w);
 }

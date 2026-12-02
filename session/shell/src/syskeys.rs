@@ -1,4 +1,4 @@
-//! System keys: labwc runs `taunix-shell --key NAME` for Home, volume, mute and power from any keyboard or remote,
+//! System keys: labwc runs `taunus-shell --key NAME` for Home, volume, mute and power from any keyboard or remote,
 //! whatever has the focus (rc.xml). Also the apps' Back fallback (`back`) and `vkey` for `tdt key`.
 use crate::*;
 use std::sync::Mutex;
@@ -18,17 +18,17 @@ pub fn volume_next(v: f32, up: bool) -> f32 {
     (((v + d) * 100.0).round() / 100.0).clamp(0.0, 1.0)
 }
 
-/// Step the speaker volume (the device's buttons through taunix-hwd, and the volume keys). Blocks on wpctl when
+/// Step the speaker volume (the device's buttons through taunus-hwd, and the volume keys). Blocks on wpctl when
 /// the last step is old (someone else may have changed it): call it off the UI thread.
 pub fn volume_step(up: bool) -> f32 {
     static VOL: Mutex<(f32, Option<Instant>)> = Mutex::new((0.5, None));
     let mut s = VOL.lock().unwrap();
     if s.1.is_none_or(|t| t.elapsed() > Duration::from_secs(2)) {
-        s.0 = taunix_core::hw::volume_get();
+        s.0 = taunus_core::hw::volume_get();
     }
     s.0 = volume_next(s.0, up);
     s.1 = Some(Instant::now());
-    taunix_core::hw::volume_set(s.0);
+    taunus_core::hw::volume_set(s.0);
     s.0
 }
 
@@ -55,7 +55,7 @@ impl Shell {
                 });
             }
             "power" => self.hw_event(overlays::HwEvent::Power),
-            _ => eprintln!("taunix-shell: unknown key {name:?}"),
+            _ => eprintln!("taunus-shell: unknown key {name:?}"),
         }
     }
 

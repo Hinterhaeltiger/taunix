@@ -1,15 +1,15 @@
-//! Rooted debugging (tdt --root): taunix-authd (root) decides, and writes what tdtd --root reads: the
-//! authorization in /run/taunix-rootdebug (tmpfs, so gone after a restart). Anybody may read it (public keys and
+//! Rooted debugging (tdt --root): taunus-authd (root) decides, and writes what tdtd --root reads: the
+//! authorization in /run/taunus-rootdebug (tmpfs, so gone after a restart). Anybody may read it (public keys and
 //! a time), only root writes it. One item per line:
 //!   expires <seconds since boot (CLOCK_BOOTTIME, which nobody can set back); 0 = never>
 //!   key <hex public key>
 //!
 //! Release builds: one computer, the passcode (6+ digits), USB only, off after a restart or after LIFETIME.
 //! Debug builds (BUILD_TYPE=debug): a confirm tap, every allowed computer, Wi-Fi too, "Keep" after a restart.
-//! The shell asks taunix-authd (`service`); Settings only reads the state.
+//! The shell asks taunus-authd (`service`); Settings only reads the state.
 use std::path::Path;
 
-pub const FILE: &str = "/run/taunix-rootdebug";
+pub const FILE: &str = "/run/taunus-rootdebug";
 /// Release: rooted debugging ends by itself after this long (seconds).
 pub const LIFETIME: u64 = 8 * 3600;
 /// Release: digits the passcode needs before rooted debugging can be turned on.

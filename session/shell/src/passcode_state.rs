@@ -1,8 +1,8 @@
-//! What the shell knows about the device passcode. Only taunix-authd has it; this keeps its last answer, so
+//! What the shell knows about the device passcode. Only taunus-authd has it; this keeps its last answer, so
 //! frequent questions (per frame for the app lock) do not each go to the service.
 use std::cell::Cell;
 use std::time::{Duration, Instant};
-use taunix_core::authd::{self, Status};
+use taunus_core::authd::{self, Status};
 
 /// Asked again after this long.
 const FRESH: Duration = Duration::from_secs(2);
@@ -26,7 +26,7 @@ impl Known {
                 Some(st)
             }
             Err(e) => {
-                eprintln!("taunix-shell: auth service: {e}");
+                eprintln!("taunus-shell: auth service: {e}");
                 self.last.get().map(|(_, st)| st)
             }
         }
@@ -46,7 +46,7 @@ impl Known {
 
     /// Digits of the passcode (the keypads submit by themselves), or the shortest possible when unknown.
     pub fn length(&self) -> usize {
-        self.get().and_then(|s| s.length()).filter(|n| *n > 0).unwrap_or(taunix_core::passcode::MIN)
+        self.get().and_then(|s| s.length()).filter(|n| *n > 0).unwrap_or(taunus_core::passcode::MIN)
     }
 
     /// Digits of the passcode, 0 when there is none or it is unknown.

@@ -15,11 +15,11 @@ echo "building on $JOBS cores in $WORK (log: $LOG)"
 DEFCONFIG=$T5/tools/linux/athena/kernel/athena_defconfig
 FRAG=$(dirname "$0")/kernel.fragment
 # (the marker was "macropad kernel.fragment" before)
-sed -i '/^# --- \(macropad\|taunix\) kernel.fragment ---$/,$d' "$DEFCONFIG"
+sed -i '/^# --- \(macropad\|taunus\) kernel.fragment ---$/,$d' "$DEFCONFIG"
 while IFS= read -r l; do
 	case $l in CONFIG_*=*|"# CONFIG_"*" is not set") sed -i "/^${l%%=*}=/d; /^# ${l%%=*} is not set/d" "$DEFCONFIG" ;; esac
 done < <(grep -E '^(CONFIG_|# CONFIG_)' "$FRAG" | sed -E 's/^# (CONFIG_[A-Z0-9_]+) is not set/\1=n/')
-{ echo '# --- taunix kernel.fragment ---'; grep -E '^(CONFIG_|# CONFIG_)' "$FRAG"; } >> "$DEFCONFIG"
+{ echo '# --- taunus kernel.fragment ---'; grep -E '^(CONFIG_|# CONFIG_)' "$FRAG"; } >> "$DEFCONFIG"
 
 setsid bash "$T5/tools/linux/athena/kernel/build.sh" > "$LOG" 2>&1 &
 pid=$!

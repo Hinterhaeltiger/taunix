@@ -1,32 +1,32 @@
 [package]
-name = "taunix-shell"
+name = "taunus-shell"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix touch shell: home, navigation pill, recents, keyboard, lock screen, banners, system bar"
+description = "Taunus touch shell: home, navigation pill, recents, keyboard, lock screen, banners, system bar"
 license = "GPL-3.0-or-later"
 
 [[bin]]
-name = "taunix-shell"
+name = "taunus-shell"
 path = "src/main.rs"
 
 [dependencies]
-taunix-i18n = { path = "../../libs/i18n" }
-taunix-theme = { path = "../../libs/theme" }
-taunix-focus = { path = "../../libs/focus" }
-taunix-net = { path = "../../libs/net" }
+taunus-i18n = { path = "../../libs/i18n" }
+taunus-theme = { path = "../../libs/theme" }
+taunus-focus = { path = "../../libs/focus" }
+taunus-net = { path = "../../libs/net" }
 slint = { workspace = true }
 libc = "0.2"
 serde_json = { workspace = true }
-taunix-core = { path = "../../libs/core" }
-taunix-kbd = { path = "../../libs/kbd" }
-taunix-nav = { path = "../../libs/nav" }
-taunix-privacy = { path = "../../libs/privacy" }
-taunix-perf = { path = "../../libs/perf" }
-taunix-devtools = { path = "../../libs/devtools" }
-taunix-wallpaper = { path = "../../libs/wallpaper" }
-taunix-wl = { path = "../../libs/wl" }
-taunix-system = { path = "../../system/services" }
-taunix-device = { path = "../../libs/device" }
+taunus-core = { path = "../../libs/core" }
+taunus-kbd = { path = "../../libs/kbd" }
+taunus-nav = { path = "../../libs/nav" }
+taunus-privacy = { path = "../../libs/privacy" }
+taunus-perf = { path = "../../libs/perf" }
+taunus-devtools = { path = "../../libs/devtools" }
+taunus-wallpaper = { path = "../../libs/wallpaper" }
+taunus-wl = { path = "../../libs/wl" }
+taunus-system = { path = "../../system/services" }
+taunus-device = { path = "../../libs/device" }
 wayland-client = "0.31"
 wayland-backend = { version = "0.3", features = ["client_system", "dlopen"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
@@ -34,4 +34,4 @@ wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 wayland-protocols-misc = { version = "0.3", features = ["client"] }
 
 [build-dependencies]
-taunix-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/theme", features = ["build"] }

@@ -1,6 +1,6 @@
-//! Navigation state machine of the Taunix shell.
+//! Navigation state machine of the Taunus shell.
 //!
-//! `no_std`, no GUI, no Wayland: taunix-shell asks
+//! `no_std`, no GUI, no Wayland: taunus-shell asks
 //! [`Nav::fire`] before every action that changes what is on screen. An event is only accepted if
 //! [`target`] has an entry for (state, event); otherwise it is rejected and the shell must not
 //! perform the action. Nothing else is reachable.

@@ -1,7 +1,7 @@
 //! Bring up the profile's capture path: every pad to the sensor mode, then the stream.
 use crate::v4l2::{self, Stream, Subdev};
 use std::path::Path;
-use taunix_device::Capture;
+use taunus_device::Capture;
 
 const SYS: &str = "/sys/class/video4linux";
 const BUFFERS: u32 = 4;

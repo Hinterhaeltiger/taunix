@@ -1,7 +1,7 @@
 //! The experimental refresh rate (the profile's display.refresh): the session reads the control file and asks
-//! taunix-hwd (root) to change it. Not stored: a restart brings the normal rate back.
+//! taunus-hwd (root) to change it. Not stored: a restart brings the normal rate back.
 use crate::hwd::Request;
-use taunix_device::Refresh;
+use taunus_device::Refresh;
 
 /// The rates offered between the profile's limits.
 pub const STEPS: [u32; 10] = [1, 2, 5, 10, 15, 20, 30, 40, 50, 60];
@@ -19,7 +19,7 @@ pub fn current(r: &Refresh) -> Option<u32> {
     std::fs::read_to_string(&r.control).ok()?.trim().parse().ok()
 }
 
-/// Ask taunix-hwd. Returns once the kernel took it (seconds at the lowest rates).
+/// Ask taunus-hwd. Returns once the kernel took it (seconds at the lowest rates).
 pub fn ask(hz: u32) -> Result<(), String> {
     crate::power::ask(Request::Refresh(hz))
 }

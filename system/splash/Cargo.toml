@@ -1,10 +1,10 @@
 [package]
-name = "taunix-splash"
+name = "taunus-splash"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix boot screen: wordmark and a loading bar on the framebuffer while the system starts"
+description = "Taunus boot screen: wordmark and a loading bar on the framebuffer while the system starts"
 license = "GPL-3.0-or-later"
 
 [dependencies]
 libc = "0.2"
-taunix-device = { path = "../../libs/device" }
+taunus-device = { path = "../../libs/device" }

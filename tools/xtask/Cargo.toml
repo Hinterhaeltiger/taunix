@@ -2,7 +2,7 @@
 name = "xtask"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix build, check and install: cargo xtask <command>"
+description = "Taunus build, check and install: cargo xtask <command>"
 license = "GPL-3.0-or-later"
 publish = false
 

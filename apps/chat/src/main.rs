@@ -1,26 +1,26 @@
-//! taunix-chat: talk to a language model that runs on the device (see `llm`). One window (Slint, winit
-//! backend) in the Taunix design; the `.slint` files only describe the look and talk to this file
+//! taunus-chat: talk to a language model that runs on the device (see `llm`). One window (Slint, winit
+//! backend) in the Taunus design; the `.slint` files only describe the look and talk to this file
 //! through the `Chat` global.
 //!
-//! The conversation is kept in ~/.local/share/taunix/chat.json and comes back when Chat is opened again;
-//! the unsent text of the input field is kept in the lifecycle state file (`taunix_core::lifecycle`), so
+//! The conversation is kept in ~/.local/share/taunus/chat.json and comes back when Chat is opened again;
+//! the unsent text of the input field is kept in the lifecycle state file (`taunus_core::lifecycle`), so
 //! Chat can be ended in the background at any time.
-taunix_i18n::load!();
+taunus_i18n::load!();
 use slint::{ComponentHandle, Model as _, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use taunix_theme::Look;
+use taunus_theme::Look;
 
-use taunix_llm as llm;
-use taunix_llm::text;
-use taunix_i18n::t;
+use taunus_llm as llm;
+use taunus_llm::text;
+use taunus_i18n::t;
 mod voice;
 
 slint::include_modules!();
 
-pub const APP_ID: &str = "org.taunix.Chat";
+pub const APP_ID: &str = "org.taunus.Chat";
 
 /// What the UI thread keeps: the conversation (role, text) as the model sees it.
 struct State {
@@ -46,7 +46,7 @@ thread_local! {
 }
 
 fn history_file() -> std::path::PathBuf {
-    taunix_core::paths::data_dir().join("chat.json")
+    taunus_core::paths::data_dir().join("chat.json")
 }
 
 fn load_history() -> Vec<(String, String)> {
@@ -60,7 +60,7 @@ fn load_history() -> Vec<(String, String)> {
 }
 
 fn save_history(h: &[(String, String)]) {
-    let _ = taunix_core::paths::write_atomic(&history_file(), serde_json::to_string(h).unwrap_or_default().as_bytes(), Some(0o600));
+    let _ = taunus_core::paths::write_atomic(&history_file(), serde_json::to_string(h).unwrap_or_default().as_bytes(), Some(0o600));
 }
 
 fn bubble(role: &str, text: &str) -> Message {
@@ -69,17 +69,17 @@ fn bubble(role: &str, text: &str) -> Message {
 
 fn save_state(ui: &ChatWindow) {
     let draft = ui.global::<Chat>().get_draft().to_string();
-    taunix_core::lifecycle::save_state("chat", &serde_json::json!({ "draft": draft }));
+    taunus_core::lifecycle::save_state("chat", &serde_json::json!({ "draft": draft }));
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // ended by the shell (in the background, or for the wake word): save and go
-    taunix_core::lifecycle::on_terminate(|| {
+    taunus_core::lifecycle::on_terminate(|| {
         let _ = slint::invoke_from_event_loop(|| {
             with(|s| save_history(&s.history));
             STOP_UI.with(|f| f.borrow().as_ref().map(|f| f()));
             SERVER.lock().unwrap().take();
-            taunix_core::lifecycle::exit();
+            taunus_core::lifecycle::exit();
         });
     });
     if std::env::args().any(|a| a == "--prefetch") {
@@ -93,14 +93,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
     let ui = ChatWindow::new()?;
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
-    taunix_theme::attach!(ui);
+    taunus_theme::attach!(ui);
     let history = load_history();
     let messages = Rc::new(VecModel::from(history.iter().map(|(r, t)| bubble(r, t)).collect::<Vec<_>>()));
     let c = ui.global::<Chat>();
     c.set_messages(ModelRc::from(messages.clone()));
-    c.set_developer(taunix_core::settings::Settings::load().developer());
+    c.set_developer(taunus_core::settings::Settings::load().developer());
     STATE.with(|s| *s.borrow_mut() = Some(State { history, messages, stop: Arc::new(AtomicBool::new(false)) }));
 
     let weak = ui.as_weak();
@@ -139,7 +139,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
 
     // the input field as it was (the state file is written as it changes)
-    if let Some(d) = taunix_core::lifecycle::load_state("chat").and_then(|v| v["draft"].as_str().map(String::from)) {
+    if let Some(d) = taunus_core::lifecycle::load_state("chat").and_then(|v| v["draft"].as_str().map(String::from)) {
         c.set_draft(d.into());
     }
     let weak = ui.as_weak();
@@ -161,8 +161,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     load_look(&ui);
     start_model(&ui);
-    taunix_devtools::register("main", &ui);
-    taunix_devtools::serve("taunix-chat");
+    taunus_devtools::register("main", &ui);
+    taunus_devtools::serve("taunus-chat");
     ui.run()?;
     // the server goes with us (PR_SET_PDEATHSIG too, but be tidy)
     SERVER.lock().unwrap().take();
@@ -172,8 +172,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn load_look(ui: &ChatWindow) {
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let look = Look::colours(taunix_wallpaper::current_seed());
-        let _ = weak.upgrade_in_event_loop(move |ui| taunix_theme::apply!(ui.global::<Theme>(), &look));
+        let look = Look::colours(taunus_wallpaper::current_seed());
+        let _ = weak.upgrade_in_event_loop(move |ui| taunus_theme::apply!(ui.global::<Theme>(), &look));
     });
 }
 
@@ -195,7 +195,7 @@ fn start_model(ui: &ChatWindow) {
     voice::report("loading");
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let r = llm::start_ready(model, "taunix-chat");
+        let r = llm::start_ready(model, "taunus-chat");
         let ok = r.is_ok();
         let err = r.as_ref().err().cloned().unwrap_or_default();
         if let Ok(s) = r {

@@ -9,8 +9,8 @@ if grep -q '^ttyGS0:.*--autologin root' /etc/inittab; then
 	kill -HUP 1
 fi
 # the debug-only Gallery app
-rm -f /usr/local/bin/taunix-gallery /usr/local/share/applications/taunix-gallery.desktop \
-	/usr/share/icons/hicolor/scalable/apps/taunix-gallery.svg
+rm -f /usr/local/bin/taunus-gallery /usr/local/share/applications/taunus-gallery.desktop \
+	/usr/share/icons/hicolor/scalable/apps/taunus-gallery.svg
 # alpine-base pulls in busybox-suid and openssh in world would stay: out of world, the release set below replaces them
 # in one go (an `apk del alpine-base` alone could take apk-tools with it)
 tr ' ' '\n' </etc/apk/world | grep . | grep -vxE 'alpine-base|openssh|openssh-server|openssh-sftp-server' >/etc/apk/world.new \

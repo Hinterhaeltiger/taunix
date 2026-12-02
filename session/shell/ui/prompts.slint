@@ -1,5 +1,5 @@
 // Lock, system dialogs, alarm ringing, screen off (blackout, always-on display) and the app-lock passcode.
-import { Theme, Icon, Wallpaper, Glass, PasscodePrompt, Button, ButtonKind, Tappable } from "@taunix/index.slint";
+import { Theme, Icon, Wallpaper, Glass, PasscodePrompt, Button, ButtonKind, Tappable } from "@taunus/index.slint";
 
 // ------------------------------------------------------------------ lock screen
 
@@ -125,7 +125,7 @@ export component DialogWindow inherits Window {
 // ------------------------------------------------------------------ screen off
 
 // ------------------------------------------------------------------ alarm / timer ringing
-// Above everything (also the lock screen): taunix-clockd rings, the shell shows this.
+// Above everything (also the lock screen): taunus-clockd rings, the shell shows this.
 
 export component RingWindow inherits Window {
     in property <string> time;

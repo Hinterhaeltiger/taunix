@@ -49,7 +49,7 @@ impl Config {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).ok_or("no repository root")?.to_path_buf();
         let work = root.join("work");
         let base = std::fs::canonicalize(&work).map_err(|e| format!("{} (link to the build directory): {e}", work.display()))?;
-        let conf_file = env_path("TAUNIX_BUILD_CONF").unwrap_or_else(|| root.join("build.conf"));
+        let conf_file = env_path("TAUNUS_BUILD_CONF").unwrap_or_else(|| root.join("build.conf"));
         let text = if conf_file.is_file() {
             std::fs::read_to_string(&conf_file).map_err(|e| format!("{}: {e}", conf_file.display()))?
         } else {

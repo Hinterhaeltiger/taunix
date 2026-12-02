@@ -1,5 +1,5 @@
 #!/bin/sh
-# /init for Taunix (Alpine). The bootloader starts the kernel with init=/init.
+# /init for Taunus (Alpine). The bootloader starts the kernel with init=/init.
 # Brings up a USB debug gadget before anything else can fail, runs the
 # one-time first boot setup, then hands over to OpenRC (busybox init).
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -12,40 +12,40 @@ mountpoint -q /run || mount -t tmpfs -o mode=755,nosuid,nodev tmpfs /run
 mount -o remount,rw / 2>/dev/null
 install -d -m 1777 /run/user   # per-user XDG_RUNTIME_DIRs (/run is a fresh tmpfs every boot)
 
-# the boot screen, as early as there is a framebuffer: covers first-boot setup too (it follows /run/taunix-progress)
-if [ -x /usr/local/sbin/taunix-splash ]; then
-	/usr/local/sbin/taunix-splash >/run/taunix-splash.log 2>&1 &
+# the boot screen, as early as there is a framebuffer: covers first-boot setup too (it follows /run/taunus-progress)
+if [ -x /usr/local/sbin/taunus-splash ]; then
+	/usr/local/sbin/taunus-splash >/run/taunus-splash.log 2>&1 &
 fi
 
-log() { echo "taunix-init: $*" > /dev/kmsg 2>/dev/null; echo "taunix-init: $*"; }
+log() { echo "taunus-init: $*" > /dev/kmsg 2>/dev/null; echo "taunus-init: $*"; }
 
 # USB access first, independent of OpenRC: serial console (ttyGS0; a getty in
 # inittab on debug builds) + network (usb0 172.16.42.1, DHCP for the PC; tdt,
 # and ssh via OpenRC on debug builds).
-if /usr/local/sbin/taunix-usb start; then
+if /usr/local/sbin/taunus-usb start; then
 	mkdir -p /var/lib/misc && touch /var/lib/misc/udhcpd-usb.leases
-	ifc=$(cat /run/taunix-usb.if 2>/dev/null || echo usb0)
+	ifc=$(cat /run/taunus-usb.if 2>/dev/null || echo usb0)
 	sed "s/^interface .*/interface $ifc/" /etc/udhcpd-usb.conf > /run/udhcpd-usb.conf
 	udhcpd -S /run/udhcpd-usb.conf || log "udhcpd failed"
 else
 	log "usb gadget failed"
 fi
 
-/usr/local/sbin/taunix-datamount || log "persistent /data not available"
+/usr/local/sbin/taunus-datamount || log "persistent /data not available"
 if [ -e /etc/.firstboot ]; then
 	log "first boot setup"
-	timeout 1800 /usr/local/sbin/taunix-firstboot > /var/log/firstboot.log 2>&1 && rm -f /etc/.firstboot \
+	timeout 1800 /usr/local/sbin/taunus-firstboot > /var/log/firstboot.log 2>&1 && rm -f /etc/.firstboot \
 		|| log "first boot setup failed, see /var/log/firstboot.log"
 fi
-rm -f /run/taunix-progress
+rm -f /run/taunus-progress
 
 [ -x /sbin/init ] && exec /sbin/init "$@"
 # no usable init. Debug builds: a root shell on the USB serial console; release builds give no root without the
 # passcode, so only a message (recovery: TWRP)
-case $(cat /etc/taunix-build 2>/dev/null) in
+case $(cat /etc/taunus-build 2>/dev/null) in
 *-debug)
 	log "no /sbin/init, rescue shell on ttyGS0"
 	while :; do setsid sh -c 'exec sh -l </dev/ttyGS0 >/dev/ttyGS0 2>&1'; sleep 1; done ;;
 esac
 log "no /sbin/init: the system is broken, reflash it (TWRP)"
-while :; do echo "Taunix: no /sbin/init, reflash the system (TWRP)" >/dev/ttyGS0 2>/dev/null; sleep 60; done
+while :; do echo "Taunus: no /sbin/init, reflash the system (TWRP)" >/dev/ttyGS0 2>/dev/null; sleep 60; done

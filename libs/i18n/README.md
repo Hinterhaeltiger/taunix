@@ -1,11 +1,11 @@
-# taunix-i18n
+# taunus-i18n
 
 One language for the whole system, one set of language files per crate.
 
 ## Language
 
-`language` in `~/.config/taunix/settings.json` (Settings › Display › Language), default `en`.
-`TAUNIX_LANG` overrides it, for tests and PC runs.
+`language` in `~/.config/taunus/settings.json` (Settings › Display › Language), default `en`.
+`TAUNUS_LANG` overrides it, for tests and PC runs.
 
 ## Files
 
@@ -26,20 +26,20 @@ it writes every language file of the folder and keeps translations.
     Text { text: @tr("alarms.rings-in", root.minutes); }          // en: "Rings in {} min"
     Text { text: @tr("alarms.count" | "alarms.count" % root.n); } // en: ["{n} alarm", "{n} alarms"]
 
-Only keys, no `@tr("context" => ...)`. The build.rs compiles the files in (`taunix_theme::build`), and a
-program calls `taunix_theme::follow_language()` after creating its first window. Strings of a shared
+Only keys, no `@tr("context" => ...)`. The build.rs compiles the files in (`taunus_theme::build`), and a
+program calls `taunus_theme::follow_language()` after creating its first window. Strings of a shared
 `.slint` library (`libs/theme`, the browser widget) live in that library's `lang/`; their keys start with the
 library's name (`theme.`, `webview.`) so they cannot collide with an app's.
 
 ## In Rust
 
-    // build.rs (crates without .slint)         fn main() { taunix_i18n::generate::rust(); }
-    // crate root (lib.rs / main.rs)            taunix_i18n::load!();
-    use taunix_i18n::{t, tn};
+    // build.rs (crates without .slint)         fn main() { taunus_i18n::generate::rust(); }
+    // crate root (lib.rs / main.rs)            taunus_i18n::load!();
+    use taunus_i18n::{t, tn};
     t!("alarms.sound")                          // String
     t!("alarms.rings-in", minutes)
     tn!("alarms.count", n)
 
 ## Check
 
-`cargo test --release -p taunix-i18n` compares the language files with every `@tr`, `t!` and `tn!`.
+`cargo test --release -p taunus-i18n` compares the language files with every `@tr`, `t!` and `tn!`.

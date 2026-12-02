@@ -1,4 +1,4 @@
-//! Taunix accounts: the online services the device talks to, kept by `taunix-accountsd`.
+//! Taunus accounts: the online services the device talks to, kept by `taunus-accountsd`.
 //!
 //! | kind            | what                         | sign-in                                   |
 //! |-----------------|------------------------------|-------------------------------------------|
@@ -13,9 +13,9 @@
 //! Google calendars come through the Google Calendar API ([`google`]). Accounts added before that, with a
 //! calendar's private iCal link in `url` and no sign-in, keep working that way.
 //!
-//! Stored in $XDG_CONFIG_HOME/taunix/accounts.json (mode 600). Secrets never leave the daemon:
+//! Stored in $XDG_CONFIG_HOME/taunus/accounts.json (mode 600). Secrets never leave the daemon:
 //! clients only get [`Account::public`].
-taunix_i18n::load!();
+taunus_i18n::load!();
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -107,7 +107,7 @@ pub struct Store {
     #[serde(default)]
     pub accounts: Vec<Account>,
     /// Azure app (public client, device code allowed) used for Microsoft sign-in;
-    /// TAUNIX_MS_CLIENT_ID overrides it
+    /// TAUNUS_MS_CLIENT_ID overrides it
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub microsoft_client_id: String,
     #[serde(default)]
@@ -116,7 +116,7 @@ pub struct Store {
 
 impl Store {
     pub fn file() -> std::path::PathBuf {
-        taunix_core::paths::config_dir().join("accounts.json")
+        taunus_core::paths::config_dir().join("accounts.json")
     }
 
     pub fn load() -> Store {
@@ -127,7 +127,7 @@ impl Store {
         let p = Self::file();
         let _ = std::fs::create_dir_all(p.parent().unwrap());
         if let Ok(b) = serde_json::to_vec_pretty(self) {
-            let _ = taunix_core::paths::write_atomic(&p, &b, Some(0o600));
+            let _ = taunus_core::paths::write_atomic(&p, &b, Some(0o600));
         }
     }
 
@@ -147,7 +147,7 @@ impl Store {
     }
 
     pub fn ms_client_id(&self) -> String {
-        std::env::var("TAUNIX_MS_CLIENT_ID").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| self.microsoft_client_id.clone())
+        std::env::var("TAUNUS_MS_CLIENT_ID").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| self.microsoft_client_id.clone())
     }
 
     pub fn clients(&self) -> Clients {
@@ -186,7 +186,7 @@ pub fn now_ms() -> i64 {
 }
 
 pub fn socket() -> std::path::PathBuf {
-    taunix_core::paths::runtime_dir().join("taunix-accountsd.sock")
+    taunus_core::paths::runtime_dir().join("taunus-accountsd.sock")
 }
 
 pub const DAY_MS: i64 = 86_400_000;
@@ -201,7 +201,7 @@ pub fn agent() -> ureq::Agent {
         .allow_non_standard_methods(true)
         .http_status_as_error(false)
         .timeout_global(Some(std::time::Duration::from_secs(30)))
-        .user_agent("Taunix/1.0")
+        .user_agent("Taunus/1.0")
         .build()
         .into()
 }
@@ -209,21 +209,21 @@ pub fn agent() -> ureq::Agent {
 /// HTTP failure in words a person can act on.
 pub fn status_text(code: u16) -> String {
     match code {
-        401 | 403 => taunix_i18n::t!("accounts.refused"),
-        404 => taunix_i18n::t!("accounts.not-found"),
-        429 => taunix_i18n::t!("accounts.busy"),
-        500..=599 => taunix_i18n::t!("accounts.server-problem", code),
-        _ => taunix_i18n::t!("accounts.unexpected", code),
+        401 | 403 => taunus_i18n::t!("accounts.refused"),
+        404 => taunus_i18n::t!("accounts.not-found"),
+        429 => taunus_i18n::t!("accounts.busy"),
+        500..=599 => taunus_i18n::t!("accounts.server-problem", code),
+        _ => taunus_i18n::t!("accounts.unexpected", code),
     }
 }
 
 pub fn net_text(e: &ureq::Error) -> String {
     match e {
-        ureq::Error::Timeout(_) => taunix_i18n::t!("accounts.no-answer"),
-        ureq::Error::HostNotFound => taunix_i18n::t!("accounts.host-not-found"),
-        ureq::Error::Io(_) | ureq::Error::ConnectionFailed => taunix_i18n::t!("accounts.unreachable"),
-        ureq::Error::Tls(_) | ureq::Error::Rustls(_) => taunix_i18n::t!("accounts.tls-failed"),
-        other => taunix_i18n::t!("accounts.network-error", other),
+        ureq::Error::Timeout(_) => taunus_i18n::t!("accounts.no-answer"),
+        ureq::Error::HostNotFound => taunus_i18n::t!("accounts.host-not-found"),
+        ureq::Error::Io(_) | ureq::Error::ConnectionFailed => taunus_i18n::t!("accounts.unreachable"),
+        ureq::Error::Tls(_) | ureq::Error::Rustls(_) => taunus_i18n::t!("accounts.tls-failed"),
+        other => taunus_i18n::t!("accounts.network-error", other),
     }
 }
 
@@ -288,7 +288,7 @@ pub(crate) fn per_calendar(a: &Account, mut read: impl FnMut(&Cal) -> Result<Vec
         match read(c) {
             Ok(ev) => f.events.extend(ev),
             Err(e) => {
-                eprintln!("taunix-accountsd: {}: {e}", c.name);
+                eprintln!("taunus-accountsd: {}: {e}", c.name);
                 f.failed.push((c.id.clone(), e));
             }
         }
@@ -337,7 +337,7 @@ pub fn sync(a: &mut Account, clients: &Clients, from: i64, to: i64) -> Result<Fe
         0 => String::new(),
         _ => {
             let names: Vec<&str> = failed.iter().filter_map(|(id, _)| a.calendars.iter().find(|c| c.id == *id)).map(|c| c.name.as_str()).collect();
-            taunix_i18n::t!("accounts.could-not-load", names.join(", "))
+            taunus_i18n::t!("accounts.could-not-load", names.join(", "))
         }
     };
     a.synced_ms = now_ms();

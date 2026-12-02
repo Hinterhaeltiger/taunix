@@ -1,6 +1,6 @@
 //! Device passcode (Settings > Security). Only a salted PBKDF2-SHA256 hash is stored, mode 0600:
 //! {"salt": hex, "rounds": n, "length": digits, "hash": hex}. Same format the Python UI wrote.
-//! Only taunix-authd keeps one (/data/keys/authd, root only); the user's programs ask it (`crate::authd`).
+//! Only taunus-authd keeps one (/data/keys/authd, root only); the user's programs ask it (`crate::authd`).
 //! The `*_in` functions are its; `enabled`/`length`/`check`/`set` on the user's config dir are what older
 //! systems kept there (Settings removes that copy, authd imports it once).
 use serde_json::{json, Value};

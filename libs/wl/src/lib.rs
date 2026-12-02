@@ -1,4 +1,4 @@
-//! Slint platform for the Taunix shell: every Slint window is a wlr-layer-shell surface.
+//! Slint platform for the Taunus shell: every Slint window is a wlr-layer-shell surface.
 //!
 //! Rendering: EGL (libEGL loaded at runtime) + Slint's FemtoVG OpenGL renderer, one context per
 //! surface, paced by wl_surface frame callbacks. Input: touch and pointer go to Slint as pointer
@@ -6,8 +6,8 @@
 //! surface with keyboard focus (`keyboard.rs`).
 //!
 //! ```ignore
-//! taunix_wl::init()?;
-//! let pill = taunix_wl::with_layer(LayerSpec { .. }, || Pill::new())?;
+//! taunus_wl::init()?;
+//! let pill = taunus_wl::with_layer(LayerSpec { .. }, || Pill::new())?;
 //! pill.show()?;
 //! slint::run_event_loop()?;
 //! ```
@@ -69,7 +69,7 @@ impl Default for LayerSpec {
             exclusive: -1,
             keyboard: KeyboardInteractivity::None,
             margin: (0, 0, 0, 0),
-            namespace: "taunix",
+            namespace: "taunus",
         }
     }
 }
@@ -84,13 +84,13 @@ pub enum Touch {
 }
 
 thread_local! {
-    static TRACE: bool = std::env::var_os("TAUNIX_WL_TRACE").is_some();
+    static TRACE: bool = std::env::var_os("TAUNUS_WL_TRACE").is_some();
     static SHARED: RefCell<Option<Rc<Shared>>> = const { RefCell::new(None) };
     static NEXT_SPEC: RefCell<Option<LayerSpec>> = const { RefCell::new(None) };
 }
 
 fn shared() -> Rc<Shared> {
-    SHARED.with(|s| s.borrow().clone()).expect("taunix_wl::init() not called")
+    SHARED.with(|s| s.borrow().clone()).expect("taunus_wl::init() not called")
 }
 
 /// Create Slint windows inside `f` as layer surfaces placed by `spec`.
@@ -221,8 +221,8 @@ impl GlContext {
         // Interval 0: we pace with our own frame callbacks. With 1, every swap leaves a Mesa throttle callback
         // that the next swap waits for, whatever the interval is by then; a covered (home under an app) or
         // unmapped surface never gets it, and the whole shell hangs in eglSwapBuffers (then labwc drops us).
-        // TAUNIX_WL_VSYNC=1 turns Mesa's throttling back on for experiments.
-        e.swap_interval(egl.display, if std::env::var("TAUNIX_WL_VSYNC").as_deref() == Ok("1") { 1 } else { 0 })?;
+        // TAUNUS_WL_VSYNC=1 turns Mesa's throttling back on for experiments.
+        e.swap_interval(egl.display, if std::env::var("TAUNUS_WL_VSYNC").as_deref() == Ok("1") { 1 } else { 0 })?;
         Ok(GlContext { egl, surface, context, wl_egl, wl: wl.clone(), qh: qh.clone() })
     }
 }
@@ -356,12 +356,12 @@ impl Layer {
     fn render(&self) {
         let t = Instant::now();
         if TRACE.with(|t| *t) {
-            eprintln!("taunix-wl: render");
+            eprintln!("taunus-wl: render");
         }
         let r = self.renderer.render();
         RENDER_US.fetch_add(t.elapsed().as_micros() as u64, std::sync::atomic::Ordering::Relaxed);
         if r.is_err() {
-            eprintln!("taunix-wl: render failed");
+            eprintln!("taunus-wl: render failed");
         }
         FRAMES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.mapped.set(true);
@@ -650,7 +650,7 @@ impl CompositorHandler for State {
         if let Some(w) = self.shared.find(surface) {
             if TRACE.with(|t| *t) {
                 if let Some(t) = w.frame_pending.get() {
-                    eprintln!("taunix-wl: frame done {:.1} ms after commit", t.elapsed().as_secs_f64() * 1000.0);
+                    eprintln!("taunus-wl: frame done {:.1} ms after commit", t.elapsed().as_secs_f64() * 1000.0);
                 }
             }
             w.frame_pending.set(None);

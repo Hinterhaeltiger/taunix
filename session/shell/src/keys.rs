@@ -1,9 +1,9 @@
 //! Who gets the keyboard. Exactly one shell surface takes it (layer-shell `Exclusive`) at a time, chosen from
 //! the shell's state; with none, labwc gives the keys to the app in front. Home sits on the background layer,
-//! where labwc never gives exclusive focus, so a 1×1 surface on the top layer ("taunix-keys") takes the keys
+//! where labwc never gives exclusive focus, so a 1×1 surface on the top layer ("taunus-keys") takes the keys
 //! for it and forwards them.
 use crate::*;
-use taunix_wl::{KeyEv, KeyKind};
+use taunus_wl::{KeyEv, KeyKind};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Owner {
@@ -105,18 +105,18 @@ impl Shell {
 
     /// Hook every surface that takes keys up to the focus engine.
     pub fn setup_keys(&mut self) {
-        let tv = taunix_core::form::form_factor() == taunix_core::form::FormFactor::Tv;
+        let tv = taunus_core::form::form_factor() == taunus_core::form::FormFactor::Tv;
         let ff = if tv { FormFactor::Tv } else { FormFactor::Tab };
         each_theme!(self.w, |t| t.set_device_form_factor(ff));
-        taunix_wl::set_key_filter(|w, ev| {
+        taunus_wl::set_key_filter(|w, ev| {
             let kind = match ev.kind {
-                KeyKind::Press => taunix_focus::KeyKind::Press,
-                KeyKind::Repeat => taunix_focus::KeyKind::Repeat,
-                KeyKind::Release => taunix_focus::KeyKind::Release,
+                KeyKind::Press => taunus_focus::KeyKind::Press,
+                KeyKind::Repeat => taunus_focus::KeyKind::Repeat,
+                KeyKind::Release => taunus_focus::KeyKind::Release,
             };
-            taunix_focus::pre_key(w, &ev.text, kind) == taunix_focus::Verdict::Swallow
+            taunus_focus::pre_key(w, &ev.text, kind) == taunus_focus::Verdict::Swallow
         });
-        taunix_wl::set_pointer_hook(taunix_focus::pointer);
+        taunus_wl::set_pointer_hook(taunus_focus::pointer);
 
         // over the wallpaper: white focus, dark content on it
         let (ink, on_ink) = (slint::Color::from_rgb_u8(0xff, 0xff, 0xff), slint::Color::from_rgb_u8(0x1b, 0x1b, 0x1f));
@@ -128,18 +128,18 @@ impl Shell {
         t.set_focus_ink(ink);
         t.set_focus_on_ink(on_ink);
 
-        taunix_theme::attach!(self.w.home, back = || later(|sh| sh.home_back()), osk = false);
-        taunix_theme::attach!(self.w.dialog, back = || later(|sh| sh.dialog_back()), osk = false);
-        taunix_theme::attach!(self.w.lock, back = || {}, osk = false);
-        taunix_theme::attach!(self.w.auth, back = || later(|sh| sh.auth_cancel()), osk = false);
-        taunix_theme::attach!(self.w.ring, back = || {}, osk = false);
+        taunus_theme::attach!(self.w.home, back = || later(|sh| sh.home_back()), osk = false);
+        taunus_theme::attach!(self.w.dialog, back = || later(|sh| sh.dialog_back()), osk = false);
+        taunus_theme::attach!(self.w.lock, back = || {}, osk = false);
+        taunus_theme::attach!(self.w.auth, back = || later(|sh| sh.auth_cancel()), osk = false);
+        taunus_theme::attach!(self.w.ring, back = || {}, osk = false);
 
         // home's keys come through the catcher
         if let Some(l) = layer_of(self.w.keys.window()) {
             let home = self.w.home.as_weak();
             l.set_key_handler(move |ev| {
                 if let Some(h) = home.upgrade() {
-                    taunix_wl::dispatch_key(h.window(), ev);
+                    taunus_wl::dispatch_key(h.window(), ev);
                 }
                 true
             });
@@ -184,7 +184,7 @@ impl Shell {
     pub fn home_reset(&mut self) {
         self.home_back();
         self.w.home.invoke_scroll_top();
-        taunix_focus::reset(self.w.home.window());
+        taunus_focus::reset(self.w.home.window());
     }
 
     /// Back in a system question: its safe answer (the first plain button), if it has one.

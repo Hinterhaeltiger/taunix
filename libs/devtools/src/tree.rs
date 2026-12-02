@@ -1,7 +1,7 @@
 //! The element tree of a window, written as Slint-like markup with the values on screen right now.
 //!
 //! ```text
-//! // taunix-settings · main · 1280x800 px · scale 1
+//! // taunus-settings · main · 1280x800 px · scale 1
 //! SettingsWindow {
 //!     ListRow /* Rectangle */ { x: 44px; y: 138px; width: 1184px; height: 56px; background: #201c1fff;
 //!         Text { x: 72px; y: 17px; width: 46px; height: 22px; text: "Wi-Fi"; font-size: 17px; color: #f3f2f5ff; }

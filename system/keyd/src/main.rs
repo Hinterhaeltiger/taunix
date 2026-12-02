@@ -1,7 +1,7 @@
-//! taunix-keyd: the key service. Runs as root, so the keys are out of reach of the user's programs.
+//! taunus-keyd: the key service. Runs as root, so the keys are out of reach of the user's programs.
 //!
-//! A program asks for a key by name on `/run/taunix-keyd.sock` ("browser\n") and gets 32 bytes back, but only when
-//! it is the program that key belongs to (`browser` → /usr/local/bin/taunix-webview) and nothing else is inside it:
+//! A program asks for a key by name on `/run/taunus-keyd.sock` ("browser\n") and gets 32 bytes back, but only when
+//! it is the program that key belongs to (`browser` → /usr/local/bin/taunus-webview) and nothing else is inside it:
 //!   - /proc/PID/exe is that program,
 //!   - nobody traces it (TracerPid 0),
 //!   - it is non-dumpable (other programs of the user can neither ptrace it nor read its memory),
@@ -11,16 +11,16 @@
 //! The service checks the caller, says `ready`, and takes the name only after that and only from that process
 //! (verify::request: a program cannot connect, then turn into the right one and let a child ask).
 //!
-//! `taunix-keyd [--dir D] [--socket S] [--allow NAME=PATH]...` serves; `taunix-keyd --get NAME` asks (prints hex)
+//! `taunus-keyd [--dir D] [--socket S] [--allow NAME=PATH]...` serves; `taunus-keyd --get NAME` asks (prints hex)
 //! and is what every other program looks like to the service, so it is refused.
 use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
-use taunix_keyd::verify::{self, verify};
+use taunus_keyd::verify::{self, verify};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-const SOCKET: &str = "/run/taunix-keyd.sock";
+const SOCKET: &str = "/run/taunus-keyd.sock";
 
 struct Conf {
     dir: PathBuf,
@@ -33,18 +33,18 @@ fn main() {
     let mut c = Conf {
         dir: "/data/keys".into(),
         socket: SOCKET.into(),
-        allow: vec![("browser".into(), "/usr/local/bin/taunix-webview".into())],
+        allow: vec![("browser".into(), "/usr/local/bin/taunus-webview".into())],
     };
     let mut i = 0;
     while i < a.len() {
         let v = a.get(i + 1).cloned().unwrap_or_default();
         match a[i].as_str() {
             "--get" => {
-                let sock = std::env::var("TAUNIX_KEYD_SOCKET").unwrap_or_else(|_| SOCKET.into());
+                let sock = std::env::var("TAUNUS_KEYD_SOCKET").unwrap_or_else(|_| SOCKET.into());
                 match get(Path::new(&sock), &v) {
                     Ok(k) => println!("{}", k.iter().map(|b| format!("{b:02x}")).collect::<String>()),
                     Err(e) => {
-                        eprintln!("taunix-keyd: {e}");
+                        eprintln!("taunus-keyd: {e}");
                         std::process::exit(1);
                     }
                 }
@@ -58,19 +58,19 @@ fn main() {
                 c.allow.push((n.into(), p.into()));
             }
             x => {
-                eprintln!("taunix-keyd: unknown argument {x}");
+                eprintln!("taunus-keyd: unknown argument {x}");
                 std::process::exit(2);
             }
         }
         i += 2;
     }
     if let Err(e) = serve(&c) {
-        eprintln!("taunix-keyd: {e}");
+        eprintln!("taunus-keyd: {e}");
         std::process::exit(1);
     }
 }
 
-/// The client side (what taunix-webview does too).
+/// The client side (what taunus-webview does too).
 fn get(sock: &Path, name: &str) -> Result<[u8; 32], String> {
     let mut s = UnixStream::connect(sock).map_err(|e| format!("{}: {e}", sock.display()))?;
     s.set_read_timeout(Some(Duration::from_secs(5))).ok();
@@ -93,7 +93,7 @@ fn serve(c: &Conf) -> std::io::Result<()> {
     let l = UnixListener::bind(&c.socket)?;
     // anyone may ask; the answer depends on who asks
     std::fs::set_permissions(&c.socket, std::fs::Permissions::from_mode(0o666))?;
-    eprintln!("taunix-keyd: serving on {}", c.socket.display());
+    eprintln!("taunus-keyd: serving on {}", c.socket.display());
     for s in l.incoming() {
         let Ok(mut s) = s else { continue };
         s.set_read_timeout(Some(Duration::from_secs(2))).ok();
@@ -102,7 +102,7 @@ fn serve(c: &Conf) -> std::io::Result<()> {
             Ok(k) => {
                 let _ = s.write_all(&k);
             }
-            Err(e) => eprintln!("taunix-keyd: refused: {e}"),
+            Err(e) => eprintln!("taunus-keyd: refused: {e}"),
         }
     }
     Ok(())
@@ -154,18 +154,18 @@ fn key(dir: &Path, uid: u32, name: &str) -> std::io::Result<[u8; 32]> {
 mod tests {
     use super::*;
     use std::os::unix::fs::MetadataExt;
-    use taunix_keyd::verify::trusted;
+    use taunus_keyd::verify::trusted;
 
     #[test]
     fn a_dumpable_process_is_refused() {
-        // this test process is dumpable and is not taunix-webview
-        let e = verify(std::process::id() as i32, Path::new("/usr/local/bin/taunix-webview")).unwrap_err();
+        // this test process is dumpable and is not taunus-webview
+        let e = verify(std::process::id() as i32, Path::new("/usr/local/bin/taunus-webview")).unwrap_err();
         assert!(e.contains("dumpable"), "{e}");
     }
 
     #[test]
     fn keys_are_stable_and_private() {
-        let dir = std::env::temp_dir().join(format!("taunix-keyd-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("taunus-keyd-{}", std::process::id()));
         let a = key(&dir, 1000, "browser").unwrap();
         assert_eq!(a, key(&dir, 1000, "browser").unwrap());
         assert_ne!(a, key(&dir, 1001, "browser").unwrap());
@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn code_from_a_writable_place_is_not_trusted() {
-        let f = std::env::temp_dir().join(format!("taunix-keyd-w-{}", std::process::id()));
+        let f = std::env::temp_dir().join(format!("taunus-keyd-w-{}", std::process::id()));
         std::fs::write(&f, b"x").unwrap();
         std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o666)).unwrap();
         assert!(trusted(&f).unwrap_err().contains("writable"));

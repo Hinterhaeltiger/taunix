@@ -5,7 +5,7 @@
 #   image/build-sysroot.sh        -> work/sysroot-aarch64
 #
 # Only libc + the C runtime are needed at link time: EGL, wayland, xkbcommon and fontconfig are loaded
-# at runtime (dlopen); fontconfig is linked (fontique needs it), libxkbcommon too (smithay, taunix-browser). Rebuild when the Alpine branch changes.
+# at runtime (dlopen); fontconfig is linked (fontique needs it), libxkbcommon too (smithay, taunus-browser). Rebuild when the Alpine branch changes.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 BASE=$(readlink -f "$HERE/../work")

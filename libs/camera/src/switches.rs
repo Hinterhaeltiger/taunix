@@ -1,10 +1,10 @@
-//! The camera cover and the microphone/camera switch, from taunix-hwd (the session cannot read /dev/input).
+//! The camera cover and the microphone/camera switch, from taunus-hwd (the session cannot read /dev/input).
 use crate::Shared;
 use std::io::{BufRead, BufReader};
 use std::os::unix::net::UnixStream;
 use std::sync::Arc;
 use std::time::Duration;
-use taunix_system::hwd::{Event, State, SOCKET};
+use taunus_system::hwd::{Event, State, SOCKET};
 
 fn apply(sh: &Shared, f: impl FnOnce(&mut crate::Flags)) {
     let mut g = sh.0.lock().unwrap();
@@ -12,7 +12,7 @@ fn apply(sh: &Shared, f: impl FnOnce(&mut crate::Flags)) {
     sh.1.notify_all();
 }
 
-/// Read where the switches are now, then follow them on a thread. Without taunix-hwd (the PC) both count as open.
+/// Read where the switches are now, then follow them on a thread. Without taunus-hwd (the PC) both count as open.
 /// Returns the connection so dropping the viewfinder can end the thread.
 pub fn follow(sh: &Arc<Shared>) -> Option<UnixStream> {
     let s = UnixStream::connect(SOCKET).ok()?;

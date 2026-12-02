@@ -1,24 +1,24 @@
 [package]
-name = "taunix-chat"
+name = "taunus-chat"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix Chat: talk to a small language model that runs on the device (llama.cpp's llama-server)"
+description = "Taunus Chat: talk to a small language model that runs on the device (llama.cpp's llama-server)"
 license = "GPL-3.0-or-later"
 
 [[bin]]
-name = "taunix-chat"
+name = "taunus-chat"
 path = "src/main.rs"
 
 [dependencies]
-taunix-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 libc = "0.2"
 serde_json = { workspace = true }
-taunix-core = { path = "../../libs/core" }
-taunix-llm = { path = "../../libs/llm" }
-taunix-devtools = { path = "../../libs/devtools" }
-taunix-theme = { path = "../../libs/theme", features = ["winit"] }
-taunix-wallpaper = { path = "../../libs/wallpaper" }
+taunus-core = { path = "../../libs/core" }
+taunus-llm = { path = "../../libs/llm" }
+taunus-devtools = { path = "../../libs/devtools" }
+taunus-theme = { path = "../../libs/theme", features = ["winit"] }
+taunus-wallpaper = { path = "../../libs/wallpaper" }
 
 [build-dependencies]
-taunix-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/theme", features = ["build"] }

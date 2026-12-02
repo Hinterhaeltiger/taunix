@@ -1,7 +1,7 @@
-//! taunix-accountsd: keeps the online accounts (see the crate docs), syncs the calendars every
+//! taunus-accountsd: keeps the online accounts (see the crate docs), syncs the calendars every
 //! 15 minutes into a local cache, and answers assistant questions.
 //!
-//! Socket $XDG_RUNTIME_DIR/taunix-accountsd.sock, JSON lines. Every client gets the state
+//! Socket $XDG_RUNTIME_DIR/taunus-accountsd.sock, JSON lines. Every client gets the state
 //! `{"accounts":[...],"login":{...}|null,"syncing":bool}` on connecting and after each change, and
 //! `{"events_changed":true}` after a sync. Requests (optional `"rid"` is echoed in the reply
 //! `{"reply":rid, ...}`):
@@ -11,7 +11,7 @@
 //! `{"login":"microsoft"|"google"|"cancel"}` (Microsoft: device code; Google: the page to show in `login.url`
 //! while `login.stage` is "browser"; progress in the state's `login`),
 //! `{"ask":"question"}` → `{"answer":".."}` | `{"error":..}`, `{"forget":true}` (new conversation).
-taunix_i18n::load!();
+taunus_i18n::load!();
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::Duration;
-use taunix_accounts::*;
+use taunus_accounts::*;
 
 const SYNC_EVERY_MS: i64 = 15 * 60_000;
 /// a follow-up question within this time continues the conversation
@@ -40,7 +40,7 @@ enum Ev {
 }
 
 fn cache_file() -> std::path::PathBuf {
-    taunix_core::paths::cache_dir().join("calendar-events.json")
+    taunus_core::paths::cache_dir().join("calendar-events.json")
 }
 
 struct Daemon {
@@ -73,7 +73,7 @@ impl assist::Tools for Snapshot {
         self.events.iter().filter(|e| e.start_ms < to && e.end_ms > from).cloned().collect()
     }
     fn clock(&mut self, req: Value) -> Result<(), String> {
-        let path = taunix_core::paths::runtime_dir().join("taunix-clockd.sock");
+        let path = taunus_core::paths::runtime_dir().join("taunus-clockd.sock");
         let mut s = UnixStream::connect(path).map_err(|_| "The clock service is not running.".to_string())?;
         if send(&mut s, &req) {
             Ok(())
@@ -118,7 +118,7 @@ impl Daemon {
         let p = cache_file();
         let _ = std::fs::create_dir_all(p.parent().unwrap());
         if let Ok(b) = serde_json::to_vec(&self.events) {
-            let _ = taunix_core::paths::write_atomic(&p, &b, Some(0o600));
+            let _ = taunus_core::paths::write_atomic(&p, &b, Some(0o600));
         }
     }
 
@@ -147,7 +147,7 @@ impl Daemon {
                 .into_iter()
                 .map(|mut a| {
                     let started = a.refresh.clone();
-                    let r = taunix_accounts::sync(&mut a, &clients, from, to);
+                    let r = taunus_accounts::sync(&mut a, &clients, from, to);
                     (started, a, r)
                 })
                 .collect();
@@ -178,7 +178,7 @@ impl Daemon {
                     self.events.extend(f.events.into_iter().filter(|e| on.contains(&e.cal)));
                 }
                 Err(e) => {
-                    eprintln!("taunix-accountsd: sync {} {}: {e}", a.kind, a.name);
+                    eprintln!("taunus-accountsd: sync {} {}: {e}", a.kind, a.name);
                     // keep the old events: offline is no reason to empty the calendar
                     cur.status = e;
                 }
@@ -220,7 +220,7 @@ impl Daemon {
                     "microsoft" | "google" => return Err("Use the sign-in.".into()),
                     _ => {
                         let (from, to) = window(now_ms());
-                        taunix_accounts::sync(&mut a, &clients, from, to)?;
+                        taunus_accounts::sync(&mut a, &clients, from, to)?;
                         if a.name.is_empty() {
                             a.name = match a.kind.as_str() {
                                 "icloud" | "caldav" => a.user.clone(),
@@ -413,26 +413,26 @@ impl Daemon {
 fn main() {
     let path = socket();
     // the lock first: two copies started together both see no socket
-    let _lock = match taunix_core::paths::only_instance("taunix-accountsd") {
+    let _lock = match taunus_core::paths::only_instance("taunus-accountsd") {
         Ok(Some(l)) => l,
         Ok(None) => {
-            eprintln!("taunix-accountsd: already running");
+            eprintln!("taunus-accountsd: already running");
             return;
         }
         Err(e) => {
-            eprintln!("taunix-accountsd: lock: {e}");
+            eprintln!("taunus-accountsd: lock: {e}");
             std::process::exit(1);
         }
     };
     if UnixStream::connect(&path).is_ok() {
-        eprintln!("taunix-accountsd: already running");
+        eprintln!("taunus-accountsd: already running");
         return;
     }
     let _ = std::fs::remove_file(&path);
     let listener = match UnixListener::bind(&path) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("taunix-accountsd: {}: {e}", path.display());
+            eprintln!("taunus-accountsd: {}: {e}", path.display());
             std::process::exit(1);
         }
     };

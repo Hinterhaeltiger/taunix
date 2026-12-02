@@ -1,6 +1,6 @@
 //! The device's ringtones: the built-in Chime and the sound files in DIR, with name and artist from their tags.
 //! Apps keep a ringtone by its id; `Player` plays one.
-taunix_i18n::load!();
+taunus_i18n::load!();
 mod chime;
 mod player;
 
@@ -12,9 +12,9 @@ use lofty::tag::{Accessor, Tag};
 use std::path::{Path, PathBuf};
 
 /// Where the image has the sound files (assets/ringtones in the repository).
-pub const DIR: &str = "/usr/share/taunix/ringtones";
+pub const DIR: &str = "/usr/share/taunus/ringtones";
 /// Overrides DIR.
-pub const ENV: &str = "TAUNIX_RINGTONES";
+pub const ENV: &str = "TAUNUS_RINGTONES";
 /// The id of the built-in ringtone.
 pub const BUILTIN: &str = "";
 
@@ -34,7 +34,7 @@ pub struct Ringtone {
 
 impl Ringtone {
     pub fn builtin() -> Ringtone {
-        Ringtone { id: BUILTIN.into(), name: taunix_i18n::t!("ringtones.chime"), artist: "Taunix".into(), path: None }
+        Ringtone { id: BUILTIN.into(), name: taunus_i18n::t!("ringtones.chime"), artist: "Taunus".into(), path: None }
     }
 }
 
@@ -114,7 +114,7 @@ mod tests {
         wav(&d.path().join(".hidden.wav"));
         let all = all_in(d.path());
         let seen: Vec<_> = all.iter().map(|r| (r.id.as_str(), r.name.as_str(), r.artist.as_str())).collect();
-        assert_eq!(seen, [("", "Chime", "Taunix"), ("z.wav", "Alpha", "Somebody"), ("y.oga", "Beta", "Other"), ("broken.mp3", "broken", ""), ("plain tone.wav", "plain tone", "")]);
+        assert_eq!(seen, [("", "Chime", "Taunus"), ("z.wav", "Alpha", "Somebody"), ("y.oga", "Beta", "Other"), ("broken.mp3", "broken", ""), ("plain tone.wav", "plain tone", "")]);
     }
 
     #[test]

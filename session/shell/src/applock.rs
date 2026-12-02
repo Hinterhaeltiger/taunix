@@ -1,6 +1,6 @@
 //! App lock: apps chosen in Settings › Security ask for the passcode every time they come to the front, however
 //! they get there (home grid, Recents, the sideways flick, another app opening them). A shell service, not part of
-//! any app: it watches windows, so every app can be locked (the list is taunix_core::settings::APP_LOCK_APPS).
+//! any app: it watches windows, so every app can be locked (the list is taunus_core::settings::APP_LOCK_APPS).
 //!
 //! Opening from the shell asks first and opens after; a locked app that turns up in front some other way is
 //! covered at once and stays covered until the passcode is right (Cancel goes home). Once let in, the app stays
@@ -9,8 +9,8 @@ use crate::lifecycle::Key;
 use crate::{with, Shell};
 use slint::ComponentHandle;
 use std::time::{Duration, Instant};
-use taunix_core::settings::{Settings, APP_LOCK_APPS};
-use taunix_i18n::t;
+use taunus_core::settings::{Settings, APP_LOCK_APPS};
+use taunus_i18n::t;
 use wayland_client::backend::ObjectId;
 
 /// What to do once the passcode is right.
@@ -19,11 +19,11 @@ pub enum Pending {
     Open(String),
     Select(Key),
     Front(ObjectId),
-    /// factory reset (Settings › About): after the question, the passcode; taunix-authd checks it and erases
+    /// factory reset (Settings › About): after the question, the passcode; taunus-authd checks it and erases
     Reset,
-    /// a program asks for a signed proof of the passcode (taunix_core::attest)
+    /// a program asks for a signed proof of the passcode (taunus_core::attest)
     Attest(Attest),
-    /// release builds: rooted debugging for this computer (key, name); taunix-authd checks the code
+    /// release builds: rooted debugging for this computer (key, name); taunus-authd checks the code
     Root(String, String),
 }
 
@@ -39,11 +39,11 @@ pub(crate) enum Verdict {
 }
 
 impl Verdict {
-    /// An answer of taunix-authd (taunix_core::attest::service).
+    /// An answer of taunus-authd (taunus_core::attest::service).
     pub(crate) fn of(r: Result<String, String>) -> Verdict {
         let r = r.unwrap_or_else(|e| e);
-        if r == "ok" || r.starts_with(taunix_core::attest::VERSION) {
-            return Verdict::Right(r.starts_with(taunix_core::attest::VERSION).then_some(r));
+        if r == "ok" || r.starts_with(taunus_core::attest::VERSION) {
+            return Verdict::Right(r.starts_with(taunus_core::attest::VERSION).then_some(r));
         }
         match r.split_once(' ') {
             _ if r == "wrong" => Verdict::Wrong,
@@ -169,7 +169,7 @@ impl Shell {
     /// The window list or the front changed: let-ins expire, a locked app in front unasked gets covered.
     pub fn applock_check(&mut self) {
         // Recents and the swipe show cards, not the app: nothing to decide there
-        if matches!(self.nav.state, taunix_nav::State::Recents | taunix_nav::State::Drag) {
+        if matches!(self.nav.state, taunus_nav::State::Recents | taunus_nav::State::Drag) {
             return;
         }
         let front = self.front();
@@ -183,7 +183,7 @@ impl Shell {
         }
         if let (Some(key), Some(id)) = (front_key, front) {
             if !self.let_in(&key) && !self.applock.asking() {
-                eprintln!("taunix-shell: app lock: {key} came to the front");
+                eprintln!("taunus-shell: app lock: {key} came to the front");
                 self.auth_show(key, Pending::Front(id));
             }
         }
@@ -229,7 +229,7 @@ impl Shell {
         ui.set_app_name(name.into());
         ui.set_heading(if reset { t!("applock.factory-reset") } else if root.is_some() { t!("applock.rooted-debugging") } else if attest.is_some() { t!("applock.confirm-you") } else { String::new() }.into());
         let hint = match &root {
-            Some((k, _)) => t!("applock.root-hint", taunix_core::rootdebug::fingerprint(k)),
+            Some((k, _)) => t!("applock.root-hint", taunus_core::rootdebug::fingerprint(k)),
             None if reset || attest.is_some() => t!("applock.enter-continue"),
             None => String::new(),
         };
@@ -322,7 +322,7 @@ impl Shell {
                 _ => format!("check {code}"),
             };
             std::thread::spawn(move || {
-                let v = Verdict::of(taunix_core::authd::request(&line));
+                let v = Verdict::of(taunus_core::authd::request(&line));
                 let _ = slint::invoke_from_event_loop(move || {
                     with(|sh| sh.auth_checked(v));
                 });
@@ -348,7 +348,7 @@ impl Shell {
                 return;
             }
             Verdict::Refused(why) => {
-                eprintln!("taunix-shell: auth service: {why}");
+                eprintln!("taunus-shell: auth service: {why}");
                 self.auth_hide();
                 match then {
                     Pending::Attest(a) => {
@@ -371,12 +371,12 @@ impl Shell {
             let _ = a.reply.send(token.unwrap_or_else(|| "refused".into()));
             self.auth_hide();
             self.applock.pending = None;
-            eprintln!("taunix-shell: passcode proof for {}", a.purpose);
+            eprintln!("taunus-shell: passcode proof for {}", a.purpose);
             return;
         }
         if let Pending::Root(..) = &then {
             self.auth_hide();
-            eprintln!("taunix-shell: rooted debugging on");
+            eprintln!("taunus-shell: rooted debugging on");
             self.root_done();
             return;
         }
@@ -385,7 +385,7 @@ impl Shell {
             self.applock.pass = Some(Pass { key: key.clone(), seen: front, at: Instant::now() });
         }
         self.auth_hide();
-        eprintln!("taunix-shell: app lock: {key} let in");
+        eprintln!("taunus-shell: app lock: {key} let in");
         match then {
             Pending::Open(id) => self.open_app_id(&id),
             Pending::Select(k) => self.select_key(&k),

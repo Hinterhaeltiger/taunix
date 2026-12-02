@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use taunix_wallpaper::{Rgb, Scheme};
+use taunus_wallpaper::{Rgb, Scheme};
 
 /// How long the colours take to blend.
 pub const COLOURS: Duration = Duration::from_millis(450);
@@ -28,7 +28,7 @@ fn ease(t: f32) -> f32 {
 /// Call `step` every frame for `dur` with the eased progress 0..=1 (the last call gets exactly 1).
 /// A new tween under the same `key` replaces a running one.
 pub fn tween(key: &'static str, dur: Duration, mut step: impl FnMut(f32) + 'static) {
-    if dur.is_zero() || !taunix_core::settings::Settings::load().animations() {
+    if dur.is_zero() || !taunus_core::settings::Settings::load().animations() {
         TWEENS.with(|m| {
             if let Some(t) = m.borrow_mut().remove(key) {
                 t.stop();
@@ -97,8 +97,8 @@ mod tests {
 
     #[test]
     fn mix_ends_and_middle() {
-        let a = taunix_wallpaper::scheme_of(1);
-        let b = taunix_wallpaper::scheme_of(2);
+        let a = taunus_wallpaper::scheme_of(1);
+        let b = taunus_wallpaper::scheme_of(2);
         assert_eq!(mix(&a, &b, 0.0), a);
         assert_eq!(mix(&a, &b, 1.0), b);
         let m = mix(&a, &b, 0.5);

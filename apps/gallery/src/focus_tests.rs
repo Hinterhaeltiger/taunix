@@ -1,4 +1,4 @@
-//! The focus engine (taunix-focus) on real Slint windows, software renderer, no display.
+//! The focus engine (taunus-focus) on real Slint windows, software renderer, no display.
 use super::*;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -25,9 +25,9 @@ fn show<C: ComponentHandle>(new: impl FnOnce() -> C, keys_first: bool) -> C {
     let ui = new();
     ui.show().unwrap();
     ui.window().dispatch_event(WindowEvent::WindowActiveChanged(true));
-    taunix_focus::install_hook();
+    taunus_focus::install_hook();
     let backs = BACKS.with(|b| b.clone());
-    taunix_focus::register(ui.window(), keys_first, |_| {}, move || backs.set(backs.get() + 1));
+    taunus_focus::register(ui.window(), keys_first, |_| {}, move || backs.set(backs.get() + 1));
     tick(ui.window());
     ui
 }
@@ -50,7 +50,7 @@ fn tick(w: &slint::Window) {
 }
 
 fn key(w: &slint::Window, k: Key) {
-    taunix_focus::send_key(w, &slint::SharedString::from(k));
+    taunus_focus::send_key(w, &slint::SharedString::from(k));
     tick(w);
 }
 
@@ -61,7 +61,7 @@ fn keys(w: &slint::Window, ks: &[Key]) {
 }
 
 fn at(w: &slint::Window) -> String {
-    taunix_focus::focused_label(w).unwrap_or_default()
+    taunus_focus::focused_label(w).unwrap_or_default()
 }
 
 fn tap(w: &slint::Window, x: f32, y: f32) {
@@ -93,9 +93,9 @@ fn pointer_hides_and_first_key_shows_without_moving() {
     let ui = show(|| FocusGrid::new().unwrap(), false);
     let w = ui.window();
     tap(w, 170.0, 170.0);
-    assert!(!taunix_focus::keys_visible());
+    assert!(!taunus_focus::keys_visible());
     key(w, Key::RightArrow);
-    assert!(taunix_focus::keys_visible());
+    assert!(taunus_focus::keys_visible());
     assert_eq!(at(w), "4", "the first key shows the focus where the tap was");
     key(w, Key::RightArrow);
     assert_eq!(at(w), "5");
@@ -151,12 +151,12 @@ fn removed_row_gives_way_to_its_neighbour() {
     ui.set_rows(rows.clone().into());
     let w = ui.window();
     tick(w);
-    taunix_focus::settle(w);
+    taunus_focus::settle(w);
     keys(w, &[Key::DownArrow, Key::DownArrow]);
     assert_eq!(at(w), "r2");
     rows.remove(2);
     tick(w);
-    taunix_focus::settle(w);
+    taunus_focus::settle(w);
     assert_eq!(at(w), "r3");
 }
 

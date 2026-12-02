@@ -21,16 +21,16 @@ impl App {
         self.shown && !crate::HIDDEN_APPS.contains(&self.id.as_str())
     }
 
-    /// A Taunix app (Clock, Calendar, Browser, ...): its desktop id or the program it starts is `taunix-...`.
-    pub fn is_taunix(&self) -> bool {
+    /// A Taunus app (Clock, Calendar, Browser, ...): its desktop id or the program it starts is `taunus-...`.
+    pub fn is_taunus(&self) -> bool {
         let prog = self.argv().into_iter().next().unwrap_or_default();
         let prog = prog.rsplit('/').next().unwrap_or("");
-        self.id.starts_with("taunix-") || prog.starts_with("taunix-")
+        self.id.starts_with("taunus-") || prog.starts_with("taunus-")
     }
 
-    /// On the launcher: Taunix apps, and other apps only when `enabled` (Settings > Developer > Launcher apps) lists them.
+    /// On the launcher: Taunus apps, and other apps only when `enabled` (Settings > Developer > Launcher apps) lists them.
     pub fn in_launcher(&self, enabled: &[String]) -> bool {
-        self.should_show() && (self.is_taunix() || enabled.contains(&self.id))
+        self.should_show() && (self.is_taunus() || enabled.contains(&self.id))
     }
 
     /// Does a window with this app_id belong to this app (desktop id or StartupWMClass)?
@@ -77,9 +77,9 @@ impl App {
 pub fn settings_app() -> App {
     App {
         id: crate::SETTINGS_APP_ID.into(),
-        name: taunix_i18n::t!("apps.settings").into(),
+        name: taunus_i18n::t!("apps.settings").into(),
         icon: None,
-        exec: "taunix-settings".into(),
+        exec: "taunus-settings".into(),
         wm_class: Some(crate::SETTINGS_APP_ID.into()),
         path: PathBuf::new(),
         shown: true,
@@ -328,15 +328,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn launcher_shows_taunix_apps_and_the_enabled_ones() {
+    fn launcher_shows_taunus_apps_and_the_enabled_ones() {
         let d = tempfile::tempdir().unwrap();
         let mk = |name: &str, body: &str| {
             let p = d.path().join(name);
             std::fs::write(&p, body).unwrap();
             parse(&p, name).unwrap()
         };
-        let clock = mk("taunix-alarm.desktop", "[Desktop Entry]\nType=Application\nName=Clock\nExec=taunix-alarm\n");
-        let by_exec = mk("org.example.Notes.desktop", "[Desktop Entry]\nType=Application\nName=Notes\nExec=/usr/local/bin/taunix-notes %u\n");
+        let clock = mk("taunus-alarm.desktop", "[Desktop Entry]\nType=Application\nName=Clock\nExec=taunus-alarm\n");
+        let by_exec = mk("org.example.Notes.desktop", "[Desktop Entry]\nType=Application\nName=Notes\nExec=/usr/local/bin/taunus-notes %u\n");
         let ff = mk("org.mozilla.firefox.desktop", "[Desktop Entry]\nType=Application\nName=Firefox\nExec=firefox %u\n");
         let none: Vec<String> = Vec::new();
         assert!(clock.in_launcher(&none) && by_exec.in_launcher(&none));

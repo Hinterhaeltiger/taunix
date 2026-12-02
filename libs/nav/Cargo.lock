@@ -3,12 +3,12 @@
 version = 4
 
 [[package]]
-name = "taunix-nav"
+name = "taunus-nav"
 version = "0.1.0"
 
 [[package]]
-name = "taunix-nav-ffi"
+name = "taunus-nav-ffi"
 version = "0.1.0"
 dependencies = [
- "taunix-nav",
+ "taunus-nav",
 ]

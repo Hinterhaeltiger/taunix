@@ -1,3 +1,3 @@
 fn main() {
-    taunix_i18n::generate::rust();
+    taunus_i18n::generate::rust();
 }

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Chat
+Comment=Talk to a language model that runs on this device
+Exec=taunus-chat
+Icon=taunus-chat
+Terminal=false
+StartupWMClass=org.taunus.Chat
+Categories=Utility;

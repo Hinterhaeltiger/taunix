@@ -1,11 +1,11 @@
-//! poweroff / reboot for everyone: root does it itself, the session user asks taunix-hwd (only root may signal init).
-//! `ask` also carries the other taunix-hwd requests.
+//! poweroff / reboot for everyone: root does it itself, the session user asks taunus-hwd (only root may signal init).
+//! `ask` also carries the other taunus-hwd requests.
 use crate::hwd::{Request, SOCKET};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
-/// Ask taunix-hwd. Ok once it said it does it.
+/// Ask taunus-hwd. Ok once it said it does it.
 pub fn ask(req: Request) -> Result<(), String> {
     let s = UnixStream::connect(SOCKET).map_err(|e| format!("{SOCKET}: {e}"))?;
     let _ = s.set_read_timeout(Some(Duration::from_secs(10)));
@@ -20,7 +20,7 @@ pub fn ask(req: Request) -> Result<(), String> {
         }
         // before it: the state line, events
     }
-    Err("taunix-hwd hung up".into())
+    Err("taunus-hwd hung up".into())
 }
 
 /// Reboot the kernel with a bootloader reason string (e.g. "recovery") via LINUX_REBOOT_CMD_RESTART2.

@@ -1,4 +1,4 @@
-//! Taunix: build, check, and install. The image is for one device (DEVICE in build.conf, default athena: Echo Show 8
+//! Taunus: build, check, and install. The image is for one device (DEVICE in build.conf, default athena: Echo Show 8
 //! 2nd gen); its facts are in devices/<DEVICE>/device.toml, the programs are the same for every device.
 //! Run from the repository root: `cargo xtask <command>`.
 mod check;

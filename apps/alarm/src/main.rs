@@ -1,21 +1,21 @@
-//! taunix-alarm (shown as "Alarm"/"Clock"): alarms, timer and stopwatch. A view of taunix-clockd,
+//! taunus-alarm (shown as "Alarm"/"Clock"): alarms, timer and stopwatch. A view of taunus-clockd,
 //! which keeps them and rings (also when this app has been ended in the background). The app
 //! only remembers which page was open.
-taunix_i18n::load!();
+taunus_i18n::load!();
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
-use taunix_clockd::{now_ms, Alarm, Clock as Model_};
-use taunix_i18n::t;
-use taunix_theme::Look;
+use taunus_clockd::{now_ms, Alarm, Clock as Model_};
+use taunus_i18n::t;
+use taunus_theme::Look;
 
 mod sounds;
 
 slint::include_modules!();
 
-const APP_ID: &str = "org.taunix.Alarm";
+const APP_ID: &str = "org.taunus.Alarm";
 const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 thread_local! {
@@ -23,7 +23,7 @@ thread_local! {
     static CONN: RefCell<Option<UnixStream>> = const { RefCell::new(None) };
 }
 
-/// Send a request to taunix-clockd.
+/// Send a request to taunus-clockd.
 fn send(v: serde_json::Value) {
     CONN.with(|c| {
         if let Some(s) = c.borrow_mut().as_mut() {
@@ -34,12 +34,12 @@ fn send(v: serde_json::Value) {
 
 /// Connect, starting the service if it is not running (normally the session starts it).
 fn connect() -> Option<UnixStream> {
-    let path = taunix_clockd::socket();
+    let path = taunus_clockd::socket();
     if let Ok(s) = UnixStream::connect(&path) {
         return Some(s);
     }
     use std::os::unix::process::CommandExt;
-    let mut c = std::process::Command::new("taunix-clockd");
+    let mut c = std::process::Command::new("taunus-clockd");
     c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null());
     unsafe {
         c.pre_exec(|| {
@@ -87,13 +87,13 @@ fn stopwatch_text(ms: i64) -> String {
 fn next_text(c: &Model_, now: i64) -> String {
     match c.next_alarm(now) {
         Some(t) => {
-            let (h, m, wd) = taunix_clockd::hm(t);
-            let day = if t - now < 24 * 3600_000 && wd == taunix_clockd::weekday(now) {
+            let (h, m, wd) = taunus_clockd::hm(t);
+            let day = if t - now < 24 * 3600_000 && wd == taunus_clockd::weekday(now) {
                 String::new()
             } else {
                 format!("{} ", DAYS[wd])
             };
-            t!("alarm.next", day, hhmm(h, m), taunix_clockd::until_text(t - now))
+            t!("alarm.next", day, hhmm(h, m), taunus_clockd::until_text(t - now))
         }
         None => t!("alarm.no-alarm"),
     }
@@ -114,7 +114,7 @@ fn refresh(ui: &AlarmWindow) {
                 c.set_timer_progress(if t.total_ms > 0 { 1.0 - left as f32 / t.total_ms as f32 } else { 0.0 });
                 c.set_timer_ends(match t.end_ms {
                     Some(e) => {
-                        let (h, mi, _) = taunix_clockd::hm(e);
+                        let (h, mi, _) = taunus_clockd::hm(e);
                         t!("alarm.rings-at", hhmm(h, mi))
                     }
                     None => t!("alarm.paused"),
@@ -172,24 +172,24 @@ fn days_model(days: [bool; 7]) -> ModelRc<bool> {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ui = AlarmWindow::new()?;
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
-    taunix_theme::attach!(ui);
+    taunus_theme::attach!(ui);
     let c = ui.global::<Clock>();
     // back on the page it was on (also after being ended in the background)
-    let saved = taunix_core::lifecycle::load_state("alarm");
+    let saved = taunus_core::lifecycle::load_state("alarm");
     c.set_page(saved.as_ref().and_then(|v| v["page"].as_i64()).unwrap_or(0) as i32);
-    taunix_core::lifecycle::on_terminate(|| {
+    taunus_core::lifecycle::on_terminate(|| {
         let _ = slint::invoke_from_event_loop(|| {
             SAVE_PAGE.with(|f| f.borrow().as_ref().map(|f| f()));
-            taunix_core::lifecycle::exit();
+            taunus_core::lifecycle::exit();
         });
     });
     let weak = ui.as_weak();
     SAVE_PAGE.with(|f| {
         *f.borrow_mut() = Some(Box::new(move || {
             if let Some(ui) = weak.upgrade() {
-                taunix_core::lifecycle::save_state("alarm", &serde_json::json!({ "page": ui.global::<Clock>().get_page() }));
+                taunus_core::lifecycle::save_state("alarm", &serde_json::json!({ "page": ui.global::<Clock>().get_page() }));
             }
         }))
     });
@@ -297,12 +297,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let look = Look::current((1280, 800)).ok();
         let _ = weak.upgrade_in_event_loop(move |ui| {
             if let Some(look) = look {
-                taunix_theme::apply!(ui.global::<Theme>(), &look);
+                taunus_theme::apply!(ui.global::<Theme>(), &look);
             }
         });
     });
-    taunix_devtools::register("main", &ui);
-    taunix_devtools::serve("taunix-alarm");
+    taunus_devtools::register("main", &ui);
+    taunus_devtools::serve("taunus-alarm");
     ui.run()?;
     Ok(())
 }

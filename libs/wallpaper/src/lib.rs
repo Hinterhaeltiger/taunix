@@ -5,7 +5,7 @@
 //! that belong together, on a deep background in the main hue. Deterministic per seed.
 //!
 //! `ensure(seed, w, h)` renders once and caches `<seed>-<w>x<h>.png`, `...-blur.png` (half size)
-//! and `...json` (palette) in ~/.cache/taunix/wallpaper.
+//! and `...json` (palette) in ~/.cache/taunus/wallpaper.
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -524,7 +524,7 @@ pub struct Wallpaper {
 }
 
 pub fn cache_dir() -> PathBuf {
-    taunix_core::paths::cache_dir().join("wallpaper")
+    taunus_core::paths::cache_dir().join("wallpaper")
 }
 
 fn palette_json(p: &Palette, s: &Scheme) -> serde_json::Value {
@@ -547,7 +547,7 @@ pub fn ensure_in(dir: &Path, seed: u64, w: usize, h: usize) -> std::io::Result<W
         let b = blurred(&img, BLUR_SIGMA);
         let (a, c) = rayon::join(|| write_png(&img, &sharp), || write_png(&b, &blur));
         a.and(c)?;
-        taunix_core::paths::write_atomic(&meta, palette_json(&palette, &scheme).to_string().as_bytes(), None)?;
+        taunus_core::paths::write_atomic(&meta, palette_json(&palette, &scheme).to_string().as_bytes(), None)?;
     }
     Ok(Wallpaper { seed, sharp, blur, palette, scheme })
 }
@@ -583,7 +583,7 @@ pub fn images(seed: u64, w: usize, h: usize) -> std::io::Result<(Wallpaper, Imag
             std::fs::create_dir_all(&dir)?;
             let (a, c) = rayon::join(|| write_png(&ic, &sharp), || write_png(&bc, &blur));
             a.and(c)?;
-            taunix_core::paths::write_atomic(&meta, palette_json(&palette, &scheme).to_string().as_bytes(), None)
+            taunus_core::paths::write_atomic(&meta, palette_json(&palette, &scheme).to_string().as_bytes(), None)
         };
         if let Err(e) = write() {
             eprintln!("wallpaper {seed}: cache: {e}");
@@ -603,7 +603,7 @@ pub fn rendered(seed: u64) -> bool {
 /// The wallpaper seed chosen in Settings (settings.json "wallpaper_seed"); picks and saves a new
 /// one if none is set.
 pub fn current_seed() -> u64 {
-    let s = taunix_core::settings::Settings::load();
+    let s = taunus_core::settings::Settings::load();
     match s.get("wallpaper_seed").and_then(|v| v.as_u64()) {
         Some(v) => v,
         None => new_seed(),
@@ -617,7 +617,7 @@ pub fn new_seed() -> u64 {
         .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut b))
         .map(|_| u32::from_le_bytes(b) as u64 % 1_000_000)
         .unwrap_or_else(|_| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_micros() as u64 % 1_000_000));
-    let _ = taunix_core::settings::Settings::save([("wallpaper_seed".to_string(), serde_json::Value::from(seed))]);
+    let _ = taunus_core::settings::Settings::save([("wallpaper_seed".to_string(), serde_json::Value::from(seed))]);
     seed
 }
 
@@ -685,7 +685,7 @@ mod tests {
 
     #[test]
     fn cache_round_trip() {
-        let d = std::env::temp_dir().join(format!("taunix-wp-test-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("taunus-wp-test-{}", std::process::id()));
         let wp = ensure_in(&d, 3, 128, 80).unwrap();
         assert!(wp.sharp.exists() && wp.blur.exists());
         let (img, _) = render(3, 128, 80);

@@ -1,14 +1,14 @@
-//! One theme for every Taunix Slint app.
+//! One theme for every Taunus Slint app.
 //!
 //! - **Slint side** (`slint/`): the design system. An app imports it with
-//!   `import { Theme, Button, ListGroup, ... } from "@taunix/index.slint";` after its build.rs
-//!   compiled with [`build::compile`] (feature `build`), which maps `@taunix` to that folder.
+//!   `import { Theme, Button, ListGroup, ... } from "@taunus/index.slint";` after its build.rs
+//!   compiled with [`build::compile`] (feature `build`), which maps `@taunus` to that folder.
 //! - **Rust side**: [`Look`] is the colours + wallpaper + text size, computed once from the wallpaper and
 //!   settings. [`apply!`] copies it into an app's generated `Theme` global (Slint globals exist once per
 //!   window component, so a program with several windows applies it to each of them).
 //!
 //! Changing a token (colour, radius, type scale) is therefore one edit in `slint/theme.slint`; changing
-//! how colours are derived from the wallpaper is one edit in `taunix-wallpaper`.
+//! how colours are derived from the wallpaper is one edit in `taunus-wallpaper`.
 mod attach;
 pub mod fade;
 mod language;
@@ -27,14 +27,14 @@ pub const SLINT_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/slint");
 #[doc(hidden)]
 pub use slint as __slint;
 #[doc(hidden)]
-pub use taunix_core as __core;
+pub use taunus_core as __core;
 #[doc(hidden)]
-pub use taunix_focus as __focus;
+pub use taunus_focus as __focus;
 #[doc(hidden)]
-pub use taunix_wallpaper as __wp;
+pub use taunus_wallpaper as __wp;
 
 /// Colour tokens and the text size of a [`Look`] into a `Theme` global:
-/// `taunix_theme::apply!(ui.global::<Theme>(), &look)`. The wallpaper images are set too when the
+/// `taunus_theme::apply!(ui.global::<Theme>(), &look)`. The wallpaper images are set too when the
 /// look has them. Needs the UI thread (it creates Slint images).
 #[macro_export]
 macro_rules! apply {
@@ -66,7 +66,7 @@ macro_rules! apply_colours {
 
 /// Keep the `Theme` global of a window up to date with the on-screen keyboard, so its text fields can
 /// move out of the way (`TextField` does it by itself). Call once per window after it is created:
-/// `taunix_theme::watch_keyboard!(ui)`; `Theme` must be in scope.
+/// `taunus_theme::watch_keyboard!(ui)`; `Theme` must be in scope.
 #[macro_export]
 macro_rules! watch_keyboard {
     ($ui:expr) => {{

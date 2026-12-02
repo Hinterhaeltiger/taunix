@@ -1,5 +1,5 @@
 [package]
-name = "taunix-wallpaper"
+name = "taunus-wallpaper"
 version = "0.1.0"
 edition = "2021"
 description = "On-device glass wallpaper renderer (sharp + blurred + palette), cached per seed"
@@ -9,4 +9,4 @@ license = "GPL-3.0-or-later"
 rayon = "1"
 png = "0.17"
 serde_json = { workspace = true }
-taunix-core = { path = "../core" }
+taunus-core = { path = "../core" }

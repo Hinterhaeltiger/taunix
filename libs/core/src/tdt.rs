@@ -1,5 +1,5 @@
-//! Computers allowed to use tdt: ~/.config/taunix/tdt-authorized, one "hexkey name" per line.
-//! Pairing answers for a waiting tdtd go to ~/.config/taunix/tdt-auth/<key>.
+//! Computers allowed to use tdt: ~/.config/taunus/tdt-authorized, one "hexkey name" per line.
+//! Pairing answers for a waiting tdtd go to ~/.config/taunus/tdt-auth/<key>.
 use std::path::Path;
 
 pub fn keys_in(dir: &Path) -> Vec<(String, String)> {

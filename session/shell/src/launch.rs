@@ -7,9 +7,9 @@ use crate::lifecycle::Key;
 use crate::Shell;
 use slint::ComponentHandle;
 use std::time::{Duration, Instant};
-use taunix_core::apps::App;
-use taunix_core::motion::Spring;
-use taunix_nav::State;
+use taunus_core::apps::App;
+use taunus_core::motion::Spring;
+use taunus_nav::State;
 
 #[derive(PartialEq, Clone, Copy)]
 enum Phase {

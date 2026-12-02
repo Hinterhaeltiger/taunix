@@ -19,7 +19,7 @@ pub fn partition_in(sys_block: &Path, disk: &str, name: &str) -> Option<PathBuf>
 }
 
 /// The partition `name` of the profile's disk.
-pub fn partition(s: &taunix_device::Storage, name: &str) -> Option<PathBuf> {
+pub fn partition(s: &taunus_device::Storage, name: &str) -> Option<PathBuf> {
     partition_in(Path::new("/sys/class/block"), &s.disk, name)
 }
 

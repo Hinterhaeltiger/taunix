@@ -27,11 +27,11 @@ pub fn layer_spec(layer: LayerKind, anchor: Anchor, namespace: &'static str) -> 
 }
 
 pub fn make<T>(spec: LayerSpec, f: impl FnOnce() -> Result<T, slint::PlatformError>) -> T {
-    taunix_wl::with_layer(spec, f).unwrap_or_else(|e| panic!("taunix-shell: window: {e}"))
+    taunus_wl::with_layer(spec, f).unwrap_or_else(|e| panic!("taunus-shell: window: {e}"))
 }
 
-pub fn layer_of(w: &slint::Window) -> Option<Rc<taunix_wl::Layer>> {
-    taunix_wl::layer(w)
+pub fn layer_of(w: &slint::Window) -> Option<Rc<taunus_wl::Layer>> {
+    taunus_wl::layer(w)
 }
 
 pub fn input(w: &slint::Window, rects: Option<&[(i32, i32, i32, i32)]>) {
@@ -50,31 +50,31 @@ pub fn raise(w: &slint::Window) {
 
 pub fn create_windows(boot: Option<BootWindow>) -> Wins {
     let all = Anchor::all();
-    let home = make(layer_spec(LayerKind::Background, all, "taunix-home"), HomeWindow::new);
+    let home = make(layer_spec(LayerKind::Background, all, "taunus-home"), HomeWindow::new);
     // the stage and the keyboard sit on the top layer: every overlay (pill, banner, lock, system
     // bar) stays above them without restacking
-    let stage = make(layer_spec(LayerKind::Top, all, "taunix-stage"), StageWindow::new);
-    let kbd = make(layer_spec(LayerKind::Top, all, "taunix-keyboard"), KeyboardWindow::new);
+    let stage = make(layer_spec(LayerKind::Top, all, "taunus-stage"), StageWindow::new);
+    let kbd = make(layer_spec(LayerKind::Top, all, "taunus-keyboard"), KeyboardWindow::new);
     let pill = make(
-        LayerSpec { size: PILL_ZONE, exclusive: 0, ..layer_spec(LayerKind::Overlay, Anchor::BOTTOM, "taunix-pill") },
+        LayerSpec { size: PILL_ZONE, exclusive: 0, ..layer_spec(LayerKind::Overlay, Anchor::BOTTOM, "taunus-pill") },
         PillWindow::new,
     );
     let hud = make(
-        LayerSpec { size: (0, 300), ..layer_spec(LayerKind::Overlay, Anchor::TOP | Anchor::LEFT | Anchor::RIGHT, "taunix-hud") },
+        LayerSpec { size: (0, 300), ..layer_spec(LayerKind::Overlay, Anchor::TOP | Anchor::LEFT | Anchor::RIGHT, "taunus-hud") },
         HudWindow::new,
     );
-    let dialog = make(layer_spec(LayerKind::Overlay, all, "taunix-dialog"), DialogWindow::new);
+    let dialog = make(layer_spec(LayerKind::Overlay, all, "taunus-dialog"), DialogWindow::new);
     // keyboard: exclusive only while locked (labwc gives an unmapped exclusive surface the focus too)
-    let lock = make(layer_spec(LayerKind::Overlay, all, "taunix-lock"), LockWindow::new);
-    lock.set_debug_build(taunix_core::DEBUG_BUILD);
-    let blackout = make(layer_spec(LayerKind::Overlay, all, "taunix-blackout"), BlackoutWindow::new);
-    let auth = make(layer_spec(LayerKind::Overlay, all, "taunix-auth"), AuthWindow::new);
-    let aod = make(layer_spec(LayerKind::Overlay, all, "taunix-aod"), AodWindow::new);
-    let launch = make(layer_spec(LayerKind::Top, all, "taunix-launch"), LaunchWindow::new);
-    let catcher = make(layer_spec(LayerKind::Overlay, all, "taunix-privacy-dismiss"), CatcherWindow::new);
-    let ring = make(layer_spec(LayerKind::Overlay, all, "taunix-ring"), RingWindow::new);
+    let lock = make(layer_spec(LayerKind::Overlay, all, "taunus-lock"), LockWindow::new);
+    lock.set_debug_build(taunus_core::DEBUG_BUILD);
+    let blackout = make(layer_spec(LayerKind::Overlay, all, "taunus-blackout"), BlackoutWindow::new);
+    let auth = make(layer_spec(LayerKind::Overlay, all, "taunus-auth"), AuthWindow::new);
+    let aod = make(layer_spec(LayerKind::Overlay, all, "taunus-aod"), AodWindow::new);
+    let launch = make(layer_spec(LayerKind::Top, all, "taunus-launch"), LaunchWindow::new);
+    let catcher = make(layer_spec(LayerKind::Overlay, all, "taunus-privacy-dismiss"), CatcherWindow::new);
+    let ring = make(layer_spec(LayerKind::Overlay, all, "taunus-ring"), RingWindow::new);
     let keys = make(
-        LayerSpec { size: (1, 1), ..layer_spec(LayerKind::Top, Anchor::TOP | Anchor::LEFT, "taunix-keys") },
+        LayerSpec { size: (1, 1), ..layer_spec(LayerKind::Top, Anchor::TOP | Anchor::LEFT, "taunus-keys") },
         KeysWindow::new,
     );
     let privacy = make(
@@ -82,28 +82,28 @@ pub fn create_windows(boot: Option<BootWindow>) -> Wins {
         LayerSpec {
             size: (privacy::window_width(130.0), privacy::corner_height()),
             exclusive: 0,
-            ..layer_spec(LayerKind::Overlay, Anchor::TOP | Anchor::RIGHT, "taunix-privacy")
+            ..layer_spec(LayerKind::Overlay, Anchor::TOP | Anchor::RIGHT, "taunus-privacy")
         },
         PrivacyWindow::new,
     );
     // names as in `tdt layout`
-    taunix_devtools::register("home", &home);
-    taunix_devtools::register("stage", &stage);
-    taunix_devtools::register("keyboard", &kbd);
-    taunix_devtools::register("pill", &pill);
-    taunix_devtools::register("hud", &hud);
-    taunix_devtools::register("dialog", &dialog);
-    taunix_devtools::register("lock", &lock);
-    taunix_devtools::register("blackout", &blackout);
-    taunix_devtools::register("aod", &aod);
-    taunix_devtools::register("launch", &launch);
-    taunix_devtools::register("auth", &auth);
-    taunix_devtools::register("privacy-dismiss", &catcher);
-    taunix_devtools::register("privacy", &privacy);
-    taunix_devtools::register("ring", &ring);
+    taunus_devtools::register("home", &home);
+    taunus_devtools::register("stage", &stage);
+    taunus_devtools::register("keyboard", &kbd);
+    taunus_devtools::register("pill", &pill);
+    taunus_devtools::register("hud", &hud);
+    taunus_devtools::register("dialog", &dialog);
+    taunus_devtools::register("lock", &lock);
+    taunus_devtools::register("blackout", &blackout);
+    taunus_devtools::register("aod", &aod);
+    taunus_devtools::register("launch", &launch);
+    taunus_devtools::register("auth", &auth);
+    taunus_devtools::register("privacy-dismiss", &catcher);
+    taunus_devtools::register("privacy", &privacy);
+    taunus_devtools::register("ring", &ring);
     if let Some(b) = &boot {
         boot::on_top(b);
-        taunix_devtools::register("boot", b);
+        taunus_devtools::register("boot", b);
     }
     Wins { home, stage, kbd, pill, hud, dialog, lock, blackout, launch, aod, auth, catcher, privacy, ring, keys, boot }
 }

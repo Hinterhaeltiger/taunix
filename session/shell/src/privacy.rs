@@ -10,14 +10,14 @@
 //! mirrored and blurred), or is glass for system apps.
 use crate::{clamp01, with, Mark, Shell};
 use slint::{Color, ComponentHandle, VecModel};
-use taunix_i18n::t;
+use taunus_i18n::t;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use taunix_core::motion::Spring;
-use taunix_core::settings::Settings;
-use taunix_nav::State;
-use taunix_privacy::{Sensors, State as Sense};
-use taunix_wl::{Anchor, Touch};
+use taunus_core::motion::Spring;
+use taunus_core::settings::Settings;
+use taunus_nav::State;
+use taunus_privacy::{Sensors, State as Sense};
+use taunus_wl::{Anchor, Touch};
 
 const DOT: f32 = 14.0;
 const GAP: f32 = 12.0;
@@ -500,7 +500,7 @@ impl Shell {
         let mut mode = Backdrop::None;
         if self.privacy.bar && self.nav.state == State::App {
             let app_id = self.front().and_then(|h| self.tops.get(&h)).map(|t| t.app_id.clone()).unwrap_or_default();
-            mode = if app_id == taunix_core::SETTINGS_APP_ID || app_id == taunix_core::SETUP_APP_ID {
+            mode = if app_id == taunus_core::SETTINGS_APP_ID || app_id == taunus_core::SETUP_APP_ID {
                 Backdrop::System
             } else {
                 Backdrop::Sampled
@@ -580,7 +580,7 @@ fn blur_strip(w: usize, h: usize, px: &[u8]) -> slint::SharedPixelBuffer<slint::
 
 /// Sensors are polled on a thread once a second (GeoClue goes over D-Bus).
 pub fn start_sensors() {
-    let _ = std::thread::Builder::new().name("taunix-sensors".into()).spawn(|| {
+    let _ = std::thread::Builder::new().name("taunus-sensors".into()).spawn(|| {
         let mut sensors = Sensors::default();
         let mut last = None;
         loop {

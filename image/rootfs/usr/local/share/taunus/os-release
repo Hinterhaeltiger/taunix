@@ -1,0 +1,7 @@
+NAME="Taunus Linux"
+PRETTY_NAME="Taunus Linux (Alpine Linux 3.24)"
+ID=taunus
+ID_LIKE=alpine
+VERSION_ID=3.24.4
+HOME_URL="https://taunus-linux.org/"
+BUG_REPORT_URL="https://gitlab.alpinelinux.org/alpine/aports/-/issues"

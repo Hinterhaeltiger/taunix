@@ -3,11 +3,11 @@ use crate::{with, DialogButton, Shell};
 use slint::{ComponentHandle, VecModel};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use taunix_core::motion::Spring;
-use taunix_core::{rootdebug, settings::Settings, tdt};
-use taunix_i18n::t;
-use taunix_nav::State;
-use taunix_wl::Touch;
+use taunus_core::motion::Spring;
+use taunus_core::{rootdebug, settings::Settings, tdt};
+use taunus_i18n::t;
+use taunus_nav::State;
+use taunus_wl::Touch;
 
 // ------------------------------------------------------------------ banner
 
@@ -27,7 +27,7 @@ impl Hud {
 #[derive(Default)]
 pub struct Lock {
     pub locked: bool,
-    /// taunix-authd counts wrong codes; it said when it checks again
+    /// taunus-authd counts wrong codes; it said when it checks again
     pub until: Option<Instant>,
     code: String,
     checking: bool,
@@ -76,9 +76,9 @@ pub struct Dialogs {
     progress_timer: Option<slint::Timer>,
 }
 
-/// The update's progress, written by taunix-flash while it checks the image: "percent" in /run/taunix-update-progress.
+/// The update's progress, written by taunus-flash while it checks the image: "percent" in /run/taunus-update-progress.
 fn update_progress() -> Option<f32> {
-    let v: f32 = std::fs::read_to_string("/run/taunix-update-progress").ok()?.trim().parse().ok()?;
+    let v: f32 = std::fs::read_to_string("/run/taunus-update-progress").ok()?.trim().parse().ok()?;
     Some((v / 100.0).clamp(0.0, 1.0))
 }
 
@@ -169,10 +169,10 @@ impl Shell {
             HwEvent::Volume(v) => {
                 // Settings in front on its Sound page: its slider moves instead of the banner
                 let settings_front = self.nav.state == State::App
-                    && self.front().is_some_and(|id| self.tops.get(&id).is_some_and(|t| t.app_id == taunix_core::SETTINGS_APP_ID));
+                    && self.front().is_some_and(|id| self.tops.get(&id).is_some_and(|t| t.app_id == taunus_core::SETTINGS_APP_ID));
                 if settings_front {
                     std::thread::spawn(move || {
-                        if !taunix_core::settings_ipc::send_volume(v) {
+                        if !taunus_core::settings_ipc::send_volume(v) {
                             let _ = slint::invoke_from_event_loop(move || {
                                 with(|sh| sh.volume_hud(v));
                             });
@@ -217,10 +217,10 @@ impl Shell {
         } else {
             None
         };
-        let dir = taunix_core::paths::pictures_dir().join("Screenshots");
+        let dir = taunus_core::paths::pictures_dir().join("Screenshots");
         std::thread::spawn(move || {
             let _ = std::fs::create_dir_all(&dir);
-            let stem = taunix_core::time::strftime("%Y-%m-%d_%H%M%S");
+            let stem = taunus_core::time::strftime("%Y-%m-%d_%H%M%S");
             let mut path = dir.join(format!("screenshot-{stem}.png"));
             let mut n = 2;
             while path.exists() {
@@ -270,7 +270,7 @@ impl Shell {
         let _ = self.w.lock.show();
         self.keys_update();
         self.raise_privacy_soon();
-        eprintln!("taunix-shell: locked");
+        eprintln!("taunus-shell: locked");
     }
 
     fn unlock(&mut self) {
@@ -279,7 +279,7 @@ impl Shell {
         self.lock.timer = None;
         let _ = self.w.lock.hide();
         self.keys_update();
-        eprintln!("taunix-shell: unlocked");
+        eprintln!("taunus-shell: unlocked");
     }
 
     pub(crate) fn lock_tick(&mut self) {
@@ -321,7 +321,7 @@ impl Shell {
             l.checking = true;
             let code = std::mem::take(&mut l.code);
             std::thread::spawn(move || {
-                let v = crate::applock::Verdict::of(taunix_core::authd::check(&code));
+                let v = crate::applock::Verdict::of(taunus_core::authd::check(&code));
                 let _ = slint::invoke_from_event_loop(move || {
                     with(|sh| sh.lock_checked(v));
                 });
@@ -342,7 +342,7 @@ impl Shell {
                 String::new()
             }
             Verdict::Refused(r) => {
-                eprintln!("taunix-shell: lock: auth service: {r}");
+                eprintln!("taunus-shell: lock: auth service: {r}");
                 t!("overlays.check-failed")
             }
         };
@@ -518,9 +518,9 @@ impl Shell {
     }
 
     /// The auth service took the factory reset: it left the marker and restarts the device; the user partition is
-    /// formatted on the way up (taunix-datamount).
+    /// formatted on the way up (taunus-datamount).
     pub fn factory_reset_erasing(&mut self) {
-        eprintln!("taunix-shell: factory reset");
+        eprintln!("taunus-shell: factory reset");
         let _ = self.w.dialog.hide();
         crate::keys::keys_soon();
         self.dialogs.current = None;
@@ -532,9 +532,9 @@ impl Shell {
     fn factory_reset_run(&mut self) {
         self.factory_reset_erasing();
         std::thread::spawn(|| {
-            let r = taunix_core::attest::service("factory-reset -");
+            let r = taunus_core::attest::service("factory-reset -");
             if r.as_deref() != Ok("ok") {
-                eprintln!("taunix-shell: factory reset failed: {r:?}");
+                eprintln!("taunus-shell: factory reset failed: {r:?}");
                 let _ = slint::invoke_from_event_loop(|| {
                     with(|sh| sh.dialog_answer(None));
                 });
@@ -560,7 +560,7 @@ impl Shell {
                 if v == Some(true) {
                     Self::authd("rootdebug keep".into(), |sh, r| match r.as_deref() {
                         Ok("ok") => sh.root_done(),
-                        _ => eprintln!("taunix-shell: rooted debugging keep: {r:?}"),
+                        _ => eprintln!("taunus-shell: rooted debugging keep: {r:?}"),
                     });
                 } else {
                     Self::root_off();
@@ -592,7 +592,7 @@ impl Shell {
                     let mut keys: Vec<(String, String)> = tdt::keys().into_iter().filter(|(k, _)| *k != key).collect();
                     keys.push((key.clone(), peer));
                     if let Err(e) = tdt::save_keys(&keys) {
-                        eprintln!("taunix-shell: tdt keys: {e}");
+                        eprintln!("taunus-shell: tdt keys: {e}");
                     }
                     // debug builds: rooted debugging that is on includes it
                     self.developer_root_add(&key);
@@ -615,7 +615,7 @@ impl Shell {
 
 // ------------------------------------------------------------------ hardware keys
 
-/// What taunix-hwd reported, already turned into what the banner shows.
+/// What taunus-hwd reported, already turned into what the banner shows.
 pub enum HwEvent {
     Volume(f32),
     Mute(bool),
@@ -628,12 +628,12 @@ pub enum HwEvent {
     Power,
 }
 
-/// The device's volume buttons, mute switch and camera cover, from taunix-hwd (root reads the keys; the session
+/// The device's volume buttons, mute switch and camera cover, from taunus-hwd (root reads the keys; the session
 /// has no access to /dev/input). On a thread: the volume is changed there too (wpctl takes a moment).
 pub fn start_hwkeys() {
     use std::io::BufRead;
-    use taunix_system::hwd::{Event, State as HwState, SOCKET};
-    let _ = std::thread::Builder::new().name("taunix-hwkeys".into()).spawn(move || {
+    use taunus_system::hwd::{Event, State as HwState, SOCKET};
+    let _ = std::thread::Builder::new().name("taunus-hwkeys".into()).spawn(move || {
         let send = |e: HwEvent| {
             let _ = slint::invoke_from_event_loop(move || {
                 with(|sh| sh.hw_event(e));
@@ -645,7 +645,7 @@ pub fn start_hwkeys() {
                 Ok(s) => s,
                 Err(e) => {
                     if !said {
-                        eprintln!("taunix-shell: {SOCKET}: {e} (volume/mute/cover banner off until it is there)");
+                        eprintln!("taunus-shell: {SOCKET}: {e} (volume/mute/cover banner off until it is there)");
                         said = true;
                     }
                     std::thread::sleep(Duration::from_secs(2));
@@ -669,7 +669,7 @@ pub fn start_hwkeys() {
                     None => {}
                 }
             }
-            // taunix-hwd restarted: connect again
+            // taunus-hwd restarted: connect again
             std::thread::sleep(Duration::from_secs(1));
         }
     });

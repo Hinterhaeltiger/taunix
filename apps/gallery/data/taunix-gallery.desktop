@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Gallery
-Comment=Every widget and label of the design system (debug builds)
-Exec=taunix-gallery
-Icon=taunix-gallery
-Terminal=false
-StartupWMClass=org.taunix.Gallery
-Categories=Development;

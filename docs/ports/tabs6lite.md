@@ -28,9 +28,9 @@ Branch `tabs6lite-port`. Status: groundwork only. Nothing is built, flashed or d
   - Wi-Fi: `drivers/net/wireless/scsc/`, Mali: `drivers/gpu/arm/bv_r38p1`
 - Mainline (partial): [patch 3/3, Sept 2025](https://lists.infradead.org/pipermail/linux-arm-kernel/2025-September/1062489.html) adds only framebuffer, memory and buttons.
 
-## What this means for Taunix
+## What this means for Taunus
 
-Taunix's UI is Slint on labwc (Wayland, DRM). This kernel has no DRM, so labwc cannot run. The working path is:
+Taunus's UI is Slint on labwc (Wayland, DRM). This kernel has no DRM, so labwc cannot run. The working path is:
 
 1. **Slint on the framebuffer, software renderer.** Slint 1.19 has a `linuxkms` (DRM) backend but no linuxfb backend. A small platform on `MinimalSoftwareWindow` (as in the headless UI tests) that writes to `/dev/graphics/fb0` is needed. Touch comes from evdev.
 2. **No Wayland.** Shell, apps and tools use the layer-shell and control socket of `libs/wl`. On this device that needs its own platform. The Show's shell can't be reused unchanged.
@@ -40,7 +40,7 @@ Taunix's UI is Slint on labwc (Wayland, DRM). This kernel has no DRM, so labwc c
 
 ## Milestones
 
-1. Kernel: build `exynos9611-gta4xlwifi_defconfig` from `android_kernel_samsung_gta4xl` with the taunix fragment (like athena's `kernel.fragment`), toolchain to be checked (LineageOS uses an Android clang). Not started.
+1. Kernel: build `exynos9611-gta4xlwifi_defconfig` from `android_kernel_samsung_gta4xl` with the taunus fragment (like athena's `kernel.fragment`), toolchain to be checked (LineageOS uses an Android clang). Not started.
 2. Boot test: a boot image with our ramdisk, flashed with Odin. Keep a full stock firmware package for restore first. Not started.
 3. First pixels: a fbdev Slint platform draws the gallery on `fb0`. Not started.
 4. Touch and keys through evdev. Wi-Fi via iwd. Audio via the vendor ALSA cards.

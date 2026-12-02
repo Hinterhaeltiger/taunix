@@ -10,19 +10,19 @@ pub fn xdg_config() -> PathBuf {
     std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(".config"))
 }
 
-/// ~/.config/taunix (settings.json, passcode, tdt-authorized, ...)
+/// ~/.config/taunus (settings.json, passcode, tdt-authorized, ...)
 pub fn config_dir() -> PathBuf {
-    xdg_config().join("taunix")
+    xdg_config().join("taunus")
 }
 
-/// ~/.cache/taunix
+/// ~/.cache/taunus
 pub fn cache_dir() -> PathBuf {
-    std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(".cache")).join("taunix")
+    std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(".cache")).join("taunus")
 }
 
-/// ~/.local/share/taunix (bigger user data: language models, chat history)
+/// ~/.local/share/taunus (bigger user data: language models, chat history)
 pub fn data_dir() -> PathBuf {
-    std::env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")).join("taunix")
+    std::env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")).join("taunus")
 }
 
 /// ~/Pictures
@@ -37,7 +37,7 @@ pub fn runtime_dir() -> PathBuf {
 
 /// The shell's control socket.
 pub fn control_socket() -> PathBuf {
-    runtime_dir().join("taunix-shell.sock")
+    runtime_dir().join("taunus-shell.sock")
 }
 
 /// Write `data` to `path` atomically (tmp file + rename), creating the directory.

@@ -11,11 +11,12 @@ LABELS = {
     "update_note": ("This can take a few minutes. Do not unplug or switch off the device.", 22, 400),
     "setup_title": ("Setting up your device", 34, 600),
     "setup_note": ("The first start takes a few minutes. Do not unplug or switch off the device.", 22, 400),
+    "wordmark": ("Taunus Linux", 85, 600),
 }
 for name, (text, px, weight) in LABELS.items():
     f = ImageFont.truetype(FONT, px)
     try:
-        f.set_variation_by_axes([weight])
+        f.set_variation_by_axes([min(max(px, 14), 32), weight])  # optical size, weight
     except Exception:
         pass
     l, t, r, b = f.getbbox(text)

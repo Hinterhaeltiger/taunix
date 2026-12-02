@@ -2,7 +2,7 @@
 //!
 //! Sign-in is OAuth 2.0 for installed apps: Settings shows Google's own sign-in page in the browser widget; the
 //! authorization code comes back to a one-shot listener on `http://127.0.0.1:<port>` (PKCE, so the code alone is
-//! useless to anyone else), and `taunix-accountsd` trades it for an access token and a refresh token. Only the
+//! useless to anyone else), and `taunus-accountsd` trades it for an access token and a refresh token. Only the
 //! daemon ever holds the tokens. It needs an OAuth client of type "Desktop app" from the Google Cloud Console
 //! (Google Calendar API enabled), compiled in from build.conf: see [`Client`].
 use crate::{merge_cals, now_ms, urlencode, Account, Cal, Event};
@@ -47,8 +47,8 @@ impl Client {
     /// `cargo xtask` passes build.conf's values in while compiling; empty in a build without them.
     pub fn built_in() -> Client {
         Client {
-            id: option_env!("TAUNIX_GOOGLE_CLIENT_ID").unwrap_or("").into(),
-            secret: option_env!("TAUNIX_GOOGLE_CLIENT_SECRET").unwrap_or("").into(),
+            id: option_env!("TAUNUS_GOOGLE_CLIENT_ID").unwrap_or("").into(),
+            secret: option_env!("TAUNUS_GOOGLE_CLIENT_SECRET").unwrap_or("").into(),
         }
     }
 

@@ -1,6 +1,6 @@
 # xtask
 
-Build, check and install Taunix. Run from the repository root:
+Build, check and install Taunus. Run from the repository root:
 
     cargo xtask <command> [--force]
 

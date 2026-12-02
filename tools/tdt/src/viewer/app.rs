@@ -67,7 +67,7 @@ impl App {
         let secs = self.since.elapsed().as_secs_f64();
         if secs >= 1.0 {
             if let Some(ui) = &self.ui {
-                ui.window.set_title(&format!("Taunix remote - {:.1} fps", self.frames as f64 / secs));
+                ui.window.set_title(&format!("Taunus remote - {:.1} fps", self.frames as f64 / secs));
             }
             (self.frames, self.since) = (0, Instant::now());
         }
@@ -92,7 +92,7 @@ impl ApplicationHandler<Event> for App {
         if self.ui.is_some() {
             return;
         }
-        let attrs = Window::default_attributes().with_title("Taunix remote").with_inner_size(LogicalSize::new(1280.0, 800.0));
+        let attrs = Window::default_attributes().with_title("Taunus remote").with_inner_size(LogicalSize::new(1280.0, 800.0));
         let Ok(window) = el.create_window(attrs) else { return el.exit() };
         let window = Rc::new(window);
         let surface = softbuffer::Context::new(window.clone()).and_then(|c| softbuffer::Surface::new(&c, window.clone()));

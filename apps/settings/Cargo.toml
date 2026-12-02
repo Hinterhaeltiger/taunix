@@ -1,27 +1,27 @@
 [package]
-name = "taunix-settings"
+name = "taunus-settings"
 version = "0.1.0"
 edition = "2021"
-description = "Taunix Settings (and first-boot Setup): a normal window through Slint's winit backend"
+description = "Taunus Settings (and first-boot Setup): a normal window through Slint's winit backend"
 license = "GPL-3.0-or-later"
 
 [[bin]]
-name = "taunix-settings"
+name = "taunus-settings"
 path = "src/main.rs"
 
 [dependencies]
-taunix-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/i18n" }
 slint = { workspace = true, features = ["backend-winit", "backend-winit-wayland", "backend-winit-x11"] }
 libc = "0.2"
 serde_json = { workspace = true }
-taunix-core = { path = "../../libs/core" }
-taunix-device = { path = "../../libs/device" }
-taunix-net = { path = "../../libs/net" }
-taunix-system = { path = "../../system/services" }
-taunix-devtools = { path = "../../libs/devtools" }
-taunix-theme = { path = "../../libs/theme", features = ["winit"] }
-taunix-browser = { path = "../browser" }
-taunix-wallpaper = { path = "../../libs/wallpaper" }
+taunus-core = { path = "../../libs/core" }
+taunus-device = { path = "../../libs/device" }
+taunus-net = { path = "../../libs/net" }
+taunus-system = { path = "../../system/services" }
+taunus-devtools = { path = "../../libs/devtools" }
+taunus-theme = { path = "../../libs/theme", features = ["winit"] }
+taunus-browser = { path = "../browser" }
+taunus-wallpaper = { path = "../../libs/wallpaper" }
 
 [features]
 # built without a Google OAuth client (cargo xtask passes this when build.conf has none): Google is greyed out
@@ -30,7 +30,7 @@ no-google = []
 shot = ["slint/renderer-software", "slint/software-renderer-path", "slint/software-renderer-systemfonts"]
 
 [dev-dependencies]
-taunix-focus = { path = "../../libs/focus" }
+taunus-focus = { path = "../../libs/focus" }
 
 [build-dependencies]
-taunix-theme = { path = "../../libs/theme", features = ["build"] }
+taunus-theme = { path = "../../libs/theme", features = ["build"] }

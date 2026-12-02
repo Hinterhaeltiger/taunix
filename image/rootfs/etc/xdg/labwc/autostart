@@ -1,29 +1,29 @@
 # labwc session start (runs as the "pad" user on tty1)
-# the display's rotation (the device profile) is applied by taunix-shell before it draws
+# the display's rotation (the device profile) is applied by taunus-shell before it draws
 # sound: PipeWire; WirePlumber finds the sound card (its ALSA UCM profile names speaker and mic) and links
 # streams to it; pipewire-pulse is what the browser talks to
 pipewire >/tmp/pipewire.log 2>&1 &
-# restarted when it ends: taunix-castd does that to switch the Bluetooth speaker
+# restarted when it ends: taunus-castd does that to switch the Bluetooth speaker
 (while :; do wireplumber >/tmp/wireplumber.log 2>&1; sleep 1; done) &
 pipewire-pulse >/tmp/pipewire-pulse.log 2>&1 &
 # touch shell (Rust, session/shell): home, gesture pill, recents, keyboard, lock, system bar.
-# Restarted if it dies; the log of the run that died is kept as taunix-shell.crash.log
+# Restarted if it dies; the log of the run that died is kept as taunus-shell.crash.log
 (while :; do
-	taunix-shell >/tmp/taunix-shell.log 2>&1 && break
-	cp /tmp/taunix-shell.log /tmp/taunix-shell.crash.log
+	taunus-shell >/tmp/taunus-shell.log 2>&1 && break
+	cp /tmp/taunus-shell.log /tmp/taunus-shell.crash.log
 	sleep 1
 done) &
 # onboarding on first start / new settings after an update (exits at once when there is nothing to show)
-(taunix-setup --if-needed >/tmp/taunix-setup.log 2>&1) &
+(taunus-setup --if-needed >/tmp/taunus-setup.log 2>&1) &
 # Chat's language model into the page cache once the session has settled: reading it from flash is ~6 s
 # of Chat's start. Page cache is reclaimable, so this only uses RAM nothing else wants.
-(sleep 20; exec taunix-chat --prefetch) &
+(sleep 20; exec taunus-chat --prefetch) &
 # voice: wake word ("Hey Jarvis") + speech recognition, hands questions to Chat (session/voice).
 # Alarms, timer, stopwatch: rings also while the Clock app is closed
-(while :; do taunix-clockd >/tmp/taunix-clockd.log 2>&1; sleep 2; done) &
-# accounts: calendar sync, Home Assistant, Claude (sockets only; secrets in ~/.config/taunix/accounts.json)
-(while :; do taunix-accountsd >/tmp/taunix-accountsd.log 2>&1; sleep 5; done) &
+(while :; do taunus-clockd >/tmp/taunus-clockd.log 2>&1; sleep 2; done) &
+# accounts: calendar sync, Home Assistant, Claude (sockets only; secrets in ~/.config/taunus/accounts.json)
+(while :; do taunus-accountsd >/tmp/taunus-accountsd.log 2>&1; sleep 5; done) &
 # casting: speaker for phones (Bluetooth, AirPlay; Spotify in debug builds) as set in Settings > Casting (session/cast)
-(while :; do taunix-castd >/tmp/taunix-castd.log 2>&1; sleep 5; done) &
+(while :; do taunus-castd >/tmp/taunus-castd.log 2>&1; sleep 5; done) &
 # Restarted if it dies (e.g. while PipeWire restarts)
-(sleep 3; while :; do taunix-voice >/tmp/taunix-voice.log 2>&1; sleep 2; done) &
+(sleep 3; while :; do taunus-voice >/tmp/taunus-voice.log 2>&1; sleep 2; done) &

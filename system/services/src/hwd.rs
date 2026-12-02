@@ -1,4 +1,4 @@
-//! taunix-hwd's line protocol and key logic. The daemon (root) reads the device's buttons and switches (the
+//! taunus-hwd's line protocol and key logic. The daemon (root) reads the device's buttons and switches (the
 //! profile's [keys]) and tells every client on SOCKET, one line each:
 //!
 //!   state mute=0 cover=1     on connect: where the switches are (only those the device has)
@@ -11,7 +11,7 @@
 //! user; the answer is `ok` or `error <why>`.
 use std::time::{Duration, Instant};
 
-pub const SOCKET: &str = "/run/taunix-hwd.sock";
+pub const SOCKET: &str = "/run/taunus-hwd.sock";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Event {

@@ -1,10 +1,10 @@
 //! End to end: the nested compositor + the real engine (GTK4 + WebKitGTK), no host window.
-//! Needs WebKitGTK 6 installed, so it is ignored by default: `cargo test -p taunix-browser -- --ignored`.
+//! Needs WebKitGTK 6 installed, so it is ignored by default: `cargo test -p taunus-browser -- --ignored`.
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
-use taunix_browser::compositor::{self, Cmd, Out, Phase};
+use taunus_browser::compositor::{self, Cmd, Out, Phase};
 
 const PAGE: &str = "<html><body style='margin:0' onwheel='document.title=String(\"w\")+event.deltaY'>\
 <input id=f style='display:block;width:100%;height:80px;font-size:30px' oninput='document.title=this.value'>\
@@ -59,7 +59,7 @@ fn page_renders_takes_touch_and_text() {
     })
     .unwrap();
     let url = format!("data:text/html,{}", PAGE.replace('#', "%23"));
-    let mut child = Command::new(env!("CARGO_BIN_EXE_taunix-webview"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_taunus-webview"))
         .arg(&url)
         .env("WAYLAND_DISPLAY", &socket)
         .env("GDK_BACKEND", "wayland")
@@ -175,7 +175,7 @@ fn title_of(url: &str, data: &std::path::Path, key: u8) -> String {
         }
     })
     .unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_taunix-webview"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_taunus-webview"))
         .arg(url)
         .env("WAYLAND_DISPLAY", &socket)
         .env("GDK_BACKEND", "wayland")
@@ -184,7 +184,7 @@ fn title_of(url: &str, data: &std::path::Path, key: u8) -> String {
         .env("GDK_DISABLE", "gl,vulkan,dmabuf,offload")
         .env("XDG_DATA_HOME", data.join("data"))
         .env("XDG_CACHE_HOME", data.join("cache"))
-        .env("TAUNIX_WEBVIEW_KEY_FD", fds[0].to_string())
+        .env("TAUNUS_WEBVIEW_KEY_FD", fds[0].to_string())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -233,13 +233,13 @@ fn cookies_survive_a_restart_encrypted() {
             let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
         }
     });
-    let dir = std::env::temp_dir().join(format!("taunix-cookies-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("taunus-cookies-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let url = format!("http://127.0.0.1:{port}/");
     assert_eq!(title_of(&url, &dir, 7), "first");
     assert_eq!(title_of(&url, &dir, 7), "again", "the cookie did not survive a restart of the engine");
     // on disk: only the encrypted jar, the cookie is not readable in it
-    let jar = std::fs::read(dir.join("data/taunix-browser/cookies.enc")).unwrap();
+    let jar = std::fs::read(dir.join("data/taunus-browser/cookies.enc")).unwrap();
     assert!(!jar.windows(6).any(|w| w == b"seen=1" || w == b"seen\"\"") && !jar.windows(4).any(|w| w == b"seen"));
     let mut files = Vec::new();
     fn walk(p: &std::path::Path, out: &mut Vec<String>) {
@@ -250,7 +250,7 @@ fn cookies_survive_a_restart_encrypted() {
     walk(&dir, &mut files);
     // (font and shader caches are not website data)
     files.retain(|f| !f.contains("/cache/fontconfig/") && !f.contains("shader"));
-    assert_eq!(files, vec![dir.join("data/taunix-browser/cookies.enc").display().to_string()], "website data on disk");
+    assert_eq!(files, vec![dir.join("data/taunus-browser/cookies.enc").display().to_string()], "website data on disk");
     // another key opens nothing: the visitor is new
     assert_eq!(title_of(&url, &dir, 8), "first");
     let _ = std::fs::remove_dir_all(&dir);

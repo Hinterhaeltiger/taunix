@@ -2,8 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Taunix: an Alpine Linux (aarch64, musl) OS for touch devices, currently the Amazon Echo Show 8 2nd gen
-("athena", MT8183, 1280×800 landscape). Everything on screen and every Taunix service is Rust; the old
+Taunus Linux: an Alpine Linux (aarch64, musl) OS for touch devices, currently the Amazon Echo Show 8 2nd gen
+("athena", MT8183, 1280×800 landscape). Everything on screen and every Taunus service is Rust; the old
 Open work: `docs/TODO.md`. UI design rules: `docs/DESIGN.md`. Layout and per-program READMEs: `README.md`.
 
 ## Commands
@@ -18,9 +18,9 @@ Open work: `docs/TODO.md`. UI design rules: `docs/DESIGN.md`. Layout and per-pro
                                  # from the repo root; unchanged steps are skipped, --force runs them all
 
     cargo test --release --workspace
-    cargo test --release -p taunix-accounts google::      # one crate / test filter
-    cargo test --release -p taunix-settings --features shot uitest   # headless UI tests, PNGs to $TAUNIX_UITEST_SHOTS
-    cargo run --release -p taunix-gallery                  # every widget in a PC window
+    cargo test --release -p taunus-accounts google::      # one crate / test filter
+    cargo test --release -p taunus-settings --features shot uitest   # headless UI tests, PNGs to $TAUNUS_UITEST_SHOTS
+    cargo run --release -p taunus-gallery                  # every widget in a PC window
     cd tools/tdt && cargo test --release
 
 - Always build with all cores (`-j$(nproc)`); there are no dry-run modes, verify with tests and real runs.
@@ -32,7 +32,7 @@ Open work: `docs/TODO.md`. UI design rules: `docs/DESIGN.md`. Layout and per-pro
 - Root `.cargo/config.toml` (cross flags) also applies below `tools/`; xtask clears `RUSTFLAGS` for the static `tdtd`.
 - `build.conf` (gitignored, holds OAuth secrets: never print it) sets `BUILD_TYPE=release|debug` (default
   release; any other value aborts) and optional `GOOGLE_CLIENT_ID/SECRET` (empty → Google sign-in compiled out
-  via `taunix-settings/no-google`). `TAUNIX_BUILD_CONF=<file>` points the build at another conf.
+  via `taunus-settings/no-google`). `TAUNUS_BUILD_CONF=<file>` points the build at another conf.
 - `sync` refuses when the device's build type differs from the local one: switch build types with an image.
 
 ## Device access
@@ -57,37 +57,37 @@ type), `image/rootfs/` (copied over the root fs), the built programs in `work/st
 persistent `userdata` partition at `/data` (`/home /root /var/lib/iwd /var/lib/bluetooth /var/log` are bind mounts, so reflashing
 the system partition keeps user data), runs first-boot setup, then OpenRC.
 
-**Device-specific facts go in the device profile only** (`devices/<id>/device.toml` → `/usr/share/taunix/device.toml`,
+**Device-specific facts go in the device profile only** (`devices/<id>/device.toml` → `/usr/share/taunus/device.toml`,
 read through the `libs/device` crate; static per-device files in `devices/<id>/overlay/`, audio routing as ALSA
 UCM). Apps, services and tdt must stay identical across devices: no hard-coded panel names, rotations, input
 device names, partitions or mixer controls. (Being introduced now; see docs/TODO.md "In progress".)
 
 **Session.** `pad` autologs in on tty1 → `dbus-run-session labwc` → `image/rootfs/etc/xdg/labwc/autostart` starts
-`taunix-shell` (restart loop), PipeWire/WirePlumber, Setup, and the user daemons (`taunix-clockd`,
-`taunix-accountsd`, `taunix-voice`). The shell is one process with many layer-shell surfaces (home, nav pill,
+`taunus-shell` (restart loop), PipeWire/WirePlumber, Setup, and the user daemons (`taunus-clockd`,
+`taunus-accountsd`, `taunus-voice`). The shell is one process with many layer-shell surfaces (home, nav pill,
 recents, lock, on-screen keyboard, dialogs, HUD) on the custom Slint platform in `libs/wl`; normal apps
 (settings, chat, calendar, alarm, browser) are winit windows started through a security-context socket so
 they cannot use layer-shell/virtual input. Apps and tools steer the shell through its control socket
-(`$XDG_RUNTIME_DIR/taunix-shell.sock`, `tdt ui ...`). User daemons talk JSON lines over Unix sockets.
+(`$XDG_RUNTIME_DIR/taunus-shell.sock`, `tdt ui ...`). User daemons talk JSON lines over Unix sockets.
 
 **Shared crates.** `core` (settings.json, passcode, attest tokens, control socket, hw helpers, apps from
-.desktop, `DEBUG_BUILD`), `theme` (design system: `.slint` tokens/widgets imported as `@taunix/index.slint`,
-`Look` from the wallpaper palette; every app compiles via `taunix_theme::build::compile` and applies
-`taunix_theme::apply!` and `taunix_theme::attach!` per window), `focus` (keyboard/remote focus engine behind
+.desktop, `DEBUG_BUILD`), `theme` (design system: `.slint` tokens/widgets imported as `@taunus/index.slint`,
+`Look` from the wallpaper palette; every app compiles via `taunus_theme::build::compile` and applies
+`taunus_theme::apply!` and `taunus_theme::attach!` per window), `focus` (keyboard/remote focus engine behind
 `attach!`; theme widgets are its stops, element ids `focus-trap/-default/-group/-pane` mark containers), `devtools` (layout-bounds overlay + the socket `tdt layout` reads; every
 window registers), `nav` (navigation state machine), `wallpaper` (on-device renderer, accent colours).
 See `README.md` for the theming recipe and icon regeneration.
 
 **Form factors.** One UI for touch (`tab`) and remote (`tv`): profile `form_factor`, Developer override,
-`TAUNIX_FORM_FACTOR`; Slint `Theme.tv`, Rust `taunix_core::form::form_factor()`. Every screen must work by keys:
+`TAUNUS_FORM_FACTOR`; Slint `Theme.tv`, Rust `taunus_core::form::form_factor()`. Every screen must work by keys:
 use theme widgets or `Tappable`, never a bare `TouchArea` for a target. Rules in `docs/DESIGN.md` §18.
 
-**Root services and the trust model.** Root has no password. Root-only daemons in `system/keyd`: `taunix-keyd`
-(per-app encryption keys) and `taunix-authd` (passcode copy, persistent wrong-code backoff, rooted debugging:
-writes `/run/taunix-rootdebug` and starts/stops `tdtd-root`). They accept a caller only if `verify.rs` shows
+**Root services and the trust model.** Root has no password. Root-only daemons in `system/keyd`: `taunus-keyd`
+(per-app encryption keys) and `taunus-authd` (passcode copy, persistent wrong-code backoff, rooted debugging:
+writes `/run/taunus-rootdebug` and starts/stops `tdtd-root`). They accept a caller only if `verify.rs` shows
 it is the expected non-dumpable binary with root-owned mappings. Anything `pad` can write (settings.json,
 `tdt-authorized`, the pad passcode file) must never grant root. Release vs debug differ only at build time
-(cargo feature `taunix-core/debug-build`, `tdt` feature `debug-build`, image contents); release: passcode +
+(cargo feature `taunus-core/debug-build`, `tdt` feature `debug-build`, image contents); release: passcode +
 one computer + USB only, no SSH/su/serial login; debug: confirm tap, SSH, serial autologin.
 
 **Debug tool.** `tdtd` (user `pad`, port 5788) and `tdtd --root` (port 578, below 1024 so `pad` cannot take it) authenticate the PC by ed25519 key
@@ -97,7 +97,7 @@ one computer + USB only, no SSH/su/serial login; debug: confirm tap, SSH, serial
 ## Conventions
 
 - Short comments, no essays; match neighbouring style. UI copy says "the device", never "the Show".
-- App IDs `org.taunix.*`, D-Bus object paths `/org/taunix/*`.
+- App IDs `org.taunus.*`, D-Bus object paths `/org/taunus/*`.
 - Don't drive the device UI in test runs (`tdt tap/type`); the user tests the UI and reports. Never play audio
   or raise the volume on the device.
 - If certain functionality may be useful in multiple scenarios, consider adding a separate service or API that can be used by other programs. Example: a clock service (clockd) may be used by the clock app itself or by another app that has to time some action to be executed at a pre-determined time. 

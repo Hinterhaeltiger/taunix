@@ -1,7 +1,7 @@
 //! Slint software-rendered platform for Linux framebuffer (`/dev/fb0`) + `evdev` touch.
 //!
 //! Used on devices without DRM/KMS (no `/dev/dri`), reading rotation and touch device name
-//! from `/usr/share/taunix/device.toml` via `taunix-device`.
+//! from `/usr/share/taunus/device.toml` via `taunus-device`.
 pub mod fb;
 pub mod touch;
 
@@ -99,10 +99,10 @@ impl slint::platform::Platform for FbPlatform {
         // Apply scale and size after the component is attached to the window.
         self.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: self.scale });
         self.window.set_size(PhysicalSize::new(lw as u32, lh as u32));
-        let trace = std::env::var_os("TAUNIX_FB_TRACE").is_some();
+        let trace = std::env::var_os("TAUNUS_FB_TRACE").is_some();
         let mut touch = TouchInput::open(panel_w, panel_h, rotation, self.scale);
         if touch.is_none() {
-            eprintln!("taunix-fb: no touch input device opened");
+            eprintln!("taunus-fb: no touch input device opened");
         }
         let mut pixels = vec![Rgb8Pixel::default(); lw * lh];
         let mut events = Vec::new();
@@ -122,7 +122,7 @@ impl slint::platform::Platform for FbPlatform {
                 t.poll_events(&mut events);
                 for ev in events.drain(..) {
                     if trace {
-                        eprintln!("taunix-fb: touch {ev:?}");
+                        eprintln!("taunus-fb: touch {ev:?}");
                     }
                     match ev {
                         TouchEvent::Down(x, y) => {
@@ -178,9 +178,9 @@ impl slint::platform::Platform for FbPlatform {
     }
 }
 
-/// True when the system has a Linux framebuffer and no DRM (`/dev/dri`), or `TAUNIX_FB=1`.
+/// True when the system has a Linux framebuffer and no DRM (`/dev/dri`), or `TAUNUS_FB=1`.
 pub fn available() -> bool {
-    if std::env::var_os("TAUNIX_FB").is_some() {
+    if std::env::var_os("TAUNUS_FB").is_some() {
         return Framebuffer::exists();
     }
     !Path::new("/dev/dri").exists() && Framebuffer::exists()
@@ -190,7 +190,7 @@ pub fn available() -> bool {
 pub fn init() -> Result<(), PlatformError> {
     let fb = Framebuffer::open().map_err(PlatformError::Other)?;
     let (lw, lh) = fb.logical_size();
-    let scale = std::env::var("TAUNIX_FB_SCALE")
+    let scale = std::env::var("TAUNUS_FB_SCALE")
         .ok()
         .and_then(|s| s.parse::<f32>().ok())
         .filter(|s| *s >= 0.5 && *s <= 4.0)
@@ -199,7 +199,7 @@ pub fn init() -> Result<(), PlatformError> {
     window.set_size(PhysicalSize::new(lw as u32, lh as u32));
     window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: scale });
     let shared = Shared::new()?;
-    eprintln!("taunix-fb: {}x{} (panel {}x{}, rot {}°, scale {:.2})", lw, lh, fb.panel_w, fb.panel_h, fb.rotation, scale);
+    eprintln!("taunus-fb: {}x{} (panel {}x{}, rot {}°, scale {:.2})", lw, lh, fb.panel_w, fb.panel_h, fb.rotation, scale);
     slint::platform::set_platform(Box::new(FbPlatform {
         start: Instant::now(),
         shared,

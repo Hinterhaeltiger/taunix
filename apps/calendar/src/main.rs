@@ -1,20 +1,20 @@
-//! Taunix Calendar: a month with the busy days marked, and the agenda from the chosen day on.
-//! Events come from taunix-accountsd (which syncs the accounts set up in Settings › Accounts);
+//! Taunus Calendar: a month with the busy days marked, and the agenda from the chosen day on.
+//! Events come from taunus-accountsd (which syncs the accounts set up in Settings › Accounts);
 //! this app only shows them.
-taunix_i18n::load!();
+taunus_i18n::load!();
 use chrono::{Datelike, Duration as Days, Local, NaiveDate, TimeZone};
-use taunix_i18n::{t, tn};
+use taunus_i18n::{t, tn};
 use serde::Deserialize;
 use slint::{Color, ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
-use taunix_theme::Look;
+use taunus_theme::Look;
 
 slint::include_modules!();
 
-const APP_ID: &str = "org.taunix.Calendar";
+const APP_ID: &str = "org.taunus.Calendar";
 const AGENDA_DAYS: i64 = 28;
 
 #[derive(Deserialize, Clone, Debug, Default)]
@@ -80,7 +80,7 @@ fn color(s: &str) -> Color {
 }
 
 fn socket() -> std::path::PathBuf {
-    taunix_core::paths::runtime_dir().join("taunix-accountsd.sock")
+    taunus_core::paths::runtime_dir().join("taunus-accountsd.sock")
 }
 
 fn send(v: serde_json::Value) {
@@ -96,7 +96,7 @@ fn dial() -> Option<UnixStream> {
         return Some(s);
     }
     use std::os::unix::process::CommandExt;
-    let mut c = std::process::Command::new("taunix-accountsd");
+    let mut c = std::process::Command::new("taunus-accountsd");
     c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null());
     unsafe {
         c.pre_exec(|| {
@@ -285,7 +285,7 @@ fn select(ui: &CalendarWindow, d: NaiveDate) {
 
 fn save() {
     let d = ST.with(|st| st.borrow().selected);
-    taunix_core::lifecycle::save_state("calendar", &serde_json::json!({ "selected": d.to_string() }));
+    taunus_core::lifecycle::save_state("calendar", &serde_json::json!({ "selected": d.to_string() }));
 }
 
 #[cfg(feature = "shot")]
@@ -303,7 +303,7 @@ fn shot(events: &str, out: &str) -> Result<(), Box<dyn std::error::Error>> {
     slint::platform::set_platform(Box::new(P(win.clone()))).map_err(|e| format!("{e:?}"))?;
     win.set_size(slint::PhysicalSize::new(w, h));
     let ui = CalendarWindow::new()?;
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(events)?)?;
     message(&ui, serde_json::json!({"accounts": v["accounts"], "syncing": false}));
     message(&ui, serde_json::json!({"events": v["events"]}));
@@ -317,7 +317,7 @@ fn shot(events: &str, out: &str) -> Result<(), Box<dyn std::error::Error>> {
         r.render(&mut buf, w as usize);
     });
     let rgb: Vec<u8> = buf.iter().flat_map(|p| [p.r, p.g, p.b]).collect();
-    taunix_wallpaper::write_png(&taunix_wallpaper::Image { w: w as usize, h: h as usize, rgb }, std::path::Path::new(out))?;
+    taunus_wallpaper::write_png(&taunus_wallpaper::Image { w: w as usize, h: h as usize, rgb }, std::path::Path::new(out))?;
     Ok(())
 }
 
@@ -330,21 +330,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let ui = CalendarWindow::new()?;
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     slint::set_xdg_app_id(APP_ID)?;
-    taunix_theme::attach!(ui);
+    taunus_theme::attach!(ui);
     // back on the day it showed (also after being ended in the background)
-    if let Some(d) = taunix_core::lifecycle::load_state("calendar").and_then(|v| v["selected"].as_str().and_then(|s| s.parse::<NaiveDate>().ok())) {
+    if let Some(d) = taunus_core::lifecycle::load_state("calendar").and_then(|v| v["selected"].as_str().and_then(|s| s.parse::<NaiveDate>().ok())) {
         ST.with(|st| {
             let mut st = st.borrow_mut();
             st.selected = d;
             st.month = first(d);
         });
     }
-    taunix_core::lifecycle::on_terminate(|| {
+    taunus_core::lifecycle::on_terminate(|| {
         let _ = slint::invoke_from_event_loop(|| {
             save();
-            taunix_core::lifecycle::exit();
+            taunus_core::lifecycle::exit();
         });
     });
     render(&ui);
@@ -384,7 +384,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     c.on_add_account(|| {
-        let _ = std::process::Command::new("taunix-settings").arg("accounts").stdin(std::process::Stdio::null()).spawn().map(|mut ch| std::thread::spawn(move || ch.wait()));
+        let _ = std::process::Command::new("taunus-settings").arg("accounts").stdin(std::process::Stdio::null()).spawn().map(|mut ch| std::thread::spawn(move || ch.wait()));
     });
     c.on_sync(|| send(serde_json::json!({"sync": true})));
 
@@ -433,12 +433,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let look = Look::current((1280, 800)).ok();
         let _ = weak.upgrade_in_event_loop(move |ui| {
             if let Some(look) = look {
-                taunix_theme::apply!(ui.global::<Theme>(), &look);
+                taunus_theme::apply!(ui.global::<Theme>(), &look);
             }
         });
     });
-    taunix_devtools::register("main", &ui);
-    taunix_devtools::serve("taunix-calendar");
+    taunus_devtools::register("main", &ui);
+    taunus_devtools::serve("taunus-calendar");
     ui.run()?;
     Ok(())
 }

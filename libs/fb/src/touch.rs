@@ -95,7 +95,7 @@ fn read_abs(fd: RawFd, mt: u16, single: u16, fallback_max: i32) -> (i32, i32) {
 
 impl TouchInput {
     pub fn open(panel_w: usize, panel_h: usize, rotation: u16, scale: f32) -> Option<Self> {
-        let want = taunix_device::get().ok()?.touch.as_ref()?.name.clone();
+        let want = taunus_device::get().ok()?.touch.as_ref()?.name.clone();
         let path = find_device(&want)?;
         let file = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(&path).ok()?;
         let fd = file.as_raw_fd();

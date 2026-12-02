@@ -1,7 +1,0 @@
-NAME="Taunix"
-PRETTY_NAME="Taunix (Alpine Linux 3.24)"
-ID=taunix
-ID_LIKE=alpine
-VERSION_ID=3.24.4
-HOME_URL="https://alpinelinux.org/"
-BUG_REPORT_URL="https://gitlab.alpinelinux.org/alpine/aports/-/issues"

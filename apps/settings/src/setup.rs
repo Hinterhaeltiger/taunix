@@ -9,9 +9,9 @@ use crate::{Backend, SettingsWindow};
 use serde_json::{Map, Value};
 use slint::ComponentHandle;
 use std::cell::RefCell;
-use taunix_i18n::t;
+use taunus_i18n::t;
 use std::rc::Rc;
-use taunix_core::{control::send, form::FormFactor, settings::Settings};
+use taunus_core::{control::send, form::FormFactor, settings::Settings};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Step {
@@ -87,7 +87,7 @@ impl Flow {
             b.set_setup_next_label(label.into());
         } else if self.pos >= self.count() {
             let (title, sub, label) = if self.first_run {
-                let how = match taunix_core::form::form_factor() {
+                let how = match taunus_core::form::form_factor() {
                     FormFactor::Tv => t!("setup.all-set-sub.tv"),
                     FormFactor::Tab => t!("setup.all-set-sub"),
                 };

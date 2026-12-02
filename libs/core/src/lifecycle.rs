@@ -1,15 +1,15 @@
-//! App lifecycle on Taunix: the shell ends apps that have been in the background for a while
+//! App lifecycle on Taunus: the shell ends apps that have been in the background for a while
 //! (SIGTERM, SIGKILL a few seconds later) and keeps them in Recents; tapping one there starts it
-//! again with `TAUNIX_RESTORE=1`. Native apps therefore
+//! again with `TAUNUS_RESTORE=1`. Native apps therefore
 //!
 //! * keep what matters on disk as they go (they can be killed at any time), and
 //! * on SIGTERM save their state and exit ([`on_terminate`]);
-//! * when started with `TAUNIX_RESTORE=1` ([`restoring`]), come back as they were ([`load_state`]).
+//! * when started with `TAUNUS_RESTORE=1` ([`restoring`]), come back as they were ([`load_state`]).
 use std::path::PathBuf;
 use std::time::Duration;
 
 /// Env var set by the shell when it starts an app again from Recents.
-pub const RESTORE_ENV: &str = "TAUNIX_RESTORE";
+pub const RESTORE_ENV: &str = "TAUNUS_RESTORE";
 /// What the shell waits for an app to exit after SIGTERM before it sends SIGKILL.
 pub const GRACE: Duration = Duration::from_secs(3);
 
@@ -18,12 +18,12 @@ pub fn restoring() -> bool {
     std::env::var_os(RESTORE_ENV).is_some_and(|v| v == "1")
 }
 
-/// ~/.local/state/taunix/<app>.json
+/// ~/.local/state/taunus/<app>.json
 pub fn state_file(app: &str) -> PathBuf {
     let base = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_else(|| "/tmp".into())).join(".local/state"));
-    base.join("taunix").join(format!("{app}.json"))
+    base.join("taunus").join(format!("{app}.json"))
 }
 
 pub fn save_state(app: &str, v: &serde_json::Value) {

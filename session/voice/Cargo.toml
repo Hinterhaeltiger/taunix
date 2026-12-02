@@ -1,22 +1,22 @@
 [package]
-name = "taunix-voice"
+name = "taunus-voice"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Voice daemon: wake word (openWakeWord models), speech recognition (whisper.cpp), talks to Chat"
 
 [[bin]]
-name = "taunix-voice"
+name = "taunus-voice"
 path = "src/main.rs"
 
 [dependencies]
-taunix-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/i18n" }
 tract-onnx = "0.21"
 libc = "0.2"
 serde_json = { workspace = true }
-taunix-core = { path = "../../libs/core" }
-taunix-llm = { path = "../../libs/llm" }
+taunus-core = { path = "../../libs/core" }
+taunus-llm = { path = "../../libs/llm" }
 
 [build-dependencies]
-taunix-i18n = { path = "../../libs/i18n" }
+taunus-i18n = { path = "../../libs/i18n" }
 cc = "1"

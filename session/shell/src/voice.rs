@@ -1,9 +1,9 @@
-//! The voice assistant's panel on the home screen. taunix-voice hears the wake word, records,
+//! The voice assistant's panel on the home screen. taunus-voice hears the wake word, records,
 //! transcribes and answers; the shell connects to its socket, goes home, ends the apps (they stay in
 //! Recents) and shows what happens. Dismissing the panel or a locked device cancels the question.
 use crate::{later, with, Shell};
 use slint::ComponentHandle;
-use taunix_i18n::t;
+use taunus_i18n::t;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
@@ -20,7 +20,7 @@ pub struct Panel {
 }
 
 fn socket() -> std::path::PathBuf {
-    taunix_core::paths::runtime_dir().join("taunix-voice.sock")
+    taunus_core::paths::runtime_dir().join("taunus-voice.sock")
 }
 
 impl Shell {
@@ -28,7 +28,7 @@ impl Shell {
         self.w.home.on_voice_dismiss(|| later(|sh| sh.voice_dismiss()));
         let conn = self.voice.conn.clone();
         std::thread::Builder::new()
-            .name("taunix-voice-client".into())
+            .name("taunus-voice-client".into())
             .spawn(move || loop {
                 if let Ok(s) = UnixStream::connect(socket()) {
                     if let Ok(w) = s.try_clone() {
@@ -70,7 +70,7 @@ impl Shell {
                         return;
                     }
                     // a fresh question: home, and the apps make room for the model
-                    if self.nav.state != taunix_nav::State::Home {
+                    if self.nav.state != taunus_nav::State::Home {
                         self.go_home(false);
                     }
                     self.end_all();

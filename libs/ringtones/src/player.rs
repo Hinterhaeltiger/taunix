@@ -84,6 +84,6 @@ mod tests {
         });
         let played = played.into_inner().unwrap();
         assert!(played[0].ends_with("bad.mp3"));
-        assert!(played[1..].iter().all(|p| p.ends_with("taunix-ringtone.wav")), "{played:?}");
+        assert!(played[1..].iter().all(|p| p.ends_with("taunus-ringtone.wav")), "{played:?}");
     }
 }

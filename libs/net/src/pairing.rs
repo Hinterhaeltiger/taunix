@@ -124,7 +124,7 @@ pub(crate) struct Agent {
 }
 
 fn refuse(dev: &OwnedObjectPath, what: &str) -> AgentError {
-    eprintln!("taunix-net: bluetooth {what} from {} refused", dev.as_str());
+    eprintln!("taunus-net: bluetooth {what} from {} refused", dev.as_str());
     AgentError::Rejected("not agreed to".into())
 }
 

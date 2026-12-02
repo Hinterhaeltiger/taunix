@@ -68,7 +68,7 @@ impl Auto {
         }
         let now = Instant::now();
         let dev = candidate(o, &self.tried, now)?;
-        eprintln!("taunix-net: pairing the remote {dev}");
+        eprintln!("taunus-net: pairing the remote {dev}");
         self.tried.insert(dev.clone(), now);
         Some(dev)
     }

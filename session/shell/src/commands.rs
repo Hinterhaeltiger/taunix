@@ -1,4 +1,4 @@
-//! Control commands: the socket (`$XDG_RUNTIME_DIR/taunix-shell.sock`), the passcode-proof socket and the CLI.
+//! Control commands: the socket (`$XDG_RUNTIME_DIR/taunus-shell.sock`), the passcode-proof socket and the CLI.
 use crate::*;
 
 impl Shell {
@@ -16,7 +16,7 @@ impl Shell {
                     let t = &self.tops[&h];
                     out += &format!("window {} {:?} {:?}\n", t.app_id, t.states, t.title);
                 }
-                eprint!("taunix-shell: {out}");
+                eprint!("taunus-shell: {out}");
                 return out;
             }
             "sim" => {
@@ -91,7 +91,7 @@ impl Shell {
             },
             "kstate" => {
                 let s = self.kbd_state();
-                eprintln!("taunix-shell: {s}");
+                eprintln!("taunus-shell: {s}");
                 return s;
             }
             "ktouch" => {
@@ -100,11 +100,11 @@ impl Shell {
                     let id: i32 = id.parse().unwrap_or_else(|_| id.bytes().map(|b| b as i32).sum::<i32>() + 1000);
                     let (x, y) = (x.parse().unwrap_or(0.0), y.parse().unwrap_or(0.0));
                     let t = match kind {
-                        "down" => Some(taunix_wl::Touch::Down { id, x, y }),
-                        "move" => Some(taunix_wl::Touch::Move { id, x, y }),
+                        "down" => Some(taunus_wl::Touch::Down { id, x, y }),
+                        "move" => Some(taunus_wl::Touch::Move { id, x, y }),
                         "up" => {
-                            self.kbd_touch(taunix_wl::Touch::Move { id, x, y });
-                            Some(taunix_wl::Touch::Up { id })
+                            self.kbd_touch(taunus_wl::Touch::Move { id, x, y });
+                            Some(taunus_wl::Touch::Up { id })
                         }
                         _ => None,
                     };
@@ -129,7 +129,7 @@ impl Shell {
             "home" if !self.in_setup() => self.go_home(false),
             "recents" if !self.in_setup() => self.show_recents(),
             _ => {
-                eprintln!("taunix-shell: unknown command {data:?}");
+                eprintln!("taunus-shell: unknown command {data:?}");
                 return "unknown command\n".into();
             }
         }
@@ -139,17 +139,17 @@ impl Shell {
 
 /// The control socket: one plain-text command per connection, the answer (if any) goes back.
 pub fn listen() {
-    let path = taunix_core::paths::control_socket();
+    let path = taunus_core::paths::control_socket();
     let _ = std::fs::remove_file(&path);
     let listener = match std::os::unix::net::UnixListener::bind(&path) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("taunix-shell: control socket {}: {e}", path.display());
+            eprintln!("taunus-shell: control socket {}: {e}", path.display());
             return;
         }
     };
     std::thread::Builder::new()
-        .name("taunix-control".into())
+        .name("taunus-control".into())
         .spawn(move || {
             use std::io::{Read, Write};
             for conn in listener.incoming() {
@@ -181,18 +181,18 @@ pub fn listen() {
         .ok();
 }
 
-/// Programs ask here for a proof that the user knows the passcode (taunix_core::attest): "PURPOSE NONCE\n". The
+/// Programs ask here for a proof that the user knows the passcode (taunus_core::attest): "PURPOSE NONCE\n". The
 /// passcode screen opens; the answer is the signed token, "denied" or an error word. Each request waits in its own thread.
 pub fn listen_auth() {
     use std::io::{BufRead, BufReader, Read, Write};
-    let path = taunix_core::attest::request_socket();
+    let path = taunus_core::attest::request_socket();
     let _ = std::fs::remove_file(&path);
     let Ok(listener) = std::os::unix::net::UnixListener::bind(&path) else {
-        eprintln!("taunix-shell: auth socket {}: cannot bind", path.display());
+        eprintln!("taunus-shell: auth socket {}: cannot bind", path.display());
         return;
     };
     std::thread::Builder::new()
-        .name("taunix-auth".into())
+        .name("taunus-auth".into())
         .spawn(move || {
             for conn in listener.incoming() {
                 let Ok(conn) = conn else { continue };
@@ -208,7 +208,7 @@ pub fn listen_auth() {
                         let _ = writeln!(conn, "bad request");
                         return;
                     };
-                    if !taunix_core::attest::purpose_ok(purpose) || !taunix_core::attest::nonce_ok(nonce) {
+                    if !taunus_core::attest::purpose_ok(purpose) || !taunus_core::attest::nonce_ok(nonce) {
                         let _ = writeln!(conn, "bad purpose or nonce");
                         return;
                     }
@@ -241,7 +241,7 @@ fn peer_name(s: &std::os::unix::net::UnixStream) -> String {
 /// CLI: send one command to the running shell and print the answer.
 pub fn client(cmd: &str) -> ! {
     use std::io::{Read, Write};
-    let path = taunix_core::paths::control_socket();
+    let path = taunus_core::paths::control_socket();
     match std::os::unix::net::UnixStream::connect(&path) {
         Ok(mut s) => {
             let _ = s.write_all(cmd.as_bytes());
@@ -253,7 +253,7 @@ pub fn client(cmd: &str) -> ! {
             std::process::exit(0)
         }
         Err(_) => {
-            eprintln!("taunix-shell is not running");
+            eprintln!("taunus-shell is not running");
             std::process::exit(1)
         }
     }

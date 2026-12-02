@@ -1,6 +1,6 @@
 //! A one-window Wayland compositor that lives inside a Slint app.
 //!
-//! The web engine (taunix-webview: GTK4 + WebKitGTK) connects to it as a normal Wayland client. Its window is
+//! The web engine (taunus-webview: GTK4 + WebKitGTK) connects to it as a normal Wayland client. Its window is
 //! "fullscreen" at the size of the Slint element; every commit is composed (toplevel, subsurfaces, popups such as
 //! <select> lists) into one RGBA picture that goes to Slint. Touch, pointer and keys come back the other way, and
 //! text-input-v3 tells when a text field on the page has focus (so the host can raise the on-screen keyboard).
@@ -307,12 +307,12 @@ impl St {
     }
 
     fn type_char(&mut self, c: char) {
-        let Some((code, mods)) = taunix_kbd::keys_for(c) else { return };
+        let Some((code, mods)) = taunus_kbd::keys_for(c) else { return };
         let mut held = vec![];
-        if mods & taunix_kbd::SHIFT != 0 {
+        if mods & taunus_kbd::SHIFT != 0 {
             held.push(42); // KEY_LEFTSHIFT
         }
-        if mods & taunix_kbd::ALTGR != 0 {
+        if mods & taunus_kbd::ALTGR != 0 {
             held.push(100); // KEY_RIGHTALT
         }
         for k in &held {
@@ -389,12 +389,12 @@ impl St {
     }
 }
 
-/// TAUNIX_WEB_DUMP=/path.png: the composed picture, at most once a second and always the newest one in the end
+/// TAUNUS_WEB_DUMP=/path.png: the composed picture, at most once a second and always the newest one in the end
 /// (debugging without a screen). Written on its own thread.
 fn dump(buf: &SharedPixelBuffer<Rgba8Pixel>) {
     static TX: std::sync::OnceLock<Option<std::sync::mpsc::Sender<SharedPixelBuffer<Rgba8Pixel>>>> = std::sync::OnceLock::new();
     let tx = TX.get_or_init(|| {
-        let path = std::env::var_os("TAUNIX_WEB_DUMP")?;
+        let path = std::env::var_os("TAUNUS_WEB_DUMP")?;
         let (tx, rx) = std::sync::mpsc::channel::<SharedPixelBuffer<Rgba8Pixel>>();
         std::thread::spawn(move || {
             while let Ok(mut buf) = rx.recv() {
@@ -403,8 +403,8 @@ fn dump(buf: &SharedPixelBuffer<Rgba8Pixel>) {
                     buf = b;
                 }
                 let rgb: Vec<u8> = buf.as_bytes().chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
-                let img = taunix_wallpaper::Image { w: buf.width() as usize, h: buf.height() as usize, rgb };
-                let _ = taunix_wallpaper::write_png(&img, std::path::Path::new(&path));
+                let img = taunus_wallpaper::Image { w: buf.width() as usize, h: buf.height() as usize, rgb };
+                let _ = taunus_wallpaper::write_png(&img, std::path::Path::new(&path));
             }
         });
         Some(tx)
@@ -537,7 +537,7 @@ fn copy_buffer(s: &WlSurface, b: &wl_buffer::WlBuffer) {
         Ok(px) => PIXELS.with(|p| {
             p.borrow_mut().insert(s.id(), px);
         }),
-        Err(e) => eprintln!("taunix-browser: buffer: {e:?} (only wl_shm is supported)"),
+        Err(e) => eprintln!("taunus-browser: buffer: {e:?} (only wl_shm is supported)"),
     }
 }
 
@@ -751,12 +751,12 @@ fn run(size: (i32, i32), out: Box<dyn FnMut(Out) + Send>, rx: Channel<Cmd>, read
     let dh = display.handle();
 
     static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    let name = format!("taunix-web-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    let name = format!("taunus-web-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
     let socket = ListeningSocketSource::with_name(&name).map_err(|e| e.to_string())?;
     lp.handle()
         .insert_source(socket, |stream, _, st: &mut St| {
             if let Err(e) = st.dh.insert_client(stream, Arc::new(ClientState::default())) {
-                eprintln!("taunix-browser: client: {e}");
+                eprintln!("taunus-browser: client: {e}");
             }
         })
         .map_err(|e| e.to_string())?;
@@ -791,7 +791,7 @@ fn run(size: (i32, i32), out: Box<dyn FnMut(Out) + Send>, rx: Channel<Cmd>, read
 
     let output = Output::new(
         "web".into(),
-        PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: "Taunix".into(), model: "WebView".into() },
+        PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: "Taunus".into(), model: "WebView".into() },
     );
     output.create_global::<St>(&dh);
     let mode = Mode { size: size.into(), refresh: 60_000 };
@@ -826,9 +826,9 @@ fn run(size: (i32, i32), out: Box<dyn FnMut(Out) + Send>, rx: Channel<Cmd>, read
         out,
         quit: false,
     };
-    // the on-screen keyboard's layout: what taunix_kbd::keys_for answers for
-    if let Err(e) = keyboard.set_keymap_from_string(&mut st, taunix_kbd::KEYMAP.to_string()) {
-        eprintln!("taunix-browser: keymap: {e:?}");
+    // the on-screen keyboard's layout: what taunus_kbd::keys_for answers for
+    if let Err(e) = keyboard.set_keymap_from_string(&mut st, taunus_kbd::KEYMAP.to_string()) {
+        eprintln!("taunus-browser: keymap: {e:?}");
     }
     let _ = &st.seat;
     let _ = ready.send(Ok(name));

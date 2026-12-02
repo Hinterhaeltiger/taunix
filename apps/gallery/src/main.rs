@@ -1,11 +1,11 @@
-//! taunix-gallery [--seed N] [--shot DIR [--form-factor tv]]: every widget, arranged like the real screens, with the colours of a
+//! taunus-gallery [--seed N] [--shot DIR [--form-factor tv]]: every widget, arranged like the real screens, with the colours of a
 //! freshly rendered wallpaper. The toolbar switches pages, renders a new wallpaper and cycles the
 //! text size. Does not touch settings.json. On the device it is an app of debug builds only (xtask).
-taunix_i18n::load!();
+taunus_i18n::load!();
 use slint::ComponentHandle;
-use taunix_theme::Look;
-use taunix_core::settings::TEXT_STEPS;
-use taunix_wallpaper as wp;
+use taunus_theme::Look;
+use taunus_core::settings::TEXT_STEPS;
+use taunus_wallpaper as wp;
 
 slint::include_modules!();
 
@@ -30,11 +30,11 @@ fn apply(ui: &Gallery, seed: u64, res: Loaded) {
     match res {
         Ok((look, ms)) => {
             let scale = ui.global::<Theme>().get_text_scale(); // the toolbar's text size, not settings.json
-            taunix_theme::apply!(ui.global::<Theme>(), &look);
+            taunus_theme::apply!(ui.global::<Theme>(), &look);
             ui.global::<Theme>().set_text_scale(scale);
-            ui.set_info(taunix_i18n::t!("gallery.info", seed, ms, wp::hex(look.scheme.accent)).into());
+            ui.set_info(taunus_i18n::t!("gallery.info", seed, ms, wp::hex(look.scheme.accent)).into());
         }
-        Err(e) => ui.set_info(taunix_i18n::t!("gallery.wallpaper-error", e).into()),
+        Err(e) => ui.set_info(taunus_i18n::t!("gallery.wallpaper-error", e).into()),
     }
 }
 
@@ -64,7 +64,7 @@ fn shots(dir: &std::path::Path, seed: u64, step: usize, tv: bool) -> Result<(), 
     slint::platform::set_platform(Box::new(P(win.clone()))).map_err(|e| format!("{e:?}"))?;
     win.set_size(slint::PhysicalSize::new(w, h));
     let ui = Gallery::new()?;
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     ui.global::<Theme>().set_text_scale(TEXT_STEPS[step.min(4)].1);
     ui.set_text_step(step.min(4) as i32);
     apply(&ui, seed, render(seed));
@@ -107,24 +107,24 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     if let Some(dir) = shot {
         if let Err(e) = shots(&dir, seed.unwrap_or_else(random_seed), step, tv) {
-            eprintln!("taunix-gallery: {e}");
+            eprintln!("taunus-gallery: {e}");
             std::process::exit(1);
         }
         return Ok(());
     }
     let no_display = std::env::var_os("WAYLAND_DISPLAY").is_none() && std::env::var_os("DISPLAY").is_none();
-    let use_fb = fb || (no_display && taunix_fb::available());
+    let use_fb = fb || (no_display && taunus_fb::available());
     if use_fb {
-        taunix_fb::init()?;
+        taunus_fb::init()?;
     }
     let ui = Gallery::new()?;
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     if !use_fb {
-        slint::set_xdg_app_id("org.taunix.Gallery")?;
+        slint::set_xdg_app_id("org.taunus.Gallery")?;
     }
-    taunix_theme::attach!(ui);
-    taunix_devtools::register("main", &ui);
-    taunix_devtools::serve("taunix-gallery");
+    taunus_theme::attach!(ui);
+    taunus_devtools::register("main", &ui);
+    taunus_devtools::serve("taunus-gallery");
     let set_step = {
         let weak = ui.as_weak();
         move |s: i32| {
@@ -145,7 +145,7 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
     // the camera runs only while its page is shown
-    let camera = std::cell::RefCell::new(None::<taunix_camera::Viewfinder>);
+    let camera = std::cell::RefCell::new(None::<taunus_camera::Viewfinder>);
     {
         let weak = ui.as_weak();
         ui.on_page_changed(move |page| {
@@ -156,12 +156,12 @@ fn main() -> Result<(), slint::PlatformError> {
             *camera.borrow_mut() = None; // stops the old one first
             if on {
                 let weak = weak.clone();
-                *camera.borrow_mut() = Some(taunix_camera::Viewfinder::start(move |state, frame| {
+                *camera.borrow_mut() = Some(taunus_camera::Viewfinder::start(move |state, frame| {
                     let Some(ui) = weak.upgrade() else { return };
-                    if let taunix_camera::State::Error(e) = &state {
+                    if let taunus_camera::State::Error(e) = &state {
                         ui.set_camera_message(e.into());
                     }
-                    ui.set_camera_state(taunix_camera::view_state!(CameraState, state));
+                    ui.set_camera_state(taunus_camera::view_state!(CameraState, state));
                     if let Some(f) = frame {
                         ui.set_camera_frame(f);
                     }
@@ -171,11 +171,11 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     load(&ui, seed.unwrap_or_else(random_seed));
     let weak = ui.as_weak();
-    let _fps = taunix_perf::attach(ui.window(), "gallery", move |t| {
+    let _fps = taunus_perf::attach(ui.window(), "gallery", move |t| {
         if let Some(ui) = weak.upgrade() {
             ui.set_fps(t);
         }
     });
-    eprintln!("taunix-gallery: fps log {}", taunix_perf::log_path("gallery").display());
+    eprintln!("taunus-gallery: fps log {}", taunus_perf::log_path("gallery").display());
     ui.run()
 }

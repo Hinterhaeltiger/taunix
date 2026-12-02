@@ -1,8 +1,8 @@
 //! The device profile: every fact about the hardware the apps and services use (display, keys, storage, USB,
 //! audio, camera). One TOML file per device (devices/<id>/device.toml in the source tree), shipped in the image as
-//! /usr/share/taunix/device.toml; nothing else in the programs is specific to a device.
+//! /usr/share/taunus/device.toml; nothing else in the programs is specific to a device.
 //!
-//! `get()` reads it once per process. `$TAUNIX_DEVICE_PROFILE` points elsewhere (PC previews, tests).
+//! `get()` reads it once per process. `$TAUNUS_DEVICE_PROFILE` points elsewhere (PC previews, tests).
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -11,9 +11,9 @@ mod form;
 pub use form::FormFactor;
 
 /// Where the image has the profile.
-pub const PATH: &str = "/usr/share/taunix/device.toml";
+pub const PATH: &str = "/usr/share/taunus/device.toml";
 /// Overrides PATH.
-pub const ENV: &str = "TAUNIX_DEVICE_PROFILE";
+pub const ENV: &str = "TAUNUS_DEVICE_PROFILE";
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -50,7 +50,7 @@ pub struct Display {
     pub refresh: Option<Refresh>,
 }
 
-/// A file with the refresh rate in Hz: anyone reads it, root (taunix-hwd) writes it.
+/// A file with the refresh rate in Hz: anyone reads it, root (taunus-hwd) writes it.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Refresh {
@@ -125,11 +125,11 @@ pub struct Camera {
     /// i2c drivers of the camera sensors (runtime PM "active" = streaming)
     #[serde(default)]
     pub sensor_drivers: Vec<String>,
-    /// the viewfinder (taunix-camera); None = no camera apps can use
+    /// the viewfinder (taunus-camera); None = no camera apps can use
     pub capture: Option<Capture>,
 }
 
-/// A raw Bayer capture path without ISP: sensor → receiver → video node. taunix-camera sets every pad to the
+/// A raw Bayer capture path without ISP: sensor → receiver → video node. taunus-camera sets every pad to the
 /// sensor's mode, captures 10-bit packed Bayer and does demosaicing, white balance and exposure itself.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -258,7 +258,7 @@ impl Profile {
     }
 }
 
-/// The profile's path: $TAUNIX_DEVICE_PROFILE or PATH.
+/// The profile's path: $TAUNUS_DEVICE_PROFILE or PATH.
 pub fn path() -> PathBuf {
     std::env::var_os(ENV).filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| PATH.into())
 }

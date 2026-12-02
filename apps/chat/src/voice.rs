@@ -1,4 +1,4 @@
-//! Tell taunix-voice (wake word / speech recognition daemon) when our language model is in memory:
+//! Tell taunus-voice (wake word / speech recognition daemon) when our language model is in memory:
 //! it unloads speech recognition meanwhile and loads it again once we are gone (the connection
 //! closes with us). Protocol in session/voice/src/main.rs.
 use std::io::Write;
@@ -9,7 +9,7 @@ use std::time::Duration;
 static CONN: Mutex<Option<UnixStream>> = Mutex::new(None);
 
 fn socket() -> std::path::PathBuf {
-    taunix_core::paths::runtime_dir().join("taunix-voice.sock")
+    taunus_core::paths::runtime_dir().join("taunus-voice.sock")
 }
 
 /// "loading" | "ready" (model in memory)

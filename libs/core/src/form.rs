@@ -1,19 +1,19 @@
-//! The form factor the UI runs as (see taunix_device::FormFactor). Read once per process, so a change applies
-//! after a restart: $TAUNIX_FORM_FACTOR (PC previews, tests), else the Developer override in settings.json,
+//! The form factor the UI runs as (see taunus_device::FormFactor). Read once per process, so a change applies
+//! after a restart: $TAUNUS_FORM_FACTOR (PC previews, tests), else the Developer override in settings.json,
 //! else the device profile, else tab.
 use crate::settings::Settings;
 use std::sync::OnceLock;
-pub use taunix_device::FormFactor;
+pub use taunus_device::FormFactor;
 
 /// Overrides everything else ("tab" or "tv").
-pub const ENV: &str = "TAUNIX_FORM_FACTOR";
+pub const ENV: &str = "TAUNUS_FORM_FACTOR";
 
 /// This process's form factor.
 pub fn form_factor() -> FormFactor {
     static F: OnceLock<FormFactor> = OnceLock::new();
     *F.get_or_init(|| {
         let env = std::env::var(ENV).ok();
-        let profile = taunix_device::get().ok().map(|p| p.form_factor);
+        let profile = taunus_device::get().ok().map(|p| p.form_factor);
         resolve(env.as_deref(), Settings::load().form_factor_override(), profile)
     })
 }
@@ -21,7 +21,7 @@ pub fn form_factor() -> FormFactor {
 /// What a process started now would run as with the Developer override `setting` (None: the device's own).
 pub fn after_restart(setting: Option<FormFactor>) -> FormFactor {
     let env = std::env::var(ENV).ok();
-    resolve(env.as_deref(), setting, taunix_device::get().ok().map(|p| p.form_factor))
+    resolve(env.as_deref(), setting, taunus_device::get().ok().map(|p| p.form_factor))
 }
 
 /// The first that is set wins; anything unknown counts as unset.

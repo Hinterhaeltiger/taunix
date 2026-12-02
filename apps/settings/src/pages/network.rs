@@ -1,9 +1,9 @@
-//! Wi-Fi and Bluetooth, over the `taunix-net` worker (iwd / BlueZ on D-Bus). The worker thread reports
+//! Wi-Fi and Bluetooth, over the `taunus-net` worker (iwd / BlueZ on D-Bus). The worker thread reports
 //! with events; they are turned into list rows on the UI thread.
 use crate::{Backend, NetRow, SettingsWindow};
 use slint::{ComponentHandle, ModelRc, VecModel};
-use taunix_i18n::t;
-use taunix_net::{self as net, Event, Status};
+use taunus_i18n::t;
+use taunus_net::{self as net, Event, Status};
 
 /// 0..3 bars from dBm (the same thresholds the Python Settings used).
 pub fn signal_level(dbm: f32) -> i32 {
@@ -158,7 +158,7 @@ pub fn connect(ui: &SettingsWindow) -> net::Net {
     });
     let n = handle_net.clone();
     b.on_bt_tap(move |path| n.bt_toggle(&path));
-    let name = taunix_device::get().map(|p| p.name.clone()).unwrap_or_else(|_| "Taunix".into());
+    let name = taunus_device::get().map(|p| p.name.clone()).unwrap_or_else(|_| "Taunus".into());
     b.set_bt_name(name.as_str().into());
     let n = handle_net.clone();
     b.on_set_bt_visible(move |on| n.bt_visible(on, &name));

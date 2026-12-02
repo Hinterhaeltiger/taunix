@@ -3,22 +3,22 @@ use super::passcode_flow::{Flow, Kind, Outcome};
 use crate::{Backend, LockApp, SettingsWindow};
 use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
-use taunix_i18n::t;
+use taunus_i18n::t;
 use std::rc::Rc;
-use taunix_core::authd::{self, Status};
-use taunix_core::passcode;
-use taunix_core::settings::{Settings, APP_LOCK_APPS};
+use taunus_core::authd::{self, Status};
+use taunus_core::passcode;
+use taunus_core::settings::{Settings, APP_LOCK_APPS};
 
 type Shared = Rc<RefCell<Option<Flow>>>;
 
 thread_local! {
-    /// what taunix-authd (the only holder of the passcode) last said
+    /// what taunus-authd (the only holder of the passcode) last said
     static KNOWN: Cell<Option<Status>> = const { Cell::new(None) };
 }
 
 /// Ask the service again.
 fn reload() {
-    let st = authd::status().map_err(|e| eprintln!("taunix-settings: passcode status: {e}")).ok();
+    let st = authd::status().map_err(|e| eprintln!("taunus-settings: passcode status: {e}")).ok();
     KNOWN.with(|k| k.set(st));
 }
 
@@ -83,7 +83,7 @@ fn save(old: Option<&str>, new: Option<&str>) -> Result<(), String> {
         Ok("wrong") => Err(t!("security.not-saved")),
         Ok(w) if w.starts_with("wait ") => Err(wait_message(w)),
         _ => {
-            eprintln!("taunix-settings: passcode: {r:?}");
+            eprintln!("taunus-settings: passcode: {r:?}");
             Err(t!("security.could-not-save"))
         }
     }

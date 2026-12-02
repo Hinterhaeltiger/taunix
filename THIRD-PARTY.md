@@ -1,6 +1,6 @@
 # Third-party material
 
-Taunix is GPL-3.0-or-later (`LICENSE`). These parts come from others and keep their own licenses.
+Taunus is GPL-3.0-or-later (`LICENSE`). These parts come from others and keep their own licenses.
 
 ## In this repository
 
@@ -9,7 +9,7 @@ Taunix is GPL-3.0-or-later (`LICENSE`). These parts come from others and keep th
 | Inter font; the boot screen's text bitmaps and wordmark are rendered with it | `libs/theme/slint/fonts/`, `system/splash/assets/` | SIL Open Font License 1.1 (`libs/theme/slint/fonts/OFL.txt`) |
 | Material Symbols Rounded icons | `libs/theme/slint/icons/` | Apache-2.0 (`libs/theme/slint/icons/LICENSE`) |
 | `whisper.h` from whisper.cpp | `session/voice/csrc/` | MIT, applies to that header only (`session/voice/csrc/LICENSE.whisper`) |
-| Wayland protocol descriptions (wayland-protocols, wlr-protocols) | `image/rootfs/usr/local/share/taunix/*.xml` | their authors' permissive licenses, see the notices in the files and the upstream projects |
+| Wayland protocol descriptions (wayland-protocols, wlr-protocols) | `image/rootfs/usr/local/share/taunus/*.xml` | their authors' permissive licenses, see the notices in the files and the upstream projects |
 
 ## Used by builds, not in this repository
 

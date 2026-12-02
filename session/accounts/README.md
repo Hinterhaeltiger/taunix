@@ -1,4 +1,4 @@
-# taunix-accountsd
+# taunus-accountsd
 
 User daemon for the online services: it keeps the accounts, syncs calendars every 15 minutes into a local cache and
 answers assistant questions.
@@ -13,10 +13,10 @@ answers assistant questions.
 | `homeassistant` | Home Assistant | URL and long-lived token |
 | `claude` | Claude (Anthropic API) | API key |
 
-Accounts are stored in `~/.config/taunix/accounts.json` (mode 600). Secrets never leave the daemon; clients get a
+Accounts are stored in `~/.config/taunus/accounts.json` (mode 600). Secrets never leave the daemon; clients get a
 public view only.
 
-Socket: `$XDG_RUNTIME_DIR/taunix-accountsd.sock`, JSON lines. The protocol is described at the top of `src/main.rs`.
+Socket: `$XDG_RUNTIME_DIR/taunus-accountsd.sock`, JSON lines. The protocol is described at the top of `src/main.rs`.
 
 Google sign-in needs an OAuth client in `build.conf` at build time (see `build.conf.example`). Without it, Google is
 greyed out in Settings.

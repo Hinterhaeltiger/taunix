@@ -1,10 +1,10 @@
-//! tdtd: Taunix debug daemon. Started by taunix-shell only while developer mode is on, as the
+//! tdtd: Taunus debug daemon. Started by taunus-shell only while developer mode is on, as the
 //! session user. Listens on the USB link (172.16.42.1) and serves tdt: shell, exec, screenshots,
-//! touch input, remote control, file transfer. Unknown hosts are authorised by a popup on the device (taunix-shell).
+//! touch input, remote control, file transfer. Unknown hosts are authorised by a popup on the device (taunus-shell).
 //!
 //! `tdtd --root` is the second instance for rooted debugging (OpenRC service tdtd-root, started and stopped by
-//! taunix-authd): same protocol on ROOT_PORT, but it never asks anyone and reads nothing the session user can
-//! write. It serves only the computers in the authorization taunix-authd wrote (/run/taunix-rootdebug: `expires`,
+//! taunus-authd): same protocol on ROOT_PORT, but it never asks anyone and reads nothing the session user can
+//! write. It serves only the computers in the authorization taunus-authd wrote (/run/taunus-rootdebug: `expires`,
 //! `key` lines, root's file), until it runs out. Release builds: only over USB (bound to usb0, never a connection
 //! from the device itself). Debug builds (feature `debug-build`): every network. No screenshots, touch input or
 //! remote control in this mode.
@@ -38,15 +38,15 @@ static AUTH: OnceLock<PathBuf> = OnceLock::new();
 /// Built with BUILD_TYPE=debug: the root daemon listens on every network.
 const DEBUG_BUILD: bool = cfg!(feature = "debug-build");
 /// Printed at the start: `cargo xtask check` finds the build type in the binary.
-const BUILD_MARK: &str = if DEBUG_BUILD { "taunix-build-type=debug" } else { "taunix-build-type=release" };
-const AUTH_FILE: &str = "/run/taunix-rootdebug";
+const BUILD_MARK: &str = if DEBUG_BUILD { "taunus-build-type=debug" } else { "taunus-build-type=release" };
+const AUTH_FILE: &str = "/run/taunus-rootdebug";
 /// The session user (whose shell knows whether the device is locked).
 const SESSION_USER: &str = "pad";
-/// The USB network (taunix-usb): the only way in for the root daemon of a release build.
+/// The USB network (taunus-usb): the only way in for the root daemon of a release build.
 const USB_IFACE: &str = "usb0";
 
 fn config_dir() -> PathBuf {
-    CONFIG.get().cloned().unwrap_or_else(|| keys::config_dir("taunix"))
+    CONFIG.get().cloned().unwrap_or_else(|| keys::config_dir("taunus"))
 }
 
 fn root_mode() -> bool {
@@ -68,7 +68,7 @@ fn device_key_file() -> PathBuf {
     }
 }
 
-/// The root daemon's authorization (written by taunix-authd): expiry (0 = never) and the allowed keys. Only a file
+/// The root daemon's authorization (written by taunus-authd): expiry (0 = never) and the allowed keys. Only a file
 /// of root (or of this daemon's own user, for the tests) that nobody else may write counts.
 fn root_auth(path: &std::path::Path) -> Option<(u64, Vec<String>)> {
     use std::os::unix::fs::MetadataExt;
@@ -93,7 +93,7 @@ fn parse_auth(s: &str) -> Option<(u64, Vec<String>)> {
     Some((expires?, keys))
 }
 
-/// Seconds since boot: the clock taunix-authd stamps the expiry with (the wall clock can be stepped back).
+/// Seconds since boot: the clock taunus-authd stamps the expiry with (the wall clock can be stepped back).
 fn now() -> u64 {
     let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
     unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut t) };
@@ -210,7 +210,7 @@ fn lock_state(reply: &str) -> Option<bool> {
 /// (the root daemon as a service has none).
 fn shell_socket() -> Option<PathBuf> {
     if let Some(d) = std::env::var_os("XDG_RUNTIME_DIR") {
-        return Some(PathBuf::from(d).join("taunix-shell.sock"));
+        return Some(PathBuf::from(d).join("taunus-shell.sock"));
     }
     if !root_mode() {
         return None;
@@ -220,7 +220,7 @@ fn shell_socket() -> Option<PathBuf> {
     if pw.is_null() {
         return None;
     }
-    Some(PathBuf::from(format!("/run/user/{}/taunix-shell.sock", unsafe { (*pw).pw_uid })))
+    Some(PathBuf::from(format!("/run/user/{}/taunus-shell.sock", unsafe { (*pw).pw_uid })))
 }
 
 /// Is the device locked? Asks the shell (its control socket); None when it cannot tell.
@@ -243,7 +243,7 @@ fn ask_user(public: &[u8; 32], peer: &str) -> bool {
     let key = hex(public);
     let answer = dir.join(&key);
     let _ = fs::remove_file(&answer);
-    let sock = std::env::var("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("taunix-shell.sock"));
+    let sock = std::env::var("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("taunus-shell.sock"));
     let sent = sock
         .ok()
         .and_then(|p| UnixStream::connect(p).ok())
@@ -281,7 +281,7 @@ fn handshake(stream: &mut TcpStream, out: &Out) -> io::Result<bool> {
     }
     send(out, Kind::Proof, &keys::sign(key, &keys::device_message(role(), &public, &nonce, &client_nonce)))?;
     if root_mode() {
-        // only what taunix-authd decided; nothing the session user can write
+        // only what taunus-authd decided; nothing the session user can write
         let auth = root_auth(AUTH.get().map(PathBuf::as_path).unwrap_or(std::path::Path::new(AUTH_FILE)));
         if let Some(why) = root_refusal(auth, &hex(&public), now()) {
             send(out, Kind::Deny, why.as_bytes())?;
@@ -333,7 +333,7 @@ fn serve(mut stream: TcpStream, refuse_local: bool) -> io::Result<()> {
         match device_locked() {
             Some(false) => {}
             Some(true) => return fail(&out, "the device is locked: unlock it and try again"),
-            None => return fail(&out, "cannot tell whether the device is locked (taunix-shell not running?): unlock it and try again"),
+            None => return fail(&out, "cannot tell whether the device is locked (taunus-shell not running?): unlock it and try again"),
         }
     }
     match verb {
@@ -388,7 +388,7 @@ fn serve(mut stream: TcpStream, refuse_local: bool) -> io::Result<()> {
             // answer first: the connection would not survive the command
             finish(&out, 0)?;
             std::thread::sleep(Duration::from_millis(300));
-            // root directly, the session user through taunix-hwd
+            // root directly, the session user through taunus-hwd
             let cmd = if verb == "reboot" { "/usr/local/bin/reboot" } else { "/usr/local/bin/poweroff" };
             let mut c = Command::new(cmd);
             if recovery {
@@ -752,7 +752,7 @@ fn main() {
     let refuse_local = root_mode() && !loopback;
     let iface = if usb_only {
         Some(iface.unwrap_or_else(|| {
-            fs::read_to_string("/run/taunix-usb.if")
+            fs::read_to_string("/run/taunus-usb.if")
                 .ok()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
@@ -762,7 +762,7 @@ fn main() {
         None
     };
     if !root_mode() && !service {
-        // die with taunix-shell: developer mode is the shell's to switch (OpenRC services stay up on their own)
+        // die with taunus-shell: developer mode is the shell's to switch (OpenRC services stay up on their own)
         unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) };
     }
     eprintln!("tdtd {}{} starting on {bind}{} ({})", env!("CARGO_PKG_VERSION"), if root_mode() { " (root)" } else { "" },

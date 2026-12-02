@@ -1,5 +1,5 @@
 [package]
-name = "taunix-fb"
+name = "taunus-fb"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 slint = { workspace = true, features = ["renderer-software", "software-renderer-path", "software-renderer-systemfonts"] }
-taunix-device = { path = "../device" }
+taunus-device = { path = "../device" }
 wayland-client = "0.31"
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 libc = "0.2"

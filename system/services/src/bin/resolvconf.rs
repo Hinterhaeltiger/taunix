@@ -4,7 +4,7 @@
 //!   resolvconf -u        merge again
 use std::io::Read;
 use std::path::Path;
-use taunix_system::resolv::{self, Cmd, DIR};
+use taunus_system::resolv::{self, Cmd, DIR};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -39,7 +39,7 @@ fn main() {
         })
         .unwrap_or_default();
     if let Some(text) = resolv::merge(&entries) {
-        if let Err(e) = taunix_system::write_atomic(Path::new("/etc/resolv.conf"), text.as_bytes(), 0o644) {
+        if let Err(e) = taunus_system::write_atomic(Path::new("/etc/resolv.conf"), text.as_bytes(), 0o644) {
             eprintln!("resolvconf: /etc/resolv.conf: {e}");
             std::process::exit(1)
         }

@@ -3,9 +3,9 @@
 //!
 //! ```ignore
 //!     let weak = ui.as_weak();
-//!     let cam = taunix_camera::Viewfinder::start(move |state, frame| {
+//!     let cam = taunus_camera::Viewfinder::start(move |state, frame| {
 //!         if let Some(ui) = weak.upgrade() {
-//!             ui.set_camera_state(taunix_camera::view_state!(CameraState, state));
+//!             ui.set_camera_state(taunus_camera::view_state!(CameraState, state));
 //!             if let Some(f) = frame { ui.set_camera_frame(f); }
 //!         }
 //!     });
@@ -23,7 +23,7 @@ use slint::{Image, Rgb8Pixel, SharedPixelBuffer};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
-use taunix_device::Capture;
+use taunus_device::Capture;
 
 /// What the viewfinder shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,7 +80,7 @@ impl Viewfinder {
     pub fn start(sink: impl Fn(State, Option<Image>) + Send + Sync + 'static) -> Viewfinder {
         let shared: Arc<Shared> = Arc::default();
         let hwd = Arc::new(Mutex::new(None));
-        let capture = taunix_device::get().ok().and_then(|p| p.camera.capture.clone());
+        let capture = taunus_device::get().ok().and_then(|p| p.camera.capture.clone());
         let (sh, h) = (shared.clone(), hwd.clone());
         let sink: Sink = Arc::new(sink);
         let thread = std::thread::Builder::new()
@@ -162,7 +162,7 @@ impl Worker {
         while self.allowed(sh) {
             self.send(State::Starting, None);
             if let Err(e) = self.stream(sh, c) {
-                eprintln!("taunix-camera: {e}");
+                eprintln!("taunus-camera: {e}");
                 self.send(State::Error(e), None);
                 let g = sh.0.lock().unwrap();
                 let _ = sh.1.wait_timeout_while(g, RETRY, |f| !f.stop);

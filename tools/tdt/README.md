@@ -1,6 +1,6 @@
 # tdt
 
-Taunix debug tool, like adb. Two programs from one crate:
+Taunus debug tool, like adb. Two programs from one crate:
 
 | Program | Runs on | What it is |
 |---|---|---|
@@ -27,7 +27,7 @@ It needs developer mode on the device (Settings > About > tap the device name 5 
 
 - The computer has an ed25519 key; a new one must be allowed on the device.
 - Each daemon has its own key, which the PC pins in `~/.config/tdt/known_hosts`. If it changes, `tdt` refuses.
-- The root daemon serves only computers listed in the authorization `taunix-authd` writes. No screenshots, input or
+- The root daemon serves only computers listed in the authorization `taunus-authd` writes. No screenshots, input or
   remote control there. Release builds: USB only.
 
 The protocol is in `src/proto.rs`.

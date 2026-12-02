@@ -1,9 +1,9 @@
-// Every Taunix widget, arranged like the real screens, to review the look.
+// Every Taunus widget, arranged like the real screens, to review the look.
 import {
     Theme, Icon, Button, ButtonKind, IconButton, Switch, Slider, StepSlider, Segmented, TextField, Spinner, Chip,
     ListGroup, ListRow, ControlRow, PageHeader, Trailing, Glass, Wallpaper, Dialog, Hud, Toast, NavPill, AppIcon,
     PasscodePrompt, FpsOverlay, Scroller, CameraView, CameraState, TimeStepper, Focus, FocusDir, FormFactor
-} from "@taunix/index.slint";
+} from "@taunus/index.slint";
 export { Theme, CameraState, Focus, FocusDir, FormFactor }
 export { FocusGrid, FocusPanes, FocusModal, FocusRows, FocusText } from "focus-test.slint";
 
@@ -241,7 +241,7 @@ component CameraPage {
         padding: 32px;
         padding-top: 88px;
         spacing: 24px;
-        // the device's camera (taunix-camera); "No camera" on the PC
+        // the device's camera (taunus-camera); "No camera" on the PC
         CameraView { width: 720px; frame: root.frame; state: root.state; message: root.message; }
         VerticalLayout {
             spacing: 16px;

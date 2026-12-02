@@ -1,4 +1,4 @@
-//! The end of the boot screen. taunix-splash draws on the framebuffer until labwc takes the screen, and labwc shows
+//! The end of the boot screen. taunus-splash draws on the framebuffer until labwc takes the screen, and labwc shows
 //! black until a client draws. So the shell's first surface is a copy of the boot screen: drawn before anything else
 //! is set up, then put on top of every surface (a layer surface that changes layer lands on top of the new one). Once
 //! the lock screen (or home) is drawn with its wallpaper it completes the bar and fades into them.
@@ -6,15 +6,15 @@ use crate::{layer_of, layer_spec, make, with, Anchor, BootWindow, LayerKind, She
 use slint::ComponentHandle;
 use std::time::{Duration, Instant};
 
-/// taunix-splash's bar when labwc took over (it keeps it there): the copy goes on from there.
-const FILL: &str = "/run/taunix-splash.fill";
-/// The shell is up: taunix-splash ends. Already there = the shell restarted, there is no boot screen to continue.
-pub const READY: &str = "/tmp/taunix-ready";
+/// taunus-splash's bar when labwc took over (it keeps it there): the copy goes on from there.
+const FILL: &str = "/run/taunus-splash.fill";
+/// The shell is up: taunus-splash ends. Already there = the shell restarted, there is no boot screen to continue.
+pub const READY: &str = "/tmp/taunus-ready";
 /// Leaves by then even if the wallpaper or the auth service have not answered.
 const LATEST: Duration = Duration::from_secs(4);
 
 pub struct Boot {
-    /// when the wallpaper came (it cross-fades in for taunix_theme::fade::WALLPAPER)
+    /// when the wallpaper came (it cross-fades in for taunus_theme::fade::WALLPAPER)
     pub look: Option<Instant>,
     started: Instant,
     finishing: bool,
@@ -33,7 +33,7 @@ pub fn first_frame() -> Option<BootWindow> {
         return None;
     }
     // the top layer for now: overlay surfaces created later would stack above it (see on_top)
-    let w = make(layer_spec(LayerKind::Top, Anchor::all(), "taunix-boot"), BootWindow::new);
+    let w = make(layer_spec(LayerKind::Top, Anchor::all(), "taunus-boot"), BootWindow::new);
     let fill = std::fs::read_to_string(FILL).ok().and_then(|s| s.trim().parse::<f32>().ok()).unwrap_or(0.9);
     w.set_fill(fill.clamp(0.0, 0.99));
     let _ = w.show();
@@ -47,11 +47,11 @@ pub fn first_frame() -> Option<BootWindow> {
         }
     });
     if let Err(e) = slint::run_event_loop_until_quit() {
-        eprintln!("taunix-shell: boot screen: {e}");
+        eprintln!("taunus-shell: boot screen: {e}");
     }
     // uptime: against labwc's start (/proc/<pid>/stat) it tells how long the screen was black
     let up = std::fs::read_to_string("/proc/uptime").unwrap_or_default();
-    eprintln!("taunix-shell: boot screen up after {} ms (uptime {})", since.elapsed().as_millis(), up.split_whitespace().next().unwrap_or("?"));
+    eprintln!("taunus-shell: boot screen up after {} ms (uptime {})", since.elapsed().as_millis(), up.split_whitespace().next().unwrap_or("?"));
     Some(w)
 }
 
@@ -87,7 +87,7 @@ impl Shell {
         if known {
             self.lock_tick(); // no passcode: the lock goes before anyone sees it
         }
-        let wallpaper_in = self.boot.look.is_some_and(|t| t.elapsed() >= taunix_theme::fade::WALLPAPER);
+        let wallpaper_in = self.boot.look.is_some_and(|t| t.elapsed() >= taunus_theme::fade::WALLPAPER);
         if !(known && wallpaper_in) && self.boot.started.elapsed() < LATEST {
             return;
         }
@@ -109,7 +109,7 @@ impl Shell {
                     let _ = w.hide();
                 }
                 sh.boot._timers.clear();
-                eprintln!("taunix-shell: boot screen done after {} ms", sh.boot.started.elapsed().as_millis());
+                eprintln!("taunus-shell: boot screen done after {} ms", sh.boot.started.elapsed().as_millis());
             });
             let _ = std::fs::write(READY, "");
         });

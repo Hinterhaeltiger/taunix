@@ -16,7 +16,7 @@ pub fn setup(dir: &str) -> Result<(), Box<dyn std::error::Error>> {
     slint::platform::set_platform(Box::new(P(win.clone()))).map_err(|e| format!("{e:?}"))?;
     win.set_size(slint::PhysicalSize::new(w, h));
     let ui = SettingsWindow::new()?;
-    taunix_theme::follow_language();
+    taunus_theme::follow_language();
     let b = ui.global::<Backend>();
     b.set_setup(true);
     b.set_setup_count(3);
@@ -24,7 +24,7 @@ pub fn setup(dir: &str) -> Result<(), Box<dyn std::error::Error>> {
     b.set_setup_page(-1);
     b.set_wifi_on(true);
     b.set_wifi_status("Not connected".into());
-    b.set_setup_title("Welcome to Taunix".into());
+    b.set_setup_title("Welcome to Taunus".into());
     b.set_setup_sub("Let’s get your device ready: Wi-Fi, the screen and a passcode. It only takes a minute. All of it can be changed later in Settings.".into());
     b.set_setup_next_label("Set Up".into());
     b.set_text_step(1);
@@ -43,7 +43,7 @@ pub fn setup(dir: &str) -> Result<(), Box<dyn std::error::Error>> {
         let rgb: Vec<u8> = buf.iter().flat_map(|p| [p.r, p.g, p.b]).collect();
         let _ = ui;
         std::fs::create_dir_all(dir)?;
-        taunix_wallpaper::write_png(&taunix_wallpaper::Image { w: w as usize, h: h as usize, rgb }, &std::path::Path::new(dir).join(format!("{name}.png")))?;
+        taunus_wallpaper::write_png(&taunus_wallpaper::Image { w: w as usize, h: h as usize, rgb }, &std::path::Path::new(dir).join(format!("{name}.png")))?;
         Ok(())
     };
     snap("1-welcome", &ui)?;

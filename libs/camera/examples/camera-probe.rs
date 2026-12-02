@@ -1,17 +1,17 @@
 //! On the device: stream N frames (default 90) through the profile's pipeline and the ISP, print timing,
 //! exposure and white balance. Saves no pictures.
 use std::time::Instant;
-use taunix_camera::{exposure::Exposure, isp, pipeline, v4l2};
+use taunus_camera::{exposure::Exposure, isp, pipeline, v4l2};
 
 fn main() -> Result<(), String> {
     let n: usize = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(90);
-    let p = taunix_device::get().map_err(|e| e.to_string())?;
+    let p = taunus_device::get().map_err(|e| e.to_string())?;
     let c = p.camera.capture.as_ref().ok_or("no [camera.capture]")?;
-    if let Ok(s) = std::os::unix::net::UnixStream::connect(taunix_system::hwd::SOCKET) {
+    if let Ok(s) = std::os::unix::net::UnixStream::connect(taunus_system::hwd::SOCKET) {
         let _ = s.set_read_timeout(Some(std::time::Duration::from_millis(500)));
         let mut l = String::new();
         let _ = std::io::BufRead::read_line(&mut std::io::BufReader::new(s), &mut l);
-        println!("taunix-hwd: {}", l.trim());
+        println!("taunus-hwd: {}", l.trim());
     }
     let t0 = Instant::now();
     let pl = pipeline::open(c)?;

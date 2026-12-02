@@ -1,31 +1,31 @@
-//! taunix-splash: the boot screen. Started by OpenRC as early as the framebuffer exists; shows the wordmark and a
+//! taunus-splash: the boot screen. Started by OpenRC as early as the framebuffer exists; shows the wordmark and a
 //! loading bar until the shell is up. Runs as root, writes /dev/fb0 directly (fbcon is unbound so the kernel's and
 //! OpenRC's text does not draw over it).
 //!
 //! The bar follows the boot: the share of OpenRC services (sysinit, boot, default) that have started fills the first
 //! 80 %, then it creeps on while labwc and the shell start, and completes when the shell says it is ready
-//! (`/tmp/taunix-ready`, written by taunix-shell once the home screen is up).
+//! (`/tmp/taunus-ready`, written by taunus-shell once the home screen is up).
 //!
 //! Started by /init before anything else (so first-boot setup and the wait before OpenRC are covered too); the OpenRC
-//! service only makes sure one is running. While a task writes a percentage into `/run/taunix-progress` (first-boot
-//! setup) the bar shows that instead, and starts over when the file goes. `taunix-splash --update BYTES` follows the
-//! writer of a system image (taunix-flash runs it from RAM while the system partition is being overwritten).
+//! service only makes sure one is running. While a task writes a percentage into `/run/taunus-progress` (first-boot
+//! setup) the bar shows that instead, and starts over when the file goes. `taunus-splash --update BYTES` follows the
+//! writer of a system image (taunus-flash runs it from RAM while the system partition is being overwritten).
 //! The picture is turned by the device profile's display.rotation, like the session's.
 //!
-//! The fill of the bar is kept in /run/taunix-splash.fill: taunix-shell's first surface is a copy of this screen
+//! The fill of the bar is kept in /run/taunus-splash.fill: taunus-shell's first surface is a copy of this screen
 //! (labwc shows black until a client draws) that goes on from there and fades into the lock screen.
 //!
-//! `taunix-splash --shot FILE.ppm [PERCENT]` draws one frame (1280x800) into a file: the preview on a PC.
+//! `taunus-splash --shot FILE.ppm [PERCENT]` draws one frame (1280x800) into a file: the preview on a PC.
 use std::io::Write;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 const BG: [u8; 3] = [15, 16, 20];
 const ACCENT: [u8; 3] = [142, 177, 236];
-const READY: &str = "/tmp/taunix-ready";
-const PROGRESS: &str = "/run/taunix-progress";
+const READY: &str = "/tmp/taunus-ready";
+const PROGRESS: &str = "/run/taunus-progress";
 /// The bar as last drawn: the shell's copy of this screen goes on from there once labwc has the screen.
-const FILL: &str = "/run/taunix-splash.fill";
+const FILL: &str = "/run/taunus-splash.fill";
 /// --shot's picture
 const SHOT_W: usize = 1280;
 const SHOT_H: usize = 800;
@@ -120,7 +120,7 @@ fn main() {
         std::fs::write(a.get(1).map(String::as_str).unwrap_or("/tmp/splash.ppm"), out).expect("write");
         return;
     }
-    // `--update BYTES`: a system image of that size is being written (taunix-flash)
+    // `--update BYTES`: a system image of that size is being written (taunus-flash)
     let update = (a.first().map(String::as_str) == Some("--update")).then(|| a.get(1).and_then(|n| n.parse().ok()).unwrap_or(1));
     run(update);
 }
@@ -213,10 +213,10 @@ impl Fb {
             stride: x.line_length as usize,
             bytes: (v.bits_per_pixel / 8) as usize,
             shifts: [v.red.offset, v.green.offset, v.blue.offset],
-            rotation: match taunix_device::get() {
+            rotation: match taunus_device::get() {
                 Ok(p) => p.display.rotation,
                 Err(e) => {
-                    eprintln!("taunix-splash: {e}");
+                    eprintln!("taunus-splash: {e}");
                     0
                 }
             },
@@ -306,10 +306,10 @@ fn target(up: f32, since_services_done: Option<Duration>) -> f32 {
     }
 }
 
-/// Bytes written so far and read back so far by the update's second phase: taunix-flash writes "WRITTEN READ"
-/// into /run/taunix-flash.io.
+/// Bytes written so far and read back so far by the update's second phase: taunus-flash writes "WRITTEN READ"
+/// into /run/taunus-flash.io.
 fn update_io() -> Option<(u64, u64)> {
-    let t = std::fs::read_to_string("/run/taunix-flash.io").ok()?;
+    let t = std::fs::read_to_string("/run/taunus-flash.io").ok()?;
     let mut w = t.split_whitespace().map(|v| v.parse::<u64>().ok());
     Some((w.next()??, w.next()??))
 }
@@ -324,7 +324,7 @@ fn update_progress(size: u64, shown: f32) -> f32 {
     }
 }
 
-/// A task that reports its progress itself (first-boot setup): `echo 40 > /run/taunix-progress`, removed when done.
+/// A task that reports its progress itself (first-boot setup): `echo 40 > /run/taunus-progress`, removed when done.
 fn progress_file() -> Option<f32> {
     let v: f32 = std::fs::read_to_string(PROGRESS).ok()?.trim().parse().ok()?;
     Some((v / 100.0).clamp(0.0, 1.0))
@@ -349,7 +349,7 @@ fn run(update: Option<u64>) {
         std::thread::sleep(Duration::from_millis(100));
     }
     let Some(mut fb) = fb else {
-        eprintln!("taunix-splash: no framebuffer");
+        eprintln!("taunus-splash: no framebuffer");
         return;
     };
     quiet_console();

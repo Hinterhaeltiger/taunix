@@ -1,16 +1,16 @@
 //! Per app: a socket that answers `dump` with the markup of its visible windows (for `tdt layout`),
 //! and a watch on settings.json that switches the layout bounds overlay.
 //!
-//! Socket: `$XDG_RUNTIME_DIR/taunix-devtools/<app>.<pid>.sock`; the request is one line, the answer
+//! Socket: `$XDG_RUNTIME_DIR/taunus-devtools/<app>.<pid>.sock`; the request is one line, the answer
 //! is the text, then the connection closes. Answers only while developer mode is on.
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
-use taunix_core::settings::Settings;
+use taunus_core::settings::Settings;
 
 pub fn socket_dir() -> PathBuf {
-    taunix_core::paths::runtime_dir().join("taunix-devtools")
+    taunus_core::paths::runtime_dir().join("taunus-devtools")
 }
 
 /// Start the socket and the settings watch. Call once, from the UI thread, after `register`.
@@ -23,12 +23,12 @@ pub fn serve(app: &str) {
     let listener = match UnixListener::bind(&path) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("taunix-devtools: {}: {e}", path.display());
+            eprintln!("taunus-devtools: {}: {e}", path.display());
             return;
         }
     };
     let app = app.to_string();
-    let _ = std::thread::Builder::new().name("taunix-devtools".into()).spawn(move || {
+    let _ = std::thread::Builder::new().name("taunus-devtools".into()).spawn(move || {
         for conn in listener.incoming().flatten() {
             let app = app.clone();
             std::thread::spawn(move || answer(conn, &app));
@@ -57,7 +57,7 @@ fn answer(mut conn: UnixStream, app: &str) {
 
 /// settings.json is small: check its time stamp once a second, re-read it when it changed.
 fn watch_settings() {
-    let file = Settings::file(&taunix_core::paths::config_dir());
+    let file = Settings::file(&taunus_core::paths::config_dir());
     let mut seen: Option<SystemTime> = None;
     let mut check = move || {
         let m = std::fs::metadata(&file).and_then(|m| m.modified()).ok();

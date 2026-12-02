@@ -2,8 +2,8 @@
 //! handler (keys.rs) brings every key, and this keeps its own focus (a card, its close button, or the row below).
 use super::{Mode, Stage, PITCH};
 use crate::*;
-use taunix_focus::Dir;
-use taunix_wl::{KeyEv, KeyKind};
+use taunus_focus::Dir;
+use taunus_wl::{KeyEv, KeyKind};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum RecentsFocus {
@@ -59,7 +59,7 @@ impl Stage {
     }
     /// Focus flags for the i-th card (all cards, gone ones included) and the row below.
     pub fn focus_flags(&self, i: usize) -> (bool, bool) {
-        if !taunix_focus::keys_visible() || self.cards.get(i).is_none_or(|c| c.gone) {
+        if !taunus_focus::keys_visible() || self.cards.get(i).is_none_or(|c| c.gone) {
             return (false, false);
         }
         let n = self.cards[..i].iter().filter(|c| !c.gone).count();
@@ -67,7 +67,7 @@ impl Stage {
     }
     pub fn focus_row(&self) -> i32 {
         match self.kfocus {
-            _ if !taunix_focus::keys_visible() || self.live() == 0 => 0,
+            _ if !taunus_focus::keys_visible() || self.live() == 0 => 0,
             F::Clear => 1,
             F::Shot => 2,
             _ => 0,
@@ -81,7 +81,7 @@ impl Shell {
         let i = if self.nav.under == State::App { 1 } else { 0 };
         let live = self.stage.live();
         self.stage.kfocus = if live == 0 { F::Clear } else { F::Card(i.min(live - 1)) };
-        if taunix_focus::keys_visible() {
+        if taunus_focus::keys_visible() {
             self.recents_scroll();
         }
         self.stage_render();
@@ -113,8 +113,8 @@ impl Shell {
             return;
         }
         // the first key only shows where the focus is
-        if !taunix_focus::keys_visible() {
-            taunix_focus::note_key();
+        if !taunus_focus::keys_visible() {
+            taunus_focus::note_key();
             if matches!(self.stage.kfocus, F::Card(_) | F::Close(_)) {
                 // a swipe may have moved the carousel: the focus follows it
                 self.stage.kfocus = F::Card(self.stage.middle());

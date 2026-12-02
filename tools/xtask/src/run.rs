@@ -56,7 +56,7 @@ pub fn cargo(dir: &Path) -> Command {
     c.current_dir(dir);
     for (k, _) in std::env::vars_os() {
         let k = k.to_string_lossy();
-        if k.starts_with("CARGO_PKG_") || k.starts_with("CARGO_MANIFEST_") || k.starts_with("TAUNIX_GOOGLE_") {
+        if k.starts_with("CARGO_PKG_") || k.starts_with("CARGO_MANIFEST_") || k.starts_with("TAUNUS_GOOGLE_") {
             c.env_remove(k.as_ref());
         }
     }

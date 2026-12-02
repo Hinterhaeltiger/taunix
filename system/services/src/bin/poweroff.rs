@@ -1,4 +1,4 @@
-//! poweroff: root runs /sbin/poweroff, the session user asks taunix-hwd.
+//! poweroff: root runs /sbin/poweroff, the session user asks taunus-hwd.
 fn main() {
-    taunix_system::power::main(taunix_system::hwd::Request::Poweroff)
+    taunus_system::power::main(taunus_system::hwd::Request::Poweroff)
 }

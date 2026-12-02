@@ -1,6 +1,6 @@
 //! Exhaustive checks of the navigation state machine (ported from tests/test_nav.py).
 use std::collections::HashSet;
-use taunix_nav::{Event, Nav, State, State::*};
+use taunus_nav::{Event, Nav, State, State::*};
 
 fn fresh(state: State, under: State) -> Nav {
     Nav { state, under }

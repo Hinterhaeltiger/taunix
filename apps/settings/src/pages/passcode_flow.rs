@@ -1,7 +1,7 @@
 //! The steps of turning the passcode on or off and changing it, without any GUI or file access
 //! (the caller passes in how to check a code), so the logic is testable.
-use taunix_core::passcode::{MAX, MIN};
-use taunix_i18n::t;
+use taunus_core::passcode::{MAX, MIN};
+use taunus_i18n::t;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {

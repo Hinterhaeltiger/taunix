@@ -10,7 +10,7 @@ pub struct Backlight {
 impl Backlight {
     /// The device profile's display.backlight (the first one there without a profile).
     pub fn new() -> Backlight {
-        let name = taunix_device::get().ok().and_then(|p| p.display.backlight.clone());
+        let name = taunus_device::get().ok().and_then(|p| p.display.backlight.clone());
         Self::named("/sys/class/backlight", name.as_deref())
     }
     pub fn at(base: &str) -> Backlight {
@@ -46,7 +46,7 @@ impl Backlight {
         if let Some(d) = &self.dir {
             let v = (frac.clamp(0.0, 1.0) * self.max as f32).round() as u32;
             if let Err(e) = std::fs::write(d.join("brightness"), v.to_string()) {
-                eprintln!("taunix: backlight: {e}");
+                eprintln!("taunus: backlight: {e}");
             }
         }
     }
@@ -195,7 +195,7 @@ const KEY_UP: u32 = 103;
 
 /// A remote or keyboard is connected (one with arrow keys or letters, other than the device's own buttons).
 pub fn remote_or_keyboard_present() -> bool {
-    let own = taunix_device::get().ok().and_then(|p| p.keys.device.clone());
+    let own = taunus_device::get().ok().and_then(|p| p.keys.device.clone());
     std::fs::read_dir("/sys/class/input")
         .map(|d| {
             d.flatten().any(|e| {

@@ -7,10 +7,10 @@ use slint::{ComponentHandle, Model, VecModel};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use taunix_core::motion::{lerp, Spring};
-use taunix_core::settings::Settings;
-use taunix_kbd::{self as kbd, Kind};
-use taunix_wl::Touch;
+use taunus_core::motion::{lerp, Spring};
+use taunus_core::settings::Settings;
+use taunus_kbd::{self as kbd, Kind};
+use taunus_wl::Touch;
 
 pub const FLOAT_W: f32 = 560.0;
 pub const FLOAT_H: f32 = 373.0;
@@ -159,7 +159,7 @@ impl Shell {
     fn kbd_go(&mut self, r: Rect, snap: bool) {
         // apps move their text fields out of the keyboard's way: tell them where it is going to be
         let on_screen = r.1 < self.size.1 - 1.0;
-        taunix_core::keyboard::publish(on_screen.then_some(taunix_core::keyboard::Rect { x: r.0, y: r.1, w: r.2, h: r.3 }));
+        taunus_core::keyboard::publish(on_screen.then_some(taunus_core::keyboard::Rect { x: r.0, y: r.1, w: r.2, h: r.3 }));
         let k = &mut self.kbd;
         for (s, v) in [&mut k.x, &mut k.y, &mut k.w, &mut k.h].into_iter().zip([r.0, r.1, r.2, r.3]) {
             if snap {
@@ -225,7 +225,7 @@ impl Shell {
             return;
         }
         if self.proto.as_ref().is_some_and(|p| !p.can_type()) {
-            eprintln!("taunix-shell: keyboard shown, but typing is unavailable");
+            eprintln!("taunus-shell: keyboard shown, but typing is unavailable");
         }
         let (tx, ty, tw, th) = self.target_rect();
         if !self.kbd.visible {
@@ -273,11 +273,11 @@ impl Shell {
         if on {
             // a hardware keyboard (or a remote session typing) makes the on-screen one pointless; the pill still toggles it
             // (TV: remotes often say they have letters; a keyboard's first key hides it there)
-            let hw = !tv() && taunix_core::hw::physical_keyboard_present();
-            if hw || taunix_core::hw::remote_control_active() {
+            let hw = !tv() && taunus_core::hw::physical_keyboard_present();
+            if hw || taunus_core::hw::remote_control_active() {
                 return;
             }
-            if !self.lock.locked && matches!(self.nav.state, taunix_nav::State::App | taunix_nav::State::Home) {
+            if !self.lock.locked && matches!(self.nav.state, taunus_nav::State::App | taunus_nav::State::Home) {
                 self.kbd_show();
             }
         } else {

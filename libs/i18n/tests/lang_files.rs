@@ -1,7 +1,7 @@
 //! The language files of every crate against what its sources use (`@tr`, `t!`, `tn!`).
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use taunix_i18n::generate::read_file;
+use taunus_i18n::generate::read_file;
 
 fn files(dir: &Path, out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -92,8 +92,8 @@ fn check(krate: &Path, problems: &mut Vec<String>) {
         }
     }
     for (code, lang) in &languages {
-        if !taunix_i18n::LANGUAGES.iter().any(|(c, _)| c == code) {
-            problems.push(format!("{name}: {code}.json is not in taunix_i18n::LANGUAGES, so it cannot be chosen"));
+        if !taunus_i18n::LANGUAGES.iter().any(|(c, _)| c == code) {
+            problems.push(format!("{name}: {code}.json is not in taunus_i18n::LANGUAGES, so it cannot be chosen"));
         }
         for key in lang.keys().filter(|k| !en.contains_key(*k)) {
             problems.push(format!("{name}: {key} is in {code}.json but not in en.json"));
@@ -128,6 +128,6 @@ fn language_files_match_the_sources() {
 fn finds_translations() {
     let found = uses("Text { text: @tr(\"a.x\"); }\n// @tr(\"a.no\")\nt: @tr(\"a.n\" | \"a.n\" % 2);", true);
     assert_eq!(found.iter().map(|f| (f.0.as_str(), f.1)).collect::<Vec<_>>(), [("a.x", false), ("a.n", true)]);
-    let found = uses("assert!(x); let a = t!(\n    \"a.x\", 1); taunix_i18n::tn!(\"a.n\", 2);", false);
+    let found = uses("assert!(x); let a = t!(\n    \"a.x\", 1); taunus_i18n::tn!(\"a.n\", 2);", false);
     assert_eq!(found.iter().map(|f| (f.0.as_str(), f.1)).collect::<Vec<_>>(), [("a.x", false), ("a.n", true)]);
 }

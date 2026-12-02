@@ -7,13 +7,13 @@ thread_local! {
 }
 
 fn select() {
-    let code = taunix_i18n::current();
+    let code = taunus_i18n::current();
     SELECTED.with(|s| {
         if *s.borrow() == code {
             return;
         }
         // a language this program does not have: English
-        let ok = slint::select_bundled_translation(&code).is_ok() || slint::select_bundled_translation(taunix_i18n::DEFAULT).is_ok();
+        let ok = slint::select_bundled_translation(&code).is_ok() || slint::select_bundled_translation(taunus_i18n::DEFAULT).is_ok();
         if ok {
             *s.borrow_mut() = code;
         }

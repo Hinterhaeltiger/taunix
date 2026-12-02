@@ -1,20 +1,20 @@
 [package]
-name = "taunix-theme"
+name = "taunus-theme"
 version = "0.1.0"
 edition = "2021"
-description = "Global Taunix theming for Slint: the design system (@taunix/index.slint), the Look from the wallpaper, and apply! for every app's Theme"
+description = "Global Taunus theming for Slint: the design system (@taunus/index.slint), the Look from the wallpaper, and apply! for every app's Theme"
 license = "GPL-3.0-or-later"
 
 [features]
-# for build.rs of an app: `taunix_theme::build::compile("ui/app.slint")` makes `@taunix/...` imports work
+# for build.rs of an app: `taunus_theme::build::compile("ui/app.slint")` makes `@taunus/...` imports work
 build = ["dep:slint-build"]
 # apps on winit: remote keys and touch reach the focus engine (`attach!`)
-winit = ["taunix-focus/winit"]
+winit = ["taunus-focus/winit"]
 
 [dependencies]
 slint = { workspace = true }
-taunix-i18n = { path = "../i18n" }
-taunix-core = { path = "../core" }
-taunix-focus = { path = "../focus" }
-taunix-wallpaper = { path = "../wallpaper" }
+taunus-i18n = { path = "../i18n" }
+taunus-core = { path = "../core" }
+taunus-focus = { path = "../focus" }
+taunus-wallpaper = { path = "../wallpaper" }
 slint-build = { version = "1.19", optional = true }

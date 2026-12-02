@@ -1,7 +1,7 @@
 //! Sound: master volume.
 use crate::{worker, Backend, SettingsWindow};
 use slint::ComponentHandle;
-use taunix_core::hw;
+use taunus_core::hw;
 
 pub fn refresh(ui: &SettingsWindow) {
     ui.global::<Backend>().set_volume(hw::volume_get());

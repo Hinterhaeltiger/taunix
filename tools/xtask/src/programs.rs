@@ -9,35 +9,35 @@ const TARGET: &str = "aarch64-unknown-linux-musl";
 
 /// (crate, program, directory in the image, mode)
 const PROGRAMS: &[(&str, &str, &str, u32)] = &[
-    ("taunix-shell", "taunix-shell", "bin", 0o755),
-    ("taunix-settings", "taunix-settings", "bin", 0o755),
-    ("taunix-chat", "taunix-chat", "bin", 0o755),
-    ("taunix-voice", "taunix-voice", "bin", 0o755),
-    ("taunix-alarm", "taunix-alarm", "bin", 0o755),
-    ("taunix-clockd", "taunix-clockd", "bin", 0o755),
-    ("taunix-accounts", "taunix-accountsd", "bin", 0o755),
-    ("taunix-calendar", "taunix-calendar", "bin", 0o755),
-    ("taunix-cast", "taunix-castd", "bin", 0o755),
-    ("taunix-browser", "taunix-browser", "bin", 0o755),
-    // 0711: readable by no user program, so the kernel keeps it non-dumpable (taunix-keyd gives it the login key)
-    ("taunix-browser", "taunix-webview", "bin", 0o711),
-    ("taunix-keyd", "taunix-keyd", "sbin", 0o755),
-    ("taunix-keyd", "taunix-authd", "sbin", 0o755),
-    ("taunix-splash", "taunix-splash", "sbin", 0o755),
-    ("taunix-fb", "taunix-fb-bridge", "sbin", 0o755),
+    ("taunus-shell", "taunus-shell", "bin", 0o755),
+    ("taunus-settings", "taunus-settings", "bin", 0o755),
+    ("taunus-chat", "taunus-chat", "bin", 0o755),
+    ("taunus-voice", "taunus-voice", "bin", 0o755),
+    ("taunus-alarm", "taunus-alarm", "bin", 0o755),
+    ("taunus-clockd", "taunus-clockd", "bin", 0o755),
+    ("taunus-accounts", "taunus-accountsd", "bin", 0o755),
+    ("taunus-calendar", "taunus-calendar", "bin", 0o755),
+    ("taunus-cast", "taunus-castd", "bin", 0o755),
+    ("taunus-browser", "taunus-browser", "bin", 0o755),
+    // 0711: readable by no user program, so the kernel keeps it non-dumpable (taunus-keyd gives it the login key)
+    ("taunus-browser", "taunus-webview", "bin", 0o711),
+    ("taunus-keyd", "taunus-keyd", "sbin", 0o755),
+    ("taunus-keyd", "taunus-authd", "sbin", 0o755),
+    ("taunus-splash", "taunus-splash", "sbin", 0o755),
+    ("taunus-fb", "taunus-fb-bridge", "sbin", 0o755),
     // system services (system/services), root: hardware keys and power, USB gadget, /data, first boot, resolvconf for iwd
-    ("taunix-system", "taunix-hwd", "sbin", 0o755),
-    ("taunix-system", "taunix-usb", "sbin", 0o755),
-    ("taunix-system", "taunix-datamount", "sbin", 0o755),
-    ("taunix-system", "taunix-firstboot", "sbin", 0o755),
-    ("taunix-system", "resolvconf", "sbin", 0o755),
-    // poweroff, reboot: root runs /sbin/*, the session user asks taunix-hwd
-    ("taunix-system", "poweroff", "bin", 0o755),
-    ("taunix-system", "reboot", "bin", 0o755),
+    ("taunus-system", "taunus-hwd", "sbin", 0o755),
+    ("taunus-system", "taunus-usb", "sbin", 0o755),
+    ("taunus-system", "taunus-datamount", "sbin", 0o755),
+    ("taunus-system", "taunus-firstboot", "sbin", 0o755),
+    ("taunus-system", "resolvconf", "sbin", 0o755),
+    // poweroff, reboot: root runs /sbin/*, the session user asks taunus-hwd
+    ("taunus-system", "poweroff", "bin", 0o755),
+    ("taunus-system", "reboot", "bin", 0o755),
 ];
 
 /// Apps of debug builds only: (crate = program), their .desktop file and icon in <dir>/data.
-const DEBUG_APPS: &[(&str, &str)] = &[("taunix-gallery", "apps/gallery")];
+const DEBUG_APPS: &[(&str, &str)] = &[("taunus-gallery", "apps/gallery")];
 
 const WAKE_URL: &str = "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1";
 
@@ -111,16 +111,16 @@ pub fn ui(c: &Config) -> Result<()> {
     match &c.google {
         Some((id, secret)) => {
             say(&format!("Google sign-in: on (client from {})", c.conf_file.display()));
-            cargo.env("TAUNIX_GOOGLE_CLIENT_ID", id).env("TAUNIX_GOOGLE_CLIENT_SECRET", secret);
+            cargo.env("TAUNUS_GOOGLE_CLIENT_ID", id).env("TAUNUS_GOOGLE_CLIENT_SECRET", secret);
         }
         None => {
             say(&format!("Google sign-in: off (no GOOGLE_CLIENT_ID in {})", c.conf_file.display()));
-            cargo.args(["--features", "taunix-settings/no-google"]);
+            cargo.args(["--features", "taunus-settings/no-google"]);
         }
     }
     if c.debug {
-        // compiled in: taunix-authd (rooted debugging), Settings and the lock screen (they say "Debug build")
-        cargo.args(["--features", "taunix-core/debug-build"]);
+        // compiled in: taunus-authd (rooted debugging), Settings and the lock screen (they say "Debug build")
+        cargo.args(["--features", "taunus-core/debug-build"]);
     }
     run::run(&mut cargo)?;
 
@@ -147,16 +147,16 @@ pub fn ui(c: &Config) -> Result<()> {
         }
     }
     if flash_program(c)? {
-        new.push("taunix-flash");
+        new.push("taunus-flash");
     }
     wake_models(c)?;
     // the same program; started under this name it runs Setup
-    link(Path::new("taunix-settings"), &c.stage("usr/local/bin/taunix-setup"))?;
+    link(Path::new("taunus-settings"), &c.stage("usr/local/bin/taunus-setup"))?;
     eprintln!("  new: {}", if new.is_empty() { "nothing".into() } else { new.join(" ") });
     Ok(())
 }
 
-/// taunix-flash runs its second phase while the root filesystem is overwritten: static (crt-static), so it needs no
+/// taunus-flash runs its second phase while the root filesystem is overwritten: static (crt-static), so it needs no
 /// loader or library from there. Own target dir: other RUSTFLAGS would rebuild the whole workspace.
 fn flash_program(c: &Config) -> Result<bool> {
     let sysroot = c.base.join("sysroot-aarch64");
@@ -168,12 +168,12 @@ fn flash_program(c: &Config) -> Result<bool> {
     run::run(run::cargo(&c.root)
         .env("CARGO_TARGET_DIR", &target)
         .env("RUSTFLAGS", flags)
-        .args(["build", "--release", "-q", &run::jobs(), "-p", "taunix-system", "--bin", "taunix-flash", "--target", TARGET]))?;
-    let f = target.join(TARGET).join("release/taunix-flash");
+        .args(["build", "--release", "-q", &run::jobs(), "-p", "taunus-system", "--bin", "taunus-flash", "--target", TARGET]))?;
+    let f = target.join(TARGET).join("release/taunus-flash");
     if !is_static(&f)? {
-        return Err("taunix-flash is not static".into());
+        return Err("taunus-flash is not static".into());
     }
-    install(&f, &c.stage("usr/local/sbin/taunix-flash"), 0o755)
+    install(&f, &c.stage("usr/local/sbin/taunus-flash"), 0o755)
 }
 
 pub fn is_static(program: &Path) -> Result<bool> {
@@ -182,7 +182,7 @@ pub fn is_static(program: &Path) -> Result<bool> {
 
 /// openWakeWord v0.5.1 release; the pretrained models are CC BY-NC-SA 4.0
 fn wake_models(c: &Config) -> Result<()> {
-    let dir = c.stage("usr/share/taunix/voice");
+    let dir = c.stage("usr/share/taunus/voice");
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     for f in ["melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx"] {
         let to = dir.join(f);

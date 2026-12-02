@@ -1,8 +1,8 @@
-//! Casting: what may play here. Only the settings are written; taunix-castd follows them.
+//! Casting: what may play here. Only the settings are written; taunus-castd follows them.
 use crate::{worker, Backend, SettingsWindow};
 use slint::ComponentHandle;
 use std::path::Path;
-use taunix_core::settings::Settings;
+use taunus_core::settings::Settings;
 
 pub fn refresh(ui: &SettingsWindow) {
     let b = ui.global::<Backend>();
@@ -15,7 +15,7 @@ pub fn refresh(ui: &SettingsWindow) {
 pub fn connect(ui: &SettingsWindow) {
     let b = ui.global::<Backend>();
     b.set_cast_airplay_available(Path::new("/usr/bin/shairport-sync").exists());
-    b.set_cast_spotify_available(taunix_core::DEBUG_BUILD && Path::new("/usr/bin/spotifyd").exists());
+    b.set_cast_spotify_available(taunus_core::DEBUG_BUILD && Path::new("/usr/bin/spotifyd").exists());
     refresh(ui);
     b.on_set_cast(|key, on| {
         let key = key.to_string();
