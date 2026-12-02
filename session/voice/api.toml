@@ -1,0 +1,56 @@
+# The wire protocol of taunus-voice (JSON lines on $XDG_RUNTIME_DIR/taunus-voice.sock). The language bindings
+# (sdk/) are generated from this file.
+service = "Voice"
+socket = "taunus-voice.sock"
+doc = "The voice assistant: what it is doing, what it heard and its answer. Every client gets every event."
+
+[[events]]
+name = "Voice"
+doc = "What the assistant is doing."
+[[events.fields]]
+name = "voice"
+type = "string"
+doc = "listening, transcribing, thinking, answering, done or idle."
+
+[[events]]
+name = "Heard"
+doc = "The question as the assistant understood it."
+[[events.fields]]
+name = "heard"
+type = "string"
+
+[[events]]
+name = "Answer"
+doc = "The answer so far, plain text."
+[[events.fields]]
+name = "answer"
+type = "string"
+
+[[events]]
+name = "Error"
+[[events.fields]]
+name = "error"
+type = "string"
+
+[[requests]]
+name = "LlmLoading"
+doc = "Chat: its language model is loading (the assistant keeps its own out of memory)."
+const = { llm = "loading" }
+
+[[requests]]
+name = "LlmReady"
+doc = "Chat: its language model is in memory; it stays until this connection closes."
+const = { llm = "ready" }
+
+[[requests]]
+name = "Cancel"
+doc = "Drop the question in progress (the shell: panel dismissed, or the device locked)."
+const = { cancel = true }
+
+[[requests]]
+name = "Feed"
+doc = "For tests: this audio (16 kHz, signed 16 bit, mono, raw) goes into the pipeline in place of the microphones."
+[[requests.fields]]
+name = "feed"
+param = "path"
+type = "string"

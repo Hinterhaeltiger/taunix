@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 
 namespace Taunus.Clockd;
 
@@ -93,17 +94,30 @@ public sealed class ClockdClient : TaunusClient {
 
     /// <summary>Add (id 0) or replace an alarm.</summary>
     public void SaveAlarm(Alarm alarm) => Send(w => { w.WriteStartObject(); w.WritePropertyName("alarm"); JsonSerializer.Serialize(w, alarm, ClockdJson.Default.Alarm); w.WriteEndObject(); });
+
     public void DeleteAlarm(ulong id) => Send(w => { w.WriteStartObject(); w.WriteNumber("delete", id); w.WriteEndObject(); });
+
     public void StartTimer(long ms) => Send(w => { w.WriteStartObject(); w.WriteString("timer", "start"); w.WriteNumber("ms", ms); w.WriteEndObject(); });
+
     public void PauseTimer() => Send(w => { w.WriteStartObject(); w.WriteString("timer", "pause"); w.WriteEndObject(); });
+
     public void ResumeTimer() => Send(w => { w.WriteStartObject(); w.WriteString("timer", "resume"); w.WriteEndObject(); });
+
     public void CancelTimer() => Send(w => { w.WriteStartObject(); w.WriteString("timer", "cancel"); w.WriteEndObject(); });
+
     public void AddToTimer(long ms) => Send(w => { w.WriteStartObject(); w.WriteString("timer", "add"); w.WriteNumber("ms", ms); w.WriteEndObject(); });
+
     public void SetTimerRingtone(string ringtone) => Send(w => { w.WriteStartObject(); w.WriteString("timer_ringtone", ringtone); w.WriteEndObject(); });
+
     public void StartStopwatch() => Send(w => { w.WriteStartObject(); w.WriteString("stopwatch", "start"); w.WriteEndObject(); });
+
     public void PauseStopwatch() => Send(w => { w.WriteStartObject(); w.WriteString("stopwatch", "pause"); w.WriteEndObject(); });
+
     public void LapStopwatch() => Send(w => { w.WriteStartObject(); w.WriteString("stopwatch", "lap"); w.WriteEndObject(); });
+
     public void ResetStopwatch() => Send(w => { w.WriteStartObject(); w.WriteString("stopwatch", "reset"); w.WriteEndObject(); });
+
     public void StopRing() => Send(w => { w.WriteStartObject(); w.WriteString("ring", "stop"); w.WriteEndObject(); });
+
     public void SnoozeRing() => Send(w => { w.WriteStartObject(); w.WriteString("ring", "snooze"); w.WriteEndObject(); });
 }

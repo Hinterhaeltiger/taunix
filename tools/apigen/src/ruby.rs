@@ -1,5 +1,5 @@
 //! Ruby (3.0+, standard library only: `socket` and `json`).
-use crate::schema::{Api, Field, Message, Ty};
+use crate::schema::{json_literal, Api, Command, Field, Message, Ty};
 use std::fmt::Write;
 
 pub const RUNTIME: &str = include_str!("../runtime/taunus_runtime.rb");
@@ -107,17 +107,51 @@ fn record(out: &mut String, m: &Message, class: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn request(out: &mut String, r: &Message) -> Result<(), String> {
+fn literal(v: &toml::Value) -> Result<String, String> {
+    match v {
+        toml::Value::String(_) | toml::Value::Boolean(_) | toml::Value::Integer(_) => json_literal(v),
+        other => Err(format!("a constant of type {}: only text, booleans and integers", other.type_str())),
+    }
+}
+
+fn reply_class(api: &Api, name: &str) -> String {
+    if api.replies.iter().any(|m| m.name == name) { format!("{name}Reply") } else { format!("{name}Event") }
+}
+
+fn request(out: &mut String, api: &Api, r: &Message) -> Result<(), String> {
     comment(out, "    ", &r.doc);
-    let params: Vec<String> = r.fields.iter().map(|f| ident(f.param.as_deref().unwrap_or(&f.name))).collect();
-    let args = if params.is_empty() { String::new() } else { format!("({})", params.join(", ")) };
-    let _ = writeln!(out, "    def {}{args}", snake(&r.name));
-    let mut parts: Vec<String> = r.constants.iter().map(|(k, v)| format!("\"{k}\" => \"{v}\"")).collect();
+    let mut params: Vec<String> = r.fields.iter().map(|f| ident(f.param.as_deref().unwrap_or(&f.name))).collect();
+    let mut parts: Vec<String> = Vec::new();
+    for (k, v) in &r.constants {
+        parts.push(format!("\"{k}\" => {}", literal(v)?));
+    }
     for (f, p) in r.fields.iter().zip(&params) {
         parts.push(format!("\"{}\" => {}", f.name, to_json(&Ty::parse(&f.ty)?, p)));
     }
-    let _ = writeln!(out, "      send_json({{ {} }})\n    end\n", parts.join(", "));
+    let hash = format!("{{ {} }}", parts.join(", "));
+    match &r.reply {
+        None => {
+            let args = if params.is_empty() { String::new() } else { format!("({})", params.join(", ")) };
+            let _ = writeln!(out, "    def {}{args}\n      send_json({hash})\n    end\n", snake(&r.name));
+        }
+        Some(name) => {
+            params.push("timeout: 10".into());
+            let _ = writeln!(out, "    def {}({})\n      {}.from_h(request({hash}, timeout))\n    end\n", snake(&r.name), params.join(", "), reply_class(api, name));
+        }
+    }
     Ok(())
+}
+
+fn command(out: &mut String, socket: &str, c: &Command) {
+    comment(out, "    ", &c.doc);
+    let params: Vec<String> = c.fields.iter().map(|a| ident(&a.name)).collect();
+    let args = if params.is_empty() { String::new() } else { format!("({})", params.join(", ")) };
+    let mut line = c.line.replace('\\', "\\\\").replace('"', "\\\"").replace("#{", "\\#{");
+    for a in &c.fields {
+        line = line.replace(&format!("{{{}}}", a.name), &format!("#{{Taunus::Command.arg({})}}", ident(&a.name)));
+    }
+    let call = format!("Taunus::Command.send_line(\"{socket}\", \"{line}\", {})", c.timeout_s);
+    let _ = writeln!(out, "    def {}{args}\n      {call}{}\n    end\n", snake(&c.name), if c.returns { "" } else { "\n      nil" });
 }
 
 /// `taunus/<service>.rb`.
@@ -132,7 +166,21 @@ pub fn generate(api: &Api, source: &str) -> Result<String, String> {
     for e in &api.events {
         record(&mut out, e, &format!("{}Event", e.name))?;
     }
+    for r in &api.replies {
+        record(&mut out, r, &format!("{}Reply", r.name))?;
+    }
     comment(&mut out, "  ", &api.doc);
+    if !api.commands.is_empty() {
+        out.push_str("  class Client\n");
+        for c in &api.commands {
+            command(&mut out, &api.socket, c);
+        }
+        while out.ends_with("\n\n") {
+            out.pop();
+        }
+        out.push_str("  end\nend\nend\n");
+        return Ok(out);
+    }
     out.push_str("  class Client < Taunus::Client\n");
     let _ = writeln!(out, "    def initialize\n      super(\"{}\")\n    end\n", api.socket);
     for e in &api.events {
@@ -148,7 +196,7 @@ pub fn generate(api: &Api, source: &str) -> Result<String, String> {
     // requests are public, after the private handler
     out.push_str("\n    public\n\n");
     for r in &api.requests {
-        request(&mut out, r)?;
+        request(&mut out, api, r)?;
     }
     while out.ends_with("\n\n") {
         out.pop();
@@ -169,19 +217,6 @@ pub fn index(apis: &[&Api]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The SDK in sdk/ruby is what the generator makes of the api.toml files (run from the repository root:
-    /// `cargo run --manifest-path tools/apigen/Cargo.toml -- ruby sdk/ruby/lib session/clockd/api.toml`).
-    #[test]
-    fn sdk_is_up_to_date() {
-        let api = Api::parse(include_str!("../../../session/clockd/api.toml")).unwrap();
-        assert!(
-            generate(&api, "session/clockd/api.toml").unwrap() == include_str!("../../../sdk/ruby/lib/taunus/clockd.rb"),
-            "sdk/ruby/lib/taunus/clockd.rb is out of date: regenerate it"
-        );
-        assert!(RUNTIME == include_str!("../../../sdk/ruby/lib/taunus/runtime.rb"), "sdk/ruby/lib/taunus/runtime.rb is out of date: regenerate it");
-        assert!(index(&[&api]) == include_str!("../../../sdk/ruby/lib/taunus.rb"), "sdk/ruby/lib/taunus.rb is out of date: regenerate it");
-    }
 
     #[test]
     fn names() {

@@ -7,8 +7,26 @@ mod csharp;
 mod ruby;
 mod schema;
 
+#[cfg(test)]
+mod sdk_test;
+
 use schema::Api;
 use std::path::{Path, PathBuf};
+
+/// `@file` stands for the api.toml paths listed in it (one per line, `#` starts a comment).
+fn expand(args: &[String]) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    for a in args {
+        match a.strip_prefix('@') {
+            Some(list) => {
+                let text = std::fs::read_to_string(list).map_err(|e| format!("{list}: {e}"))?;
+                out.extend(text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(String::from));
+            }
+            None => out.push(a.clone()),
+        }
+    }
+    Ok(out)
+}
 
 fn load(path: &str) -> Result<Api, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
@@ -24,6 +42,7 @@ fn write(path: PathBuf, text: &str) -> Result<(), String> {
 }
 
 fn run(args: &[String]) -> Result<(), String> {
+    let args = &expand(args)?;
     match args.first().map(String::as_str) {
         Some("csharp") if args.len() >= 3 => {
             let out = Path::new(&args[1]);

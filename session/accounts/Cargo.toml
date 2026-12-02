@@ -28,6 +28,7 @@ sha2 = "0.10"
 getrandom = "0.2"
 
 [dev-dependencies]
+toml = { version = "1", default-features = false, features = ["parse", "std"] }
 
 [build-dependencies]
 taunus-i18n = { path = "../../libs/i18n" }

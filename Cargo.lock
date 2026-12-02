@@ -5091,6 +5091,7 @@ dependencies = [
  "taunus-core",
  "taunus-device",
  "taunus-i18n",
+ "toml",
  "ureq",
 ]
 
