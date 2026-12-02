@@ -5,8 +5,14 @@ edition = "2021"
 description = "On-device glass wallpaper renderer (sharp + blurred + palette), cached per seed"
 license = "GPL-3.0-or-later"
 
+[features]
+default = ["device"]
+# files, cache and settings; without it only the pure renderer is left (the website's WebAssembly build)
+device = ["parallel", "dep:png", "dep:serde_json", "dep:taunus-core"]
+parallel = ["dep:rayon"]
+
 [dependencies]
-rayon = "1"
-png = "0.17"
-serde_json = { workspace = true }
-taunus-core = { path = "../core" }
+rayon = { version = "1", optional = true }
+png = { version = "0.17", optional = true }
+serde_json = { workspace = true, optional = true }
+taunus-core = { path = "../core", optional = true }
