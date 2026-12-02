@@ -5368,6 +5368,7 @@ dependencies = [
  "taunix-i18n",
  "taunix-kbd",
  "taunix-nav",
+ "taunix-net",
  "taunix-perf",
  "taunix-privacy",
  "taunix-system",

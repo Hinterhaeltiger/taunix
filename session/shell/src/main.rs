@@ -34,6 +34,7 @@ mod commands;
 mod developer;
 mod keys;
 mod syskeys;
+mod remotes;
 mod launch;
 mod lifecycle;
 mod osk;
@@ -1030,6 +1031,7 @@ fn main() {
             })
         });
         sh.setup_keys();
+        remotes::start();
         sh.setup_stage();
         sh.setup_kbd();
         sh.setup_overlays();

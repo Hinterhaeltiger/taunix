@@ -190,6 +190,26 @@ pub fn physical_keyboard_present() -> bool {
         .unwrap_or(false)
 }
 
+/// KEY_UP: remotes (D-pad) and keyboards have it; the device's own buttons do not.
+const KEY_UP: u32 = 103;
+
+/// A remote or keyboard is connected (one with arrow keys or letters, other than the device's own buttons).
+pub fn remote_or_keyboard_present() -> bool {
+    let own = taunix_device::get().ok().and_then(|p| p.keys.device.clone());
+    std::fs::read_dir("/sys/class/input")
+        .map(|d| {
+            d.flatten().any(|e| {
+                let dir = e.path().join("device");
+                let name = std::fs::read_to_string(dir.join("name")).unwrap_or_default();
+                e.file_name().to_string_lossy().starts_with("event")
+                    && own.as_deref() != Some(name.trim())
+                    && std::fs::read_to_string(dir.join("capabilities/key"))
+                        .is_ok_and(|m| has_key_bit(&m, KEY_UP) || has_key_bit(&m, KEY_A))
+            })
+        })
+        .unwrap_or(false)
+}
+
 /// A mouse or touchpad is connected (relative X and Y axes; touch screens report absolute ones).
 pub fn mouse_present() -> bool {
     std::fs::read_dir("/sys/class/input")

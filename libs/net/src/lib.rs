@@ -13,6 +13,7 @@ use zbus::blocking::Connection;
 use zbus::zvariant::{OwnedObjectPath, OwnedValue};
 
 mod attempt;
+pub mod autopair;
 mod pairing;
 pub use attempt::{Attempts, Status};
 pub use pairing::PairRequest;
@@ -231,6 +232,7 @@ enum Cmd {
     BtToggle(String),
     BtDone(String),
     BtVisible(bool, String),
+    BtAutoInput(bool),
 }
 
 /// Handle to the worker. Cheap to clone; all calls return immediately.
@@ -276,6 +278,10 @@ impl Net {
     /// Let others find this device, as `name`, and ask to pair (BlueZ ends it after a few minutes).
     pub fn bt_visible(&self, on: bool, name: &str) {
         let _ = self.tx.send(Cmd::BtVisible(on, name.into()));
+    }
+    /// Pair a remote or keyboard held in pairing mode by itself, for as long as this is on ([`autopair`]).
+    pub fn bt_auto_input(&self, on: bool) {
+        let _ = self.tx.send(Cmd::BtAutoInput(on));
     }
     pub fn answer_pair(&self, yes: bool) {
         self.pairing.lock().unwrap().answer(yes);
@@ -438,6 +444,7 @@ fn worker(
     let mut registered = (!agents, !agents); // agents registered with the current iwd / bluez instance
     let mut busy: Vec<String> = Vec::new();
     let mut bt_objs = Objects::new();
+    let mut auto = autopair::Auto::default();
     let mut want_refresh = true;
     loop {
         let cmd = if want_refresh {
@@ -486,6 +493,9 @@ fn worker(
             bt_objs = bt.unwrap_or_default();
             if agents {
                 pairing::refreshed(&conn, &pairing, &bt_objs);
+            }
+            if let Some(dev) = auto.step(&conn, &bt_objs, !busy.is_empty()) {
+                let _ = tx.send(Cmd::BtToggle(dev));
             }
             events(Event::Bluetooth(bt_state(&bt_objs, &busy)));
             continue;
@@ -565,6 +575,7 @@ fn worker(
                 });
             }
             Cmd::BtDone(path) => busy.retain(|p| *p != path),
+            Cmd::BtAutoInput(on) => auto.on = on,
             Cmd::BtVisible(on, name) => {
                 if agents {
                     pairing::set_visible(&conn, &pairing, &bt_objs, on, &name);
