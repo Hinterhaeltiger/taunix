@@ -159,6 +159,37 @@ keyboard, remote auto-pairing, browser arrow (the last two not yet tried by hand
 - [ ] **`taunus-flash` phase 2 logs "verify failed" for the system partition** (mmcblk0p21) twice, yet the system boots → find out what it compares
 - [ ] **Bluetooth pairings move to `/data` on the first boot of the new image**: a device updated from an older image needs one plain reboot before the next image install, or it loses its pairings once
 
+## 7b. Found while writing the docs (marked `//2bi` on docs.taunus-linux.org)
+
+The docs (`web/docs`) describe these as they should be, marked `//2bi`. Fix the code, then drop the marker.
+
+App interface:
+- [ ] **App manifest**: apps are listed by hand in `tools/xtask/src/programs.rs`, their `.desktop` and icon live in `image/rootfs/`, and "Taunus app" means "name starts with `taunus-`" (`taunus_core::apps::App::is_taunus`) → `[package.metadata.taunus]` (app id, name, icon, keyd key, may-be-ended) in the app's `Cargo.toml`; xtask finds apps, writes `.desktop`, icon and the keyd allow list
+- [ ] **One call for the main-window boilerplate**: `follow_language`, `set_xdg_app_id`, `attach!`, the Look worker thread, `devtools::register/serve` are repeated in every app → `taunus_theme::run(ui, APP_ID)`
+- [ ] **`Look::current((1280, 800))`** and `preferred-width: 1280px` in every app → the window's real size (`Theme.screen-*`)
+- [ ] **Live theme changes only reach the shell and Settings**: other apps keep the old wallpaper colours, text size and animations until restarted → `attach!` subscribes to a settings broadcast
+- [ ] **Public app API**: apps steer the shell through its private text control socket, which also takes system commands (`lock`, `factory-reset`, `developer`) → a scoped D-Bus API (`org.taunus.Shell`: open app/page, toast, passcode proof) that checks the caller; the control socket stays for tdt and system programs
+- [ ] **Typed service clients and protocol versions**: clockd/accountsd/voice protocols are documented in source comments, every app writes JSON by hand → `Client` types in each service crate, `{"hello": N}` on connect
+- [ ] **clockd: scheduled wake-ups for any program** (`{"schedule": {"at_ms", "notify"}}`), so a program need not keep running to act later
+- [ ] **Settings per program**: one shared `settings.json` that every program can write → typed, namespaced keys; a program writes only its own; changes broadcast
+- [ ] **Lifecycle**: apps can't say "don't end me" or get a "trim memory" notice before SIGTERM → manifest flag + notice
+- [ ] **App logs**: apps launched by the shell have stdout/stderr discarded (`taunus_core::apps::App::launch`) → per-app log in the runtime dir, `tdt logs [APP] [-f]`
+- [ ] **Web view storage key**: every embedding app shares the `browser` keyd key → per-app key from the manifest
+- [ ] **Component reference generated** from doc comments in `libs/theme/slint/*.slint` instead of hand-written pages (`web/docs/docs/developer/components`)
+
+Features named in the user guide:
+- [ ] **Calendar**: create and edit events (accountsd writes: CalDAV PUT, Graph, Google)
+- [ ] **Browser**: tabs and bookmarks
+- [ ] **Voice**: speak answers (on-device TTS); voice intents registered by apps
+
+System:
+- [ ] **Per-app isolation**: all apps run as `pad` and can read each other's files → per-app data dirs (Landlock or per-app users); services check which app calls
+- [ ] **Self-updates**: signed images from the project, A/B system partitions, rollback when the new system doesn't come up
+- [ ] (already above) first passcode needs a presence proof (§2); TV auto-pairing confirm step (§7a)
+
+Cleanup:
+- [ ] **Stale "Python" references** in doc comments (`libs/core/src/{lib,paths,apps,passcode}.rs`, `libs/net/src/lib.rs`, DESIGN.md intro)
+
 ## 8. Test on the device: debug image first, then release
 
 Not yet run on hardware: OpenRC start/stop of tdtd-root from authd, `SO_BINDTODEVICE` on usb0, apk resolving the release package set (`alpine-base` without `busybox-suid`), `check_rootfs` on a built image, the exec-race timing for the peer check. The 8 h expiry is covered by unit tests only.
