@@ -20,7 +20,9 @@ const HELP: &str = "\
 cargo xtask <command> [--force]
 
   kernel          build the mainline kernel -> out/boot.img (athena; speaker tuning filled in)
-  rootfs          build the root filesystem image -> out/rootfs.img (debug builds: out/rootfs-debug.img)
+  rootfs [--no-test]
+                  build the root filesystem image -> out/rootfs.img (debug builds: out/rootfs-debug.img);
+                  --no-test: not the unit tests first (CI runs them in its own job)
   all             kernel (only if missing or its inputs are newer) + rootfs
   check           sanity-check the built image without booting it
   tdt             build tdt (PC tool, symlinked into ~/.local/bin) and tdtd (device daemon)
@@ -46,18 +48,20 @@ pub struct Args {
     pub command: String,
     pub force: bool,
     pub boot: bool,
+    pub no_test: bool,
     pub wipe_data: bool,
     pub restore: Option<String>,
 }
 
 fn parse(args: &[String]) -> Result<Args> {
-    let mut a = Args { command: String::new(), force: false, boot: false, wipe_data: false, restore: None };
+    let mut a = Args { command: String::new(), force: false, boot: false, no_test: false, wipe_data: false, restore: None };
     let mut it = args.iter();
     a.command = it.next().cloned().unwrap_or_default();
     while let Some(x) = it.next() {
         match (a.command.as_str(), x.as_str()) {
             (_, "--force") | ("test", "--all") => a.force = true,
             ("deploy", "--boot") => a.boot = true,
+            ("rootfs" | "all", "--no-test") => a.no_test = true,
             ("deploy", "--wipe-data") => a.wipe_data = true,
             ("flash", "--restore") => a.restore = Some(it.next().ok_or("--restore needs the backup dir")?.clone()),
             (c, x) => return Err(format!("unknown {c} option {x}")),
@@ -83,14 +87,14 @@ fn execute(a: &Args) -> Result<()> {
     let _lock = run::lock(&c.base.join("xtask.lock"))?;
     match a.command.as_str() {
         "kernel" => image::kernel(&c),
-        "rootfs" => image::rootfs(&c, a.force),
+        "rootfs" => image::rootfs(&c, a.force, a.no_test),
         "all" => {
             if image::kernel_stale(&c) || a.force {
                 image::kernel(&c)?;
             } else {
                 say("kernel up to date (out/boot.img)");
             }
-            image::rootfs(&c, a.force)
+            image::rootfs(&c, a.force, a.no_test)
         }
         "check" => check::image(&c),
         "tdt" => programs::tdt(&c),

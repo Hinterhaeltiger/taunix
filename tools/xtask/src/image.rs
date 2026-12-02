@@ -53,8 +53,12 @@ fn inputs(c: &Config) -> Result<String> {
     Ok(h.finish())
 }
 
-pub fn rootfs(c: &Config, force: bool) -> Result<()> {
-    tests_run::all(c, force)?;
+pub fn rootfs(c: &Config, force: bool, no_test: bool) -> Result<()> {
+    if no_test {
+        crate::sdk::generate(c, force)?;
+    } else {
+        tests_run::all(c, force)?;
+    }
     programs::tdt(c)?;
     programs::ui(c)?;
     let (img, gz) = (c.rootfs("img"), c.rootfs("img.gz"));
