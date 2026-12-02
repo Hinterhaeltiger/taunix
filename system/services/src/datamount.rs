@@ -33,10 +33,11 @@ pub fn reformat(reset: bool, wipe: bool, firstboot: bool) -> Option<&'static str
     }
 }
 
-/// Directories bind-mounted from /data (seeded from the image on first use).
-pub const PERSISTENT: &[&str] = &["home", "root", "var/lib/iwd", "var/log"];
+/// Directories bind-mounted from /data (seeded from the image on first use): kept across updates, so Wi-Fi
+/// networks and Bluetooth pairings (remotes, speakers, phones) survive reflashing the system partition.
+pub const PERSISTENT: &[&str] = &["home", "root", "var/lib/iwd", "var/lib/bluetooth", "var/log"];
 /// Of those, only root's.
-pub const PRIVATE: &[&str] = &["root", "var/lib/iwd"];
+pub const PRIVATE: &[&str] = &["root", "var/lib/iwd", "var/lib/bluetooth"];
 
 #[cfg(test)]
 mod tests {

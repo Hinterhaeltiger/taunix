@@ -54,7 +54,7 @@ separate on purpose; `default = ["gui"]` for the PC, device daemon built `--no-d
 type), `image/rootfs/` (copied over the root fs), the built programs in `work/stage` and the device's files. `image/build-rootfs.sh` builds rootless with
 `apk.static` in a user namespace; package scripts cannot run there, so the first boot runs them natively
 (firstboot). `/init` (`image/rootfs`) brings up the USB gadget (usb0 172.16.42.1 + DHCP for the PC), mounts the
-persistent `userdata` partition at `/data` (`/home /root /var/lib/iwd /var/log` are bind mounts, so reflashing
+persistent `userdata` partition at `/data` (`/home /root /var/lib/iwd /var/lib/bluetooth /var/log` are bind mounts, so reflashing
 the system partition keeps user data), runs first-boot setup, then OpenRC.
 
 **Device-specific facts go in the device profile only** (`devices/<id>/device.toml` → `/usr/share/taunix/device.toml`,

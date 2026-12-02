@@ -2,7 +2,7 @@
 //! data_label) at /data, so rewriting the system partition keeps it. Run from /init before OpenRC and before the
 //! first-boot setup.
 //!
-//! Bind-mounted from /data:  /home /root /var/lib/iwd /var/log
+//! Bind-mounted from /data:  /home /root /var/lib/iwd /var/lib/bluetooth /var/log
 //! SSH host keys:            /data/ssh (sshd_config.d/taunix.conf points there; debug builds, release has no ssh)
 //!
 //! Formatted only on the first boot of a new image without a filesystem there, after a factory reset (the marker
