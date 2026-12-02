@@ -106,7 +106,7 @@ cp -a "$STAGE/." "$R/"
 install -D -m 644 "$ROOT/devices/$DEVICE/device.toml" "$R/usr/share/taunus/device.toml"
 # the ringtones (res/ringtones): readable by everyone, whatever mode the files have here
 mkdir -p "$R/usr/share/taunus/ringtones"
-cp -R "$ROOT/assets/ringtones/." "$R/usr/share/taunus/ringtones/"
+cp -R "$ROOT/res/ringtones/." "$R/usr/share/taunus/ringtones/"
 rm -f "$R/usr/share/taunus/ringtones/.gitignore"
 chmod -R u=rwX,go=rX "$R/usr/share/taunus/ringtones"
 chown -R 0:0 "$R/init" "$R/etc" "$R/usr/local" 2>/dev/null || true
