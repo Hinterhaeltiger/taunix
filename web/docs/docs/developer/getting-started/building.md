@@ -16,7 +16,7 @@ Everything is built from the repository root with `cargo xtask`, the project's b
 - About 30 GB of disk for build outputs. They live outside the repository, behind the link `work`:
   `ln -sfn /path/to/big/disk work`.
 - Python 3 with Pillow (labels and wordmarks), Node.js only for these docs.
-- The Alpine sysroot the device programs link against: `image/build-sysroot.sh` (rootless, in a user namespace).
+- The Alpine sysroot the device programs link against: `image/build-sysroot.sh` (rootless, in a user namespace; `cargo xtask ui` runs it when it is missing).
 
 ## Build configuration
 

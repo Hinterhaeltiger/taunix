@@ -26,7 +26,7 @@ kept outside the repository behind the link `work`:
 
     ln -sfn /path/to/big/disk work        # where builds go
     cp build.conf.example build.conf      # choose DEVICE and BUILD_TYPE (release or debug)
-    image/build-sysroot.sh                # the Alpine libraries the device programs link against (once)
+    image/build-sysroot.sh                # the Alpine libraries the device programs link against (xtask runs it when missing)
 
     cargo xtask rootfs                    # tests, programs, root filesystem image, checks
     cargo xtask test                      # unit tests only

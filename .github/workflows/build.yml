@@ -1,0 +1,30 @@
+# Every program, every build type and the tests, without a warning (tools/ci/check.sh does the work).
+name: build
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # branch protection asks for this job by its name
+  check:
+    # the device's own architecture: no cross compiler or sysroot
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/cache
+          key: build-${{ hashFiles('Cargo.lock', 'tools/*/Cargo.lock', 'tools/ci/check.sh') }}
+          restore-keys: build-
+      - name: Build and test in Alpine, warnings are errors
+        run: |
+          branch=$(sed -n 's/^ALPINE_BRANCH=v//p' image/build-rootfs.sh)
+          mkdir -p "$RUNNER_TEMP/cache"
+          docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/cache:/cache" -w /src "alpine:$branch" tools/ci/check.sh

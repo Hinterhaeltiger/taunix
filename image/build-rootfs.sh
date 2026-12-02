@@ -56,25 +56,7 @@ mapfile -t PACKAGES < <(cat "${PACKAGE_FILES[@]}" | sed 's/#.*//' \
 mkdir -p "$WORK/dl"
 cd "$WORK"
 
-fetch() { # url file sha256|-
-	if [ ! -f "$2" ]; then
-		curl -fsSL --retry 3 -o "$2.part" "$1"
-		mv "$2.part" "$2"
-	fi
-	[ "$3" = - ] || echo "$3  $2" | sha256sum -c --quiet -
-}
-
-fetch "$MIRROR/$ALPINE_BRANCH/releases/aarch64/alpine-minirootfs-$ALPINE_VER-aarch64.tar.gz" \
-	dl/minirootfs.tar.gz "$MINIROOTFS_SHA256"
-
-# x86_64 apk.static, from the current apk-tools-static package of the same branch
-if [ ! -x dl/apk.static ]; then
-	idx=$(curl -fsSL "$MIRROR/$ALPINE_BRANCH/main/x86_64/APKINDEX.tar.gz" | tar -xzO APKINDEX)
-	ver=$(printf '%s\n' "$idx" | awk -v RS= '/\nP:apk-tools-static\n/' | sed -n 's/^V://p')
-	fetch "$MIRROR/$ALPINE_BRANCH/main/x86_64/apk-tools-static-$ver.apk" dl/apk-tools-static.apk -
-	tar -xzf dl/apk-tools-static.apk -C dl sbin/apk.static 2>/dev/null
-	mv dl/sbin/apk.static dl/apk.static && rmdir dl/sbin
-fi
+"$HERE/fetch-alpine.sh" "$WORK/dl"
 
 PUBKEY_TEXT=
 TDT_PUBKEY=

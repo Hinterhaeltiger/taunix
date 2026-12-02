@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # aarch64 Alpine sysroot for cross-linking the Rust UI (apps, session, system) against musl, dynamically.
-# Reuses the minirootfs + x86_64 apk.static that build-rootfs.sh downloads.
+# Uses the minirootfs + x86_64 apk.static of build-rootfs.sh (fetch-alpine.sh downloads them when missing).
 #
-#   image/build-sysroot.sh        -> work/sysroot-aarch64
+#   image/build-sysroot.sh        -> work/sysroot-aarch64 (cargo xtask ui runs it when it is missing)
 #
 # Only libc + the C runtime are needed at link time: EGL, wayland, xkbcommon and fontconfig are loaded
 # at runtime (dlopen); fontconfig is linked (fontique needs it), libxkbcommon too (smithay, taunus-browser). Rebuild when the Alpine branch changes.
@@ -13,7 +13,7 @@ DL=$BASE/rootfs-build/dl
 SYSROOT=$BASE/sysroot-aarch64
 ALPINE_BRANCH=$(sed -n 's/^ALPINE_BRANCH=//p' "$HERE/build-rootfs.sh")
 MIRROR=https://dl-cdn.alpinelinux.org/alpine
-[ -x "$DL/apk.static" ] && [ -f "$DL/minirootfs.tar.gz" ] || { echo "run cargo xtask rootfs once first (downloads apk.static)" >&2; exit 1; }
+"$HERE/fetch-alpine.sh" "$DL"
 export DL SYSROOT ALPINE_BRANCH MIRROR
 exec unshare --map-auto --map-root-user --mount bash -euo pipefail -c '
 R=$SYSROOT

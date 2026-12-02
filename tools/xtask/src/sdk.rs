@@ -25,7 +25,7 @@ pub fn generate(c: &Config, force: bool) -> Result<()> {
         run::run(
             run::cargo(&c.root)
                 .env("CARGO_TARGET_DIR", c.base.join("cargo-target/apigen"))
-                .args(["run", "--release", "-q", &run::jobs(), "--manifest-path"])
+                .args(["run", "--release", &run::jobs(), "--manifest-path"])
                 .arg(&manifest)
                 .args(["--", lang, out, "@sdk/apis.txt"]),
         )?;

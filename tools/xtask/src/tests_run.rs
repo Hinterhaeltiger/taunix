@@ -122,7 +122,7 @@ fn ui(c: &Config, force: bool) -> Result<()> {
     say(&format!("ui tests: {}", changed.iter().map(|n| n.trim_start_matches("taunus-")).collect::<Vec<_>>().join(" ")));
     let jobs = run::jobs();
     let workspace = ["test", "--release", &jobs, "--workspace"];
-    let built = run::output(run::cargo(dir).args(workspace).args(["-q", "--no-run", "--message-format=json-render-diagnostics"]))?;
+    let built = run::output(run::cargo(dir).args(workspace).args(["--no-run", "--message-format=json-render-diagnostics"]))?;
     let programs = test_programs(&built);
     let mut failed = Vec::new();
     let mut ok = Vec::new();
@@ -155,7 +155,7 @@ fn ui(c: &Config, force: bool) -> Result<()> {
         }
     }
     // documentation examples (few; compiled by rustdoc, not by the build above)
-    run::run(run::cargo(dir).args(workspace).args(["-q", "--doc"]).stdout(Stdio::null()))?;
+    run::run(run::cargo(dir).args(workspace).arg("--doc").stdout(Stdio::null()))?;
     for name in ok {
         stamps.save(&step(name), &prints[name])?;
     }
@@ -183,7 +183,7 @@ fn tool(c: &Config, force: bool, name: &str, extra: &[&str]) -> Result<()> {
     }
     say(&format!("{name} tests"));
     let o = run::cargo(&dir)
-        .args(["test", "--release", &run::jobs(), "-q"])
+        .args(["test", "--release", &run::jobs()])
         .env("CARGO_TARGET_DIR", c.base.join("cargo-target").join(name))
         .stderr(Stdio::inherit())
         .output()

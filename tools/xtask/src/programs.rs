@@ -72,15 +72,25 @@ fn link(target: &Path, at: &Path) -> Result<()> {
     std::os::unix::fs::symlink(target, at).map_err(|e| format!("{}: {e}", at.display()))
 }
 
+/// The aarch64 sysroot every device program links against (image/build-sysroot.sh), built when it is missing.
+fn sysroot(c: &Config) -> Result<()> {
+    if c.base.join("sysroot-aarch64/usr/lib/pkgconfig/fontconfig.pc").is_file() {
+        return Ok(());
+    }
+    say("sysroot (aarch64 musl, for linking; image/build-sysroot.sh)");
+    run::run(&mut Command::new(c.root.join("image/build-sysroot.sh")))
+}
+
 /// tdt (PC, with the `control` window) and tdtd (device: no GUI crates).
 pub fn tdt(c: &Config) -> Result<()> {
+    sysroot(c)?;
     let dir = c.root.join("tools/tdt");
     let target = c.base.join("cargo-target/tdt");
     say(&format!("tdt (PC) + tdtd (device, aarch64 musl, {} build)", c.build_type()));
     let jobs = run::jobs();
     let cargo = || {
         let mut x = run::cargo(&dir);
-        x.env("CARGO_TARGET_DIR", &target).args(["build", "--release", "-q", &jobs]);
+        x.env("CARGO_TARGET_DIR", &target).args(["build", "--release", &jobs]);
         x
     };
     run::run(&mut cargo())?;
@@ -98,6 +108,7 @@ pub fn tdt(c: &Config) -> Result<()> {
 
 /// The Rust UI workspace (aarch64 linker in .cargo/config.toml, sysroot: image/build-sysroot.sh).
 pub fn ui(c: &Config) -> Result<()> {
+    sysroot(c)?;
     say(&format!("ui (shell, apps, daemons, system services, device aarch64 musl, {} build)", c.build_type()));
     let dir = &c.root;
     let mut crates: Vec<&str> = PROGRAMS.iter().map(|p| p.0).collect();
@@ -108,7 +119,7 @@ pub fn ui(c: &Config) -> Result<()> {
     // libtaunus_ui.so: Slint windows for Ruby and C# apps (runtimes.rs)
     crates.push("taunus-ui");
     let mut cargo = run::cargo(dir);
-    cargo.args(["build", "--release", "-q", &run::jobs(), "--target", TARGET]);
+    cargo.args(["build", "--release", &run::jobs(), "--target", TARGET]);
     for p in &crates {
         cargo.args(["-p", p]);
     }
@@ -173,7 +184,7 @@ fn flash_program(c: &Config) -> Result<bool> {
     run::run(run::cargo(&c.root)
         .env("CARGO_TARGET_DIR", &target)
         .env("RUSTFLAGS", flags)
-        .args(["build", "--release", "-q", &run::jobs(), "-p", "taunus-system", "--bin", "taunus-flash", "--target", TARGET]))?;
+        .args(["build", "--release", &run::jobs(), "-p", "taunus-system", "--bin", "taunus-flash", "--target", TARGET]))?;
     let f = target.join(TARGET).join("release/taunus-flash");
     if !is_static(&f)? {
         return Err("taunus-flash is not static".into());
