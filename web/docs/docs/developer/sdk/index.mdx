@@ -101,7 +101,7 @@ It asks one question after another and writes `./NAME`:
 ? What do you want to make?
 > GUI app — a window on the home screen
   Service — runs in the background, other programs talk to it over a socket
-  AI function — something Chat can call (experimental, the format will change)
+  Skill — Ruby the assistant can call to answer a question
 ? Name (package and folder): weather
 ? App ID (the D-Bus-style name): (com.example.Weather)
 ? Language:  Rust / Ruby / C#
@@ -116,11 +116,11 @@ It asks one question after another and writes `./NAME`:
 |---|---|---|---|
 | GUI app | Rust, Ruby | a window with one page and a button | [Your first app](../apps/first-app), [Apps in Ruby](../apps/ruby) |
 | Service | Rust, Ruby, C# | a socket answering `{"hello": …}` and pushing its state | [Services](./services) |
-| AI function | Rust, Ruby, C# | a program that greets the name it is given | [AI functions](./ai-functions) |
+| Skill | Ruby | a tool that greets the name it is given | [Skills](./skills) |
 
 A Ruby GUI app needs a checkout of taunix (the window library and the SDK are taken from it on the PC; the device has
 them installed). The same without questions, for scripts:
-`cargo taunus new PATH --kind app|service|function --lang rust|ruby|csharp [--id com.example.Name] [--sdk-path DIR]`.
+`cargo taunus new PATH --kind app|service|skill --lang rust|ruby|csharp [--id com.example.Name] [--sdk-path DIR]`.
 
 <Lang for="csharp">
 

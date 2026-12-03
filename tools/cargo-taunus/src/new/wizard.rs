@@ -47,7 +47,7 @@ fn questions() -> Result<Option<Plan>, InquireError> {
         vec![
             Choice(Kind::App, "GUI app — a window on the home screen"),
             Choice(Kind::Service, "Service — runs in the background, other programs talk to it over a socket"),
-            Choice(Kind::Function, "AI function — something Chat can call (experimental, the format will change)"),
+            Choice(Kind::Skill, "Skill — Ruby the assistant can call to answer a question"),
         ],
         "↑↓ to move, Enter to choose, Esc to stop",
     )?;
@@ -83,8 +83,8 @@ fn questions() -> Result<Option<Plan>, InquireError> {
                 if s.is_empty() || s.contains('/') { Err("a file name, without /".into()) } else { Ok(()) }
             })?;
         }
-        Kind::Function => {
-            plan.description = Text::new("What does it do, and when should Chat use it?")
+        Kind::Skill => {
+            plan.description = Text::new("What does it do, and when should the assistant use it?")
                 .with_help_message("one or two sentences; the language model reads them to decide")
                 .with_default(&plan.description)
                 .prompt()?;
@@ -92,6 +92,9 @@ fn questions() -> Result<Option<Plan>, InquireError> {
         Kind::App => {}
     }
 
+    if kind == Kind::Skill {
+        plan.sdk = crate::new::default_checkout().map(Sdk::Path);
+    }
     if kind == Kind::App {
         plan.sdk = Some(sdk(plan.lang)?);
     }

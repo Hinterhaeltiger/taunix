@@ -3,16 +3,16 @@ mod names;
 mod new;
 mod run;
 
-const HELP: &str = "cargo taunus: create and run Taunus apps, services and AI functions
+const HELP: &str = "cargo taunus: create and run Taunus apps, services and skills
 
   cargo taunus new
-                  asks what to make (GUI app, service, AI function), its name, app ID and
+                  asks what to make (GUI app, service, skill), its name, app ID and
                   language, and creates it in ./NAME
-  cargo taunus new PATH [--kind app|service|function] [--lang rust|ruby|csharp]
+  cargo taunus new PATH [--kind app|service|skill] [--lang rust|ruby|csharp]
                         [--id com.example.Name] [--sdk-path DIR | --sdk-git URL]
                   the same without questions (the folder name is the package name).
                   GUI apps: Rust or Ruby (Ruby needs --sdk-path to a checkout of taunix);
-                  services and AI functions: Rust, Ruby or C#
+                  services: Rust, Ruby or C#; skills: Ruby
   cargo taunus run [--tv] [--lang CODE] [-- cargo run args]
                   build and run the Rust app in a window on this computer
   cargo taunus help";

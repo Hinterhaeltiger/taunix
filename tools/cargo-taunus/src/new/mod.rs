@@ -1,6 +1,6 @@
 //! `cargo taunus new`: a starter project. Without a folder, in a terminal, it asks (wizard.rs); with one, the flags
 //! say it all (scripts, tests). Kinds: a GUI app (Rust, Ruby), a service (a background program other programs talk
-//! to over a socket) and an AI function for Chat (experimental), each in its languages (templates.rs).
+//! to over a socket) and a skill for the assistant (Ruby), each in its languages (templates.rs).
 mod templates;
 mod wizard;
 
@@ -21,7 +21,7 @@ pub enum Sdk {
 pub enum Kind {
     App,
     Service,
-    Function,
+    Skill,
 }
 
 impl Kind {
@@ -29,8 +29,8 @@ impl Kind {
         match s {
             "app" | "gui" => Ok(Kind::App),
             "service" => Ok(Kind::Service),
-            "function" | "ai-function" => Ok(Kind::Function),
-            other => Err(format!("unknown kind \"{other}\": app, service or function")),
+            "skill" => Ok(Kind::Skill),
+            other => Err(format!("unknown kind \"{other}\": app, service or skill")),
         }
     }
 
@@ -38,7 +38,7 @@ impl Kind {
         match self {
             Kind::App => "GUI app",
             Kind::Service => "service",
-            Kind::Function => "AI function (experimental)",
+            Kind::Skill => "skill for the assistant",
         }
     }
 
@@ -46,7 +46,9 @@ impl Kind {
     pub fn langs(self) -> &'static [Lang] {
         match self {
             Kind::App => &[Lang::Rust, Lang::Ruby],
-            _ => &[Lang::Rust, Lang::Ruby, Lang::CSharp],
+            // they run in the sandbox of taunus-skillsd, with the system's Ruby
+            Kind::Skill => &[Lang::Ruby],
+            Kind::Service => &[Lang::Rust, Lang::Ruby, Lang::CSharp],
         }
     }
 }
@@ -185,6 +187,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
     }
     if kind == Kind::App {
         plan.sdk = Some(sdk.unwrap_or_else(|| Sdk::Git(DEFAULT_GIT.into())));
+    } else if kind == Kind::Skill {
+        // trying it on the PC needs the Ruby SDK's files
+        plan.sdk = sdk.or_else(|| default_checkout().map(Sdk::Path));
     }
     create(&plan)
 }
@@ -241,7 +246,7 @@ mod tests {
     fn writes_every_kind() {
         let d = std::env::temp_dir().join(format!("cargo-taunus-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        for kind in [Kind::Service, Kind::Function] {
+        for kind in [Kind::Service, Kind::Skill] {
             for &lang in kind.langs() {
                 let mut p = Plan::example(kind, lang);
                 p.dir = d.join(format!("{kind:?}-{lang:?}").to_lowercase());

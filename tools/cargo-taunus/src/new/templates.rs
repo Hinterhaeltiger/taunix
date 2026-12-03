@@ -47,25 +47,13 @@ pub fn files(kind: Kind, lang: Lang) -> Vec<File> {
             ("Program.cs", t!("service/csharp/Program.cs"), false),
             (".gitignore", t!("service/csharp/gitignore"), false),
         ],
-        (Kind::Function, Lang::Rust) => &[
-            ("Cargo.toml", t!("function/rust/Cargo.toml"), false),
-            ("src/main.rs", t!("function/rust/main.rs"), false),
-            (".gitignore", t!("function/rust/gitignore"), false),
-        ],
-        (Kind::Function, Lang::Ruby) => &[
-            ("function.rb", t!("function/ruby/function.rb"), false),
-            (".gitignore", t!("function/ruby/gitignore"), false),
-        ],
-        (Kind::Function, Lang::CSharp) => &[
-            ("{pascal}.csproj", t!("function/csharp/csproj"), false),
-            ("Program.cs", t!("function/csharp/Program.cs"), false),
-            (".gitignore", t!("function/csharp/gitignore"), false),
-        ],
+        (Kind::Skill, Lang::Ruby) => &[("main.rb", t!("skill/ruby/main.rb"), false), (".gitignore", t!("skill/ruby/gitignore"), false)],
+        (Kind::Skill, _) => &[],
     };
     let shared: &[File] = match kind {
         Kind::App => APP_UI,
         Kind::Service => &[("service.json", t!("service/service.json"), false), ("README.md", t!("service/README.md"), false)],
-        Kind::Function => &[("function.json", t!("function/function.json"), false), ("README.md", t!("function/README.md"), false)],
+        Kind::Skill => &[("skill.json", t!("skill/skill.json"), false), ("README.md", t!("skill/README.md"), false)],
     };
     own.iter().chain(shared).copied().collect()
 }
@@ -85,9 +73,9 @@ fn json_str(s: &str) -> String {
     out
 }
 
-/// The program the supervisor (services) or Chat (functions) starts, relative to the project's folder.
+/// The program the supervisor starts (services), relative to the project's folder.
 fn exec(p: &Plan) -> Vec<String> {
-    let script = if p.kind == Kind::Function { "function.rb" } else { "service.rb" };
+    let script = if p.kind == Kind::Skill { "main.rb" } else { "service.rb" };
     match p.lang {
         Lang::Rust => vec![format!("./{}", p.name)],
         Lang::Ruby => vec!["ruby".into(), script.into()],
@@ -98,9 +86,9 @@ fn exec(p: &Plan) -> Vec<String> {
 /// How to try it on the PC.
 fn run_pc(p: &Plan) -> &'static str {
     match (p.kind, p.lang) {
-        (Kind::Function, Lang::Rust) => r#"echo '{"who": "Ada"}' | cargo run --release -q"#,
-        (Kind::Function, Lang::Ruby) => r#"echo '{"who": "Ada"}' | ruby function.rb"#,
-        (Kind::Function, Lang::CSharp) => r#"echo '{"who": "Ada"}' | dotnet run"#,
+        (Kind::Skill, _) => {
+            r#"echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"{fn_name}","arguments":{"who":"Ada"}}}' | ruby -I {sdk_ruby_lib} main.rb"#
+        }
         (_, Lang::Rust) => "cargo run --release &",
         (_, Lang::Ruby) => "ruby service.rb &",
         (_, Lang::CSharp) => "dotnet run &",
@@ -123,11 +111,13 @@ pub fn fill(p: &Plan, text: &str) -> String {
             format!("{{ path = \"{}\" }}", root.join("libs/framework/app-build").display()),
             root.join("sdk/ruby/lib").display().to_string(),
         ),
-        Some(Sdk::Git(url)) => (format!("{{ git = \"{url}\" }}"), format!("{{ git = \"{url}\" }}"), String::new()),
-        None => Default::default(),
+        Some(Sdk::Git(url)) => (format!("{{ git = \"{url}\" }}"), format!("{{ git = \"{url}\" }}"), "TAUNIX/sdk/ruby/lib".into()),
+        None => (String::new(), String::new(), "TAUNIX/sdk/ruby/lib".into()),
     };
     let exec = exec(p).iter().map(|s| json_str(s)).collect::<Vec<_>>().join(", ");
-    text.replace("{name}", &p.name)
+    // first: it holds placeholders itself
+    text.replace("{run_pc}", run_pc(p))
+        .replace("{name}", &p.name)
         .replace("{pascal}", &pascal)
         .replace("{key}", &names::key(&p.name))
         .replace("{title}", &p.title)
@@ -141,7 +131,6 @@ pub fn fill(p: &Plan, text: &str) -> String {
         .replace("{description}", &p.description)
         .replace("{exec_json}", &format!("[{exec}]"))
         .replace("{device_build}", device_build(p))
-        .replace("{run_pc}", run_pc(p))
 }
 
 /// After creating: how to go on.
@@ -150,7 +139,7 @@ pub fn next_steps(p: &Plan) -> String {
     match (p.kind, p.lang) {
         (Kind::App, Lang::Rust) => format!("cd {dir} && cargo taunus run"),
         (Kind::App, _) => format!("cd {dir} && ./run.sh"),
-        _ => format!("cd {dir} && {}   (see README.md)", run_pc(p)),
+        _ => format!("cd {dir} && {}   (see README.md)", fill(p, run_pc(p))),
     }
 }
 
@@ -165,7 +154,7 @@ mod tests {
 
     #[test]
     fn every_kind_and_language_fills_every_placeholder() {
-        for kind in [Kind::App, Kind::Service, Kind::Function] {
+        for kind in [Kind::App, Kind::Service, Kind::Skill] {
             for &lang in kind.langs() {
                 let p = Plan::example(kind, lang);
                 let files = files(kind, lang);
@@ -183,17 +172,18 @@ mod tests {
 
     #[test]
     fn manifests_are_json() {
-        for (kind, file) in [(Kind::Service, "service.json"), (Kind::Function, "function.json")] {
+        for (kind, file) in [(Kind::Service, "service.json"), (Kind::Skill, "skill.json")] {
             for &lang in kind.langs() {
                 let mut p = Plan::example(kind, lang);
                 p.description = "Says \"hi\"\\ back".into();
                 let (_, text, _) = files(kind, lang).into_iter().find(|f| f.0 == file).unwrap();
                 let v: serde_json::Value = serde_json::from_str(&fill(&p, text)).unwrap();
                 assert_eq!(v["id"], "com.example.Weather");
-                assert!(v["exec"].as_array().is_some_and(|a| !a.is_empty()));
-                if kind == Kind::Function {
-                    assert_eq!(v["description"], "Says \"hi\"\\ back");
-                    assert_eq!(v["name"], "weather_now");
+                if kind == Kind::Skill {
+                    assert_eq!(v["tools"][0]["description"], "Says \"hi\"\\ back");
+                    assert_eq!(v["tools"][0]["name"], "weather_now");
+                } else {
+                    assert!(v["exec"].as_array().is_some_and(|a| !a.is_empty()));
                 }
             }
         }

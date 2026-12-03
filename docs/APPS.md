@@ -36,10 +36,10 @@ It replaces the `.desktop` file, the entry in `tools/xtask/src/programs.rs`, the
    repository move onto it one by one. A `hello` app proves it.
 2. **`cargo taunus`** (`tools/cargo-taunus`, done: `new` and `run`): `new` (the template; framework crates by `--sdk-path` or git;
    without arguments a step-by-step wizard in the parent folder (kind, name, app ID, language, …); with a path the same by
-   flags `--kind app|service|function --lang rust|ruby|csharp`. GUI apps: Rust, Ruby (window through `libtaunus_ui`,
+   flags `--kind app|service|skill --lang rust|ruby|csharp`. GUI apps: Rust, Ruby (window through `libtaunus_ui`,
    `libs/framework/ui`); services: Rust/Ruby/C#, run on the device by `taunus-servicesd` (`session/services`) from
-   `~/.local/share/taunus/services/<id>/service.json`; AI functions: Rust/Ruby/C#, `function.json` format 0, experimental,
-   Chat does not call them yet),
+   `~/.local/share/taunus/services/<id>/service.json`; skills for the assistant: Ruby, `skill.json`, signed by us to
+   run, see docs/SKILLS.md),
    `run` (PC window, `--tv`, `--lang`), outside the repository.
 3. **Device build**: `cargo taunus build --device` cross-compiles for aarch64 musl against an SDK bundle (the Alpine
    sysroot and the cross linker).
