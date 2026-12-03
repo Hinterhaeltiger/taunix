@@ -1,6 +1,6 @@
 // Home: the background layer (wallpaper, clock, app grid, power menu, voice panel).
-import { Theme, Icon, Wallpaper, Glass, IconButton, AppIcon, FpsOverlay, DoubleTap, Menu, MenuItem, FocusTrap } from "@taunus/index.slint";
-import { NowPlaying, NowPlayingChip } from "nowplaying.slint";
+import { Theme, Icon, Wallpaper, Glass, IconButton, AppIcon, FpsOverlay, DoubleTap, MenuItem, FocusTrap, Focus } from "@taunus/index.slint";
+import { NowPlaying, NowPlayingChip, ChipText } from "nowplaying.slint";
 
 // ------------------------------------------------------------------ home (background layer)
 
@@ -48,6 +48,7 @@ export component HomeWindow inherits Window {
     in property <string> np-title;
     in property <string> np-artist;
     in property <string> np-album;
+    in property <image> np-art;
     in property <bool> np-playing;
     in property <bool> np-controls;
     in property <float> np-progress: -1;
@@ -108,12 +109,14 @@ export component HomeWindow inherits Window {
                 clicked => { root.settings(gear.absolute-position.x, gear.absolute-position.y); }
             }
         }
-        Glass {
-            x: root.width - root.margin - 56px - 12px - self.width;
-            y: root.btn-y;
+        // under settings; the power menu grows out of it
+        power := Glass {
+            x: root.width - root.margin - self.width;
+            y: root.btn-y + 56px + 12px;
             width: 56px;
             height: 56px;
             radius: 28px;
+            opacity: root.power-t > 0.001 ? 0 : 1;
             IconButton {
                 size: 56px;
                 icon: Icon.power-settings-new;
@@ -122,12 +125,16 @@ export component HomeWindow inherits Window {
             }
         }
 
-        // a phone plays and its view is closed: opens it again (the view grows out of it)
+        // a phone plays and its view is closed: opens it again (the view grows out of it); as high as the
+        // settings and power buttons together
         chip := NowPlayingChip {
             visible: root.np-phone && root.np-t < 0.001;
-            x: root.width - root.margin - 2 * (56px + 12px) - self.width;
+            x: root.width - root.margin - 56px - 12px - self.width;
             y: root.btn-y;
-            title: root.np-title != "" ? root.np-title : root.np-device;
+            height: 2 * 56px + 12px;
+            title: ChipText.title(root.np-title, root.np-device);
+            subtitle: ChipText.subtitle(root.np-title, root.np-artist, root.np-device);
+            art: root.np-art;
             clicked => { root.np-reopen(); }
         }
 
@@ -169,10 +176,12 @@ export component HomeWindow inherits Window {
         from-w: chip.width;
         from-h: chip.height;
         time: root.time;
+        clock-away: root.clock-away;
         device: root.np-device;
         title: root.np-title;
         artist: root.np-artist;
         album: root.np-album;
+        art: root.np-art;
         playing: root.np-playing;
         controls: root.np-controls;
         progress: root.np-progress;
@@ -184,34 +193,64 @@ export component HomeWindow inherits Window {
         dismiss => { root.np-dismiss(); }
     }
 
-    // power menu: under the power button; tapping outside closes it
-    if (root.power-open || root.power-t > 0.01) && !root.in-app: TouchArea {
+    // power menu: grows out of the power button (and back into it); tapping outside closes it
+    if (root.power-open || root.power-t > 0.001) && !root.in-app: TouchArea {
         clicked => { root.power-open = false; }
-        Rectangle {
-            opacity: root.power-t;
-            Rectangle { background: #000000.with-alpha(0.30); }
-            Menu {
-                x: root.width - root.margin - self.width;
-                y: root.btn-y + 56px + 12px - (1 - root.power-t) * 10px;
-                width: 300px;
-                opaque: false;
-                closed => { root.power-open = false; }
-                for item in root.debug-build ? [
-                    { id: "screenoff", name: @tr("shell.screen-off"), icon: Icon.dark-mode, danger: false },
-                    { id: "reboot", name: @tr("shell.restart"), icon: Icon.restart-alt, danger: false },
-                    { id: "recovery", name: @tr("shell.restart-recovery"), icon: Icon.terminal, danger: false },
-                    { id: "off", name: @tr("shell.power-off"), icon: Icon.power-settings-new, danger: true },
-                ] : [
-                    { id: "screenoff", name: @tr("shell.screen-off"), icon: Icon.dark-mode, danger: false },
-                    { id: "reboot", name: @tr("shell.restart"), icon: Icon.restart-alt, danger: false },
-                    { id: "off", name: @tr("shell.power-off"), icon: Icon.power-settings-new, danger: true },
-                ]: MenuItem {
-                    text: item.name;
-                    icon: item.icon;
-                    danger: item.danger;
-                    activated => {
+        Rectangle { background: #000000.with-alpha(0.30 * root.power-t); }
+        Glass {
+            property <length> w: 300px;
+            property <length> h: items.preferred-height;
+            // the button's corner stays put: right and top edges
+            x: power.x + power.width - self.width;
+            y: power.y;
+            width: power.width + (self.w - power.width) * root.power-t;
+            height: power.height + (self.h - power.height) * root.power-t;
+            radius: 28px + (Theme.radius-group - 28px) * root.power-t;
+            // a tap on the menu itself stays in it
+            TouchArea {}
+            // the button's face while it is small
+            Image {
+                x: parent.width - power.width + (power.width - self.width) / 2;
+                y: (power.height - self.height) / 2;
+                width: Theme.icon;
+                height: Theme.icon;
+                source: Icon.power-settings-new;
+                colorize: #ffffff;
+                opacity: 1 - clamp(root.power-t * 4, 0, 1);
+            }
+            FocusTrap {
+                x: parent.width - self.width;
+                y: 0;
+                width: parent.w;
+                height: parent.h;
+                opacity: clamp((root.power-t - 0.3) / 0.6, 0, 1);
+                init => { Focus.settle(); }
+                key-pressed(e) => {
+                    if e.text == Key.Escape {
                         root.power-open = false;
-                        root.power(item.id);
+                        return accept;
+                    }
+                    reject
+                }
+                items := VerticalLayout {
+                    padding: 8px;
+                    for item in root.debug-build ? [
+                        { id: "screenoff", name: @tr("shell.screen-off"), icon: Icon.dark-mode, danger: false },
+                        { id: "reboot", name: @tr("shell.restart"), icon: Icon.restart-alt, danger: false },
+                        { id: "recovery", name: @tr("shell.restart-recovery"), icon: Icon.terminal, danger: false },
+                        { id: "off", name: @tr("shell.power-off"), icon: Icon.power-settings-new, danger: true },
+                    ] : [
+                        { id: "screenoff", name: @tr("shell.screen-off"), icon: Icon.dark-mode, danger: false },
+                        { id: "reboot", name: @tr("shell.restart"), icon: Icon.restart-alt, danger: false },
+                        { id: "off", name: @tr("shell.power-off"), icon: Icon.power-settings-new, danger: true },
+                    ]: MenuItem {
+                        text: item.name;
+                        icon: item.icon;
+                        danger: item.danger;
+                        activated => {
+                            root.power-open = false;
+                            root.power(item.id);
+                        }
                     }
                 }
             }

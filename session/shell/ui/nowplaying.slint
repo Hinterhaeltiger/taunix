@@ -1,7 +1,58 @@
 // Now Playing: a phone plays over Bluetooth (taunus-castd). Full screen over home: what plays, the phone's buttons
 // and the one volume. Close, Back or the bar swiped up shrink it into the chip on home until the next song starts;
 // the chip opens it again. It grows out of the chip and back (t, a spring in media.rs).
-import { Theme, Icon, Glass, IconButton, Slider, FocusTrap } from "@taunus/index.slint";
+import { Theme, Icon, Glass, IconButton, Slider, FocusTrap, Tappable } from "@taunus/index.slint";
+
+// The chip's lines: the song (or the phone) and who sings it (or the phone).
+export global ChipText {
+    public pure function title(title: string, device: string) -> string {
+        title != "" ? title : device
+    }
+    public pure function subtitle(title: string, artist: string, device: string) -> string {
+        artist != "" ? artist : title != "" ? device : ""
+    }
+}
+
+// The chip's face, also drawn by the view while it is small: the cover (or a note), the song and who sings it.
+component ChipFace inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <image> art;
+    tile := Rectangle {
+        x: 16px;
+        y: 16px;
+        width: root.height - 32px;
+        height: self.width;
+        border-radius: 16px;
+        clip: true;
+        background: #ffffff.with-alpha(0.12);
+        if root.art.width == 0: Image {
+            source: Icon.music-note;
+            width: Theme.icon * 1.5;
+            height: self.width;
+            colorize: #ffffff;
+        }
+        if root.art.width > 0: Image {
+            source: root.art;
+            width: parent.width;
+            height: parent.height;
+            image-fit: cover;
+        }
+    }
+    VerticalLayout {
+        x: tile.x + tile.width + 18px;
+        width: max(0px, root.width - self.x - 24px);
+        alignment: center;
+        spacing: 4px;
+        Text { text: root.title; color: #ffffff; font-size: Theme.body; font-weight: 600; overflow: elide; }
+        if root.subtitle != "": Text {
+            text: root.subtitle;
+            color: #ffffff.with-alpha(0.75);
+            font-size: Theme.caption;
+            overflow: elide;
+        }
+    }
+}
 
 export component NowPlaying inherits Rectangle {
     in property <string> device;
@@ -9,6 +60,8 @@ export component NowPlaying inherits Rectangle {
     in property <string> title;
     in property <string> artist;
     in property <string> album;
+    // the phone's cover (AVRCP cover art); none: a note
+    in property <image> art;
     in property <bool> playing;
     // the phone has a player we can press (AVRCP); without one only the volume works
     in property <bool> controls;
@@ -25,11 +78,13 @@ export component NowPlaying inherits Rectangle {
     in property <bool> open;
     in property <length> from-x;
     in property <length> from-y;
-    in property <length> from-w: 56px;
-    in property <length> from-h: 56px;
+    in property <length> from-w: 360px;
+    in property <length> from-h: 124px;
+    // the always-on display has taken the clock (it glides from here to the middle and back)
+    in property <bool> clock-away;
 
     property <length> margin: 64px;
-    property <length> art: min(360px, root.height - 300px);
+    property <length> art-size: min(360px, root.height - 300px);
 
     property <float> e: clamp(root.t, 0, 1);
 
@@ -38,27 +93,17 @@ export component NowPlaying inherits Rectangle {
         y: root.from-y * (1 - root.e);
         width: root.from-w + (root.width - root.from-w) * root.e;
         height: root.from-h + (root.height - root.from-h) * root.e;
-        radius: 28px * (1 - root.e);
+        radius: 32px * (1 - root.e);
         Rectangle { background: #000000.with-alpha(0.45 * root.e); }
         // the chip's face while it is small
-        Image {
-            x: 16px;
-            y: (root.from-h - self.height) / 2;
-            width: Theme.icon;
-            height: Theme.icon;
-            source: Icon.music-note;
-            colorize: #ffffff;
-            opacity: 1 - clamp(root.e * 5, 0, 1);
-        }
-        Text {
-            x: 60px;
-            y: (root.from-h - self.height) / 2;
-            width: max(0px, root.from-w - 80px);
-            text: root.title != "" ? root.title : root.device;
-            color: #ffffff;
-            font-size: Theme.body;
-            font-weight: 500;
-            overflow: elide;
+        ChipFace {
+            x: 0;
+            y: 0;
+            width: root.from-w;
+            height: root.from-h;
+            title: ChipText.title(root.title, root.device);
+            subtitle: ChipText.subtitle(root.title, root.artist, root.device);
+            art: root.art;
             opacity: 1 - clamp(root.e * 5, 0, 1);
         }
         content := Rectangle {
@@ -87,7 +132,7 @@ export component NowPlaying inherits Rectangle {
                 y: 56px;
                 width: root.width - 2 * root.margin - 140px;
                 height: self.preferred-height;
-                Text { text: root.time; color: #ffffff; font-size: Theme.title * 1.4; font-weight: 300; }
+                Text { text: root.time; color: #ffffff; font-size: Theme.title * 1.4; font-weight: 300; opacity: root.clock-away ? 0 : 1; }
                 Text {
                     text: @tr("shell.playing-from", root.device);
                     color: #ffffff.with-alpha(0.85);
@@ -106,22 +151,28 @@ export component NowPlaying inherits Rectangle {
                 IconButton { size: 56px; icon: Icon.close; color: #ffffff; label: @tr("shell.close"); clicked => { root.dismiss(); } }
             }
 
-            // the cover: Bluetooth does not bring the album art yet (docs/TODO.md)
+            // the cover, when the phone sends it (castd's cover.rs); else a note
             Glass {
                 x: root.margin + 32px;
                 y: (root.height - self.height) / 2 + 40px;
-                width: root.art;
-                height: root.art;
-                Image {
+                width: root.art-size;
+                height: root.art-size;
+                if root.art.width == 0: Image {
                     source: Icon.music-note;
                     width: parent.width * 0.4;
                     height: self.width;
                     colorize: #ffffff.with-alpha(0.7);
                 }
+                if root.art.width > 0: Image {
+                    source: root.art;
+                    width: parent.width;
+                    height: parent.height;
+                    image-fit: cover;
+                }
             }
 
             VerticalLayout {
-                x: root.margin + 32px + root.art + 64px;
+                x: root.margin + 32px + root.art-size + 64px;
                 y: (root.height - self.height) / 2 + 40px;
                 width: root.width - self.x - root.margin - 32px;
                 height: self.preferred-height;
@@ -205,25 +256,24 @@ export component NowPlaying inherits Rectangle {
     }
 }
 
-// On home while a phone plays here and the view is closed: opens it again.
+// On home while a phone plays here and the view is closed: opens it again (the view grows out of it).
 export component NowPlayingChip inherits Glass {
     in property <string> title;
+    in property <string> subtitle;
+    in property <image> art;
     callback clicked();
-    height: 56px;
-    radius: 28px;
-    width: min(row.preferred-width + 8px, 420px);
-    row := HorizontalLayout {
-        padding-right: 20px;
-        spacing: 4px;
-        IconButton { size: 56px; icon: Icon.music-note; color: #ffffff; label: @tr("shell.now-playing"); clicked => { root.clicked(); } }
-        Text {
-            text: root.title;
-            color: #ffffff;
-            font-size: Theme.body;
-            font-weight: 500;
-            vertical-alignment: center;
-            overflow: elide;
-        }
+    width: 360px;
+    height: 124px;
+    radius: 32px;
+    ChipFace {
+        title: root.title;
+        subtitle: root.subtitle;
+        art: root.art;
     }
-    TouchArea { clicked => { root.clicked(); } }
+    Tappable {
+        label: @tr("shell.now-playing");
+        inner: true;
+        radius: 32px - Theme.focus-inset;
+        clicked => { root.clicked(); }
+    }
 }

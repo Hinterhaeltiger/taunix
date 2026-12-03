@@ -57,6 +57,7 @@ impl Shell {
         ui.set_wallpaper(s.wallpaper);
         // from home the clock glides; over an app it fades in
         let homeward = self.nav.under == State::Home && !self.lock.locked;
+        let playing = homeward && self.media.open;
         // the screen is locked already: the clock comes from where the lock screen has it
         let from_lock = self.lock.locked && !self.w.lock.get_veiled();
         // the lock screen goes up first, unseen (the home screen shows through it while the clock glides);
@@ -70,6 +71,7 @@ impl Shell {
         }
         let ui = &self.w.aod;
         ui.set_homeward(homeward);
+        ui.set_playing(playing);
         ui.set_lockward(from_lock);
         if from_lock {
             ui.set_lock_x(self.w.lock.get_clock_x());
@@ -107,6 +109,7 @@ impl Shell {
         if self.aod.p.value > 0.98 {
             let ui = &self.w.aod;
             ui.set_homeward(homeward);
+            ui.set_playing(homeward && self.media.open);
             ui.set_lockward(locked);
             if locked {
                 ui.set_lock_x(self.w.lock.get_clock_x());

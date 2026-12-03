@@ -23,6 +23,8 @@ pub struct Playing {
     pub position_ms: u64,
     pub playing: bool,
     pub controls: bool,
+    /// the cover, a file castd fetched ("" none)
+    pub art: String,
 }
 
 impl Playing {
@@ -37,6 +39,7 @@ impl Playing {
             position_ms: v["position"].as_u64().unwrap_or(0),
             playing: v["status"] == "playing",
             controls: v["controls"].as_bool().unwrap_or(false),
+            art: s("art"),
         })
     }
 
@@ -69,6 +72,8 @@ pub struct Media {
     conn: Arc<Mutex<Option<UnixStream>>>,
     tick: Option<slint::Timer>,
     test: bool,
+    /// the cover file shown
+    art: String,
     /// where the view is going (Close, Back and the bar close it)
     pub open: bool,
     /// 0 = the chip, 1 = full screen
@@ -168,6 +173,12 @@ impl Shell {
             h.set_np_playing(p.playing);
             h.set_np_controls(p.controls);
         }
+        let art = p.as_ref().map(|p| p.art.clone()).unwrap_or_default();
+        if art != self.media.art {
+            let img = if art.is_empty() { None } else { slint::Image::load_from_path(std::path::Path::new(&art)).ok() };
+            h.set_np_art(img.unwrap_or_default());
+            self.media.art = art;
+        }
         self.media.now = p;
         self.media.told = Some(Instant::now());
         self.media_progress();
@@ -255,7 +266,7 @@ impl Shell {
         h.set_np_total(clock(p.duration_ms).into());
     }
 
-    /// `media test`: the view with made-up content (its buttons do nothing); `media off` ends it.
+    /// `media test [cover file]`: the view with made-up content (its buttons do nothing); `media off` ends it.
     pub fn media_test(&mut self, arg: &str) {
         if arg == "off" {
             if self.media.test {
@@ -274,6 +285,8 @@ impl Shell {
             position_ms: 61_000,
             playing: true,
             controls: true,
+            // `media test /some/cover.jpg`: with that cover
+            art: arg.strip_prefix("test").unwrap_or("").trim().to_string(),
         }));
     }
 }
@@ -285,9 +298,9 @@ mod tests {
     #[test]
     fn parses_castd() {
         let v = serde_json::json!({"device": "Ada's phone", "title": "Song", "artist": "Band", "album": "",
-            "duration": 200000, "position": 42000, "status": "playing", "controls": true});
+            "duration": 200000, "position": 42000, "status": "playing", "controls": true, "art": "/run/c.jpg"});
         let p = Playing::parse(&v).unwrap();
-        assert!(p.playing && p.controls && p.title == "Song" && p.duration_ms == 200_000);
+        assert!(p.playing && p.controls && p.title == "Song" && p.duration_ms == 200_000 && p.art == "/run/c.jpg");
         assert!(Playing::parse(&serde_json::Value::Null).is_none());
     }
 
