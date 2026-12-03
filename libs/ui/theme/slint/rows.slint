@@ -32,6 +32,9 @@ export component ListRow inherits FocusScope {
     callback clicked;
     callback toggled(bool);
     callback previewed;
+    // a long press fires `held` instead of `clicked` (options of the row)
+    in property <bool> holdable;
+    callback held;
     min-height: Theme.row;
     focus-on-click: false;
     accessible-role: list-item;
@@ -48,6 +51,7 @@ export component ListRow inherits FocusScope {
     // TV: content in the inverse colour
     property <bool> inv: root.tv && root.focused;
     property <bool> armed;
+    property <bool> held-now;
     function activate() {
         if root.trailing == Trailing.switch {
             root.checked = !root.checked;
@@ -83,7 +87,20 @@ export component ListRow inherits FocusScope {
 
     touch := TouchArea {
         enabled: root.enabled;
-        clicked => { root.activate(); }
+        clicked => {
+            if !root.held-now { root.activate(); }
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { root.held-now = false; }
+        }
+    }
+    Timer {
+        interval: 500ms;
+        running: root.holdable && touch.pressed && !root.held-now;
+        triggered => {
+            root.held-now = true;
+            root.held();
+        }
     }
     // on TV the focus highlight takes the place of the selection band (no band around the pill)
     Rectangle {

@@ -53,9 +53,9 @@ pub fn setup(dir: &str) -> Result<(), Box<dyn std::error::Error>> {
     b.set_setup_pos(0);
     b.set_setup_page(0);
     b.set_wifi_rows(std::rc::Rc::new(slint::VecModel::from(vec![
-        NetRow { id: "a".into(), title: "Home".into(), subtitle: "Secured".into(), level: 3, secured: true, connected: false, busy: false, expanded: false, error: false },
-        NetRow { id: "b".into(), title: "Neighbour".into(), subtitle: "Wrong password".into(), level: 2, secured: true, connected: false, busy: false, expanded: true, error: true },
-        NetRow { id: "c".into(), title: "Cafe".into(), subtitle: "Open".into(), level: 1, secured: false, connected: false, busy: false, expanded: false, error: false },
+        NetRow { id: "a".into(), title: "Home".into(), subtitle: "Secured".into(), level: 3, secured: true, kind: "".into(), paired: false, connected: false, busy: false, expanded: false, error: false },
+        NetRow { id: "b".into(), title: "Neighbour".into(), subtitle: "Wrong password".into(), level: 2, secured: true, kind: "".into(), paired: false, connected: false, busy: false, expanded: true, error: true },
+        NetRow { id: "c".into(), title: "Cafe".into(), subtitle: "Open".into(), level: 1, secured: false, kind: "".into(), paired: false, connected: false, busy: false, expanded: false, error: false },
     ])).into());
     snap("2-wifi", &ui)?;
     b.set_ask_password("Home".into());

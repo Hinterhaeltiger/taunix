@@ -168,3 +168,48 @@ fn setup_password_popup_back_closes_it() {
     r.press(Key::Escape);
     assert_eq!(got.borrow().as_slice(), &[(String::new(), false)]);
 }
+
+#[test]
+fn bluetooth_devices_rows_and_their_options_buttons() {
+    let r = started(true);
+    let b = r.ui.global::<Backend>();
+    let dev = |id: &str, title: &str, paired: bool, kind: &str| NetRow { id: id.into(), title: title.into(), paired, kind: kind.into(), ..Default::default() };
+    b.set_bt_available(true);
+    b.set_bt_on(true);
+    b.set_bt_rows(slint::ModelRc::new(slint::VecModel::from(vec![dev("/a", "Phone", true, "phone"), dev("/b", "Speaker", true, "speaker"), dev("/c", "Remote", false, "")])));
+    r.down_to("Bluetooth");
+    r.press(Key::RightArrow);
+    r.down_to("Phone");
+    r.press(Key::DownArrow);
+    assert_eq!(r.focus(), "Speaker", "down: the next device");
+    r.press(Key::RightArrow);
+    assert_eq!(r.focus(), "Options for Speaker", "right: its options button");
+    r.press(Key::DownArrow);
+    assert_eq!(r.focus(), "Options for Remote", "down from the button: the next button");
+    r.press(Key::UpArrow);
+    r.press(Key::UpArrow);
+    assert_eq!(r.focus(), "Options for Phone");
+    r.press(Key::Return);
+    assert_eq!(b.get_bt_open(), "/a", "OK opens its options");
+    r.wait(480);
+    r.shot("bt-options");
+    r.press(Key::LeftArrow);
+    assert_eq!(r.focus(), "Phone");
+    r.press(Key::DownArrow);
+    assert_eq!(r.focus(), "Connect", "down from the open row: its options");
+    let acts: Rc<RefCell<Vec<(String, String)>>> = Rc::default();
+    let a = acts.clone();
+    b.on_bt_action(move |id, what| a.borrow_mut().push((id.into(), what.into())));
+    r.press(Key::RightArrow);
+    assert_eq!(r.focus(), "Forget");
+    r.press(Key::Return);
+    assert!(acts.borrow().is_empty(), "Forget asks first");
+    assert_eq!(b.get_bt_forget(), "/a");
+    r.wait(480);
+    r.shot("bt-forget");
+    assert_eq!(r.focus(), "Cancel", "the question starts on Cancel");
+    r.press(Key::RightArrow);
+    r.press(Key::Return);
+    assert_eq!(acts.borrow().as_slice(), &[("/a".to_string(), "forget".to_string())]);
+    assert_eq!(b.get_bt_forget(), "");
+}

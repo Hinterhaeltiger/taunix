@@ -1,7 +1,7 @@
-import { Icon, ListGroup, ListRow, Trailing, Button, ButtonKind } from "@taunus/index.slint";
+import { Icon, ListGroup, ListRow, Trailing, Button, ButtonKind, Dialog } from "@taunus/index.slint";
 import { Backend } from "../backend.slint";
 import { Page } from "@taunus/index.slint";
-import { NetListRow } from "rows.slint";
+import { BtDeviceRow } from "btdevice.slint";
 import { Popup } from "@taunus/index.slint";
 
 export component BluetoothPage inherits Page {
@@ -31,11 +31,20 @@ export component BluetoothPage inherits Page {
     }
     if Backend.bt-on && Backend.bt-rows.length > 0: ListGroup {
         title: @tr("bluetooth.devices");
-        for d[i] in Backend.bt-rows: NetListRow {
+        for d[i] in Backend.bt-rows: BtDeviceRow {
             divider: i > 0;
-            wifi: false;
             entry: d;
-            clicked => { Backend.bt-tap(d.id); }
+            open: Backend.bt-open == d.id;
+            tapped => { Backend.bt-tap(d.id); }
+            options => { Backend.bt-open = Backend.bt-open == d.id ? "" : d.id; }
+            action(what) => {
+                if what == "forget" {
+                    Backend.bt-forget-name = d.title;
+                    Backend.bt-forget = d.id;
+                } else {
+                    Backend.bt-action(d.id, what);
+                }
+            }
         }
     }
 }
@@ -50,5 +59,21 @@ export component PairPopup inherits Popup {
         spacing: 12px;
         Button { text: @tr("common.cancel"); kind: ButtonKind.text; clicked => { Backend.answer-pair(false); } }
         Button { text: @tr("bluetooth.pair"); clicked => { Backend.answer-pair(true); } }
+    }
+}
+
+// Forget a paired device: it has to be paired again to come back.
+export component ForgetDialog inherits Dialog {
+    title: @tr("bluetooth.forget-title", Backend.bt-forget-name);
+    text: @tr("bluetooth.forget-text");
+    dismissed => { Backend.bt-forget = ""; }
+    Button { text: @tr("common.cancel"); kind: ButtonKind.text; clicked => { Backend.bt-forget = ""; } }
+    Button {
+        text: @tr("bluetooth.forget");
+        kind: ButtonKind.danger;
+        clicked => {
+            Backend.bt-action(Backend.bt-forget, "forget");
+            Backend.bt-forget = "";
+        }
     }
 }

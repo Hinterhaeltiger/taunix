@@ -7,6 +7,10 @@ export struct NetRow {
     /// signal strength 0..3 (Wi-Fi)
     level: int,
     secured: bool,
+    /// Bluetooth: what it is ("phone", "headphones", ...; "" unknown), for its icon
+    kind: string,
+    /// Bluetooth: paired (its options offer Connect and Forget)
+    paired: bool,
     connected: bool,
     busy: bool,
     /// the second line is the connection's status: the row grows for it
@@ -122,6 +126,12 @@ export global Backend {
     in property <[NetRow]> bt-rows;
     callback set-bt(bool);
     callback bt-tap(string);
+    // the device whose options are open ("" none), and one of them: "connect" | "disconnect" | "pair" | "forget"
+    in-out property <string> bt-open;
+    callback bt-action(string, string);
+    // Forget asks first: the device and its name while the question is up
+    in-out property <string> bt-forget;
+    in-out property <string> bt-forget-name;
     in property <bool> bt-visible;
     in property <string> bt-name;       // what other devices see
     callback set-bt-visible(bool);

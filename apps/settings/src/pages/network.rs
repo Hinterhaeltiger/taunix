@@ -30,6 +30,8 @@ fn wifi_rows(w: &net::Wifi) -> Vec<NetRow> {
             .into(),
             level: signal_level(n.dbm),
             secured: n.kind != "open",
+            kind: Default::default(),
+            paired: false,
             connected: n.connected,
             busy: n.status == Some(Status::Connecting),
             expanded: n.status.is_some(),
@@ -47,6 +49,23 @@ fn status_line(s: Status) -> String {
     }
 }
 
+/// BlueZ's icon name (from the device's class or appearance) as one of the row icons (rows.slint).
+fn bt_kind(icon: &str) -> &'static str {
+    match icon {
+        "phone" => "phone",
+        "audio-headset" | "audio-headphones" => "headphones",
+        "audio-card" | "multimedia-player" => "speaker",
+        "computer" => "computer",
+        "input-keyboard" => "keyboard",
+        "input-mouse" | "input-tablet" => "mouse",
+        "input-gaming" => "gamepad",
+        "video-display" => "tv",
+        "camera-photo" | "camera-video" => "camera",
+        "printer" | "scanner" => "printer",
+        _ => "",
+    }
+}
+
 fn bt_rows(b: &net::Bluetooth) -> Vec<NetRow> {
     b.devices
         .iter()
@@ -56,6 +75,8 @@ fn bt_rows(b: &net::Bluetooth) -> Vec<NetRow> {
             subtitle: if d.busy { t!("network.working") } else if d.connected { t!("network.connected") } else if d.paired { t!("network.paired") } else { String::new() }.into(),
             level: 0,
             secured: false,
+            kind: bt_kind(&d.icon).into(),
+            paired: d.paired,
             connected: d.connected,
             busy: d.busy,
             expanded: false,
@@ -158,6 +179,17 @@ pub fn connect(ui: &SettingsWindow) -> net::Net {
     });
     let n = handle_net.clone();
     b.on_bt_tap(move |path| n.bt_toggle(&path));
+    let n = handle_net.clone();
+    let weak = ui.as_weak();
+    b.on_bt_action(move |path, what| {
+        if let Some(a) = net::BtAction::parse(&what) {
+            n.bt_action(&path, a);
+        }
+        // done with the options (a forgotten device's row goes away)
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<Backend>().set_bt_open("".into());
+        }
+    });
     let name = taunus_device::get().map(|p| p.name.clone()).unwrap_or_else(|_| "Taunus".into());
     b.set_bt_name(name.as_str().into());
     let n = handle_net.clone();
@@ -192,5 +224,10 @@ mod tests {
     #[test]
     fn signal_bars() {
         assert_eq!([-40.0, -65.0, -75.0, -90.0].map(signal_level), [3, 2, 1, 0]);
+    }
+
+    #[test]
+    fn device_kinds() {
+        assert_eq!(["phone", "audio-headset", "audio-card", "input-gaming", "modem"].map(bt_kind), ["phone", "headphones", "speaker", "gamepad", ""]);
     }
 }

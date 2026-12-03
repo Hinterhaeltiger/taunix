@@ -230,9 +230,44 @@ enum Cmd {
     BtPower(bool),
     BtDiscover(bool),
     BtToggle(String),
+    BtAction(String, BtAction),
     BtDone(String),
     BtVisible(bool, String),
     BtAutoInput(bool),
+}
+
+/// What to do with a Bluetooth device (the options of its row).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum BtAction {
+    Connect,
+    Disconnect,
+    /// pair, trust, connect
+    Pair,
+    /// remove the pairing: it has to be paired again
+    Forget,
+}
+
+impl BtAction {
+    pub fn parse(s: &str) -> Option<BtAction> {
+        Some(match s {
+            "connect" => BtAction::Connect,
+            "disconnect" => BtAction::Disconnect,
+            "pair" => BtAction::Pair,
+            "forget" => BtAction::Forget,
+            _ => return None,
+        })
+    }
+
+    /// Tapping the row: connected → disconnect, paired → connect, else pair.
+    fn toggle(paired: bool, connected: bool) -> BtAction {
+        if connected {
+            BtAction::Disconnect
+        } else if paired {
+            BtAction::Connect
+        } else {
+            BtAction::Pair
+        }
+    }
 }
 
 /// Handle to the worker. Cheap to clone; all calls return immediately.
@@ -274,6 +309,10 @@ impl Net {
     /// Connected → disconnect, paired → connect, else pair + trust + connect.
     pub fn bt_toggle(&self, path: &str) {
         let _ = self.tx.send(Cmd::BtToggle(path.into()));
+    }
+    /// One of the row's options.
+    pub fn bt_action(&self, path: &str, action: BtAction) {
+        let _ = self.tx.send(Cmd::BtAction(path.into(), action));
     }
     /// Let others find this device, as `name`, and ask to pair (BlueZ ends it after a few minutes).
     pub fn bt_visible(&self, on: bool, name: &str) {
@@ -547,7 +586,14 @@ fn worker(
                 }
             }
             Cmd::BtToggle(path) => {
-                let Some(d) = props(&bt_objs, &path, "org.bluez.Device1").cloned() else { continue };
+                let Some(d) = props(&bt_objs, &path, "org.bluez.Device1") else { continue };
+                let _ = tx.send(Cmd::BtAction(path, BtAction::toggle(pb(d, "Paired"), pb(d, "Connected"))));
+            }
+            Cmd::BtAction(path, action) => {
+                if props(&bt_objs, &path, "org.bluez.Device1").is_none() {
+                    continue;
+                }
+                let Some(adapter_path) = adapter.as_ref().map(|(p, _)| p.clone()) else { continue };
                 if busy.contains(&path) {
                     continue;
                 }
@@ -556,19 +602,22 @@ fn worker(
                 let (c, ev, t, pairing) = (conn.clone(), events.clone(), tx.clone(), pairing.clone());
                 std::thread::spawn(move || {
                     let dev = |m: &str| call(&c, BLUEZ, &path, "org.bluez.Device1", m, &()).map(|_| ());
-                    let r = if pb(&d, "Connected") {
-                        dev("Disconnect")
-                    } else if pb(&d, "Paired") {
-                        dev("Connect")
-                    } else {
-                        // the agent says yes to this device only while this runs
-                        pairing.lock().unwrap().outgoing = Some(path.clone());
-                        let r = dev("Pair");
-                        pairing.lock().unwrap().outgoing = None;
-                        r.and_then(|_| {
-                            log("bt trust", set_bool(&c, BLUEZ, &path, "org.bluez.Device1", "Trusted", true));
-                            dev("Connect")
-                        })
+                    let r = match action {
+                        BtAction::Disconnect => dev("Disconnect"),
+                        BtAction::Connect => dev("Connect"),
+                        BtAction::Pair => {
+                            // the agent says yes to this device only while this runs
+                            pairing.lock().unwrap().outgoing = Some(path.clone());
+                            let r = dev("Pair");
+                            pairing.lock().unwrap().outgoing = None;
+                            r.and_then(|_| {
+                                log("bt trust", set_bool(&c, BLUEZ, &path, "org.bluez.Device1", "Trusted", true));
+                                dev("Connect")
+                            })
+                        }
+                        BtAction::Forget => zbus::zvariant::ObjectPath::try_from(path.as_str())
+                            .map_err(zbus::Error::from)
+                            .and_then(|p| call(&c, BLUEZ, &adapter_path, "org.bluez.Adapter1", "RemoveDevice", &(p,)).map(|_| ())),
                     };
                     ev(Event::BluetoothDone(r.err().map(err_text)));
                     let _ = t.send(Cmd::BtDone(path));
@@ -589,6 +638,15 @@ fn worker(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tapping_a_device() {
+        assert_eq!(BtAction::toggle(true, true), BtAction::Disconnect);
+        assert_eq!(BtAction::toggle(true, false), BtAction::Connect);
+        assert_eq!(BtAction::toggle(false, false), BtAction::Pair);
+        assert_eq!(BtAction::parse("forget"), Some(BtAction::Forget));
+        assert_eq!(BtAction::parse("x"), None);
+    }
 
     fn obj(entries: &[(&str, &str, &[(&str, Prop)])]) -> Objects {
         let mut o = Objects::new();

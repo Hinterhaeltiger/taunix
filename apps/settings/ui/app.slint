@@ -6,7 +6,7 @@ import { KeyboardPage } from "pages/keyboard.slint";
 import { PowerPage } from "pages/power.slint";
 import { SetupFlow } from "setup.slint";
 import { WifiPage } from "pages/wifi.slint";
-import { BluetoothPage, PairPopup } from "pages/bluetooth.slint";
+import { BluetoothPage, PairPopup, ForgetDialog } from "pages/bluetooth.slint";
 import { SecurityPage, PasscodeEntry } from "pages/security.slint";
 import { AboutPage } from "pages/about.slint";
 import { DeveloperPage } from "pages/developer.slint";
@@ -93,6 +93,7 @@ export component SettingsWindow inherits Window {
     if !Backend.setup && Backend.page == 9 && (Backend.acc-view == "form" || Backend.acc-view == "microsoft"): AccountPopup { width: parent.width; height: parent.height; }
     if !Backend.setup && Backend.page == 9 && Backend.acc-view == "google": GoogleSheet { width: parent.width; height: parent.height; }
 
+    if !Backend.setup && Backend.bt-forget != "": ForgetDialog { width: parent.width; height: parent.height; }
     if !Backend.setup && Backend.pair-name != "": PairPopup { width: parent.width; height: parent.height; }
 
     // entering a passcode: over the whole window, like the lock screen
