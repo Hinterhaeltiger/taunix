@@ -125,6 +125,8 @@ export component Slider inherits FocusScope {
         Rectangle {
             x: 0;
             width: max(parent.height, parent.width * root.value);
+            // set from outside (the phone, the volume keys): it glides there; under the finger it follows at once
+            animate width { duration: drag.pressed || root.keying ? 0ms : Theme.normal; easing: cubic-bezier(0.2, 0, 0, 1); }
             border-radius: parent.height / 2;
             background: Theme.accent;
         }
@@ -141,7 +143,7 @@ export component Slider inherits FocusScope {
         tv: root.tv;
         radius: root.height / 2;
     }
-    TouchArea {
+    drag := TouchArea {
         moved => {
             if self.pressed {
                 root.value = clamp(root.start + (self.mouse-x - self.pressed-x) / root.width, root.minimum, 1);

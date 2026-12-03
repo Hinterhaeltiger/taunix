@@ -86,6 +86,18 @@ component DeveloperMain inherits Page {
         }
     }
     ListGroup {
+        title: @tr("developer.bluetooth");
+        footer: @tr("developer.ldac-footer");
+        ListRow {
+            divider: false;
+            title: @tr("developer.ldac");
+            icon: Icon.bluetooth;
+            trailing: Trailing.switch;
+            checked: Backend.dev-ldac;
+            toggled(on) => { Backend.dev-ldac = on; Backend.set-dev-ldac(on); }
+        }
+    }
+    ListGroup {
         footer: Backend.dev-refresh-supported
             ? @tr("developer.refresh-footer")
             : @tr("developer.refresh-unsupported");

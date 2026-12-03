@@ -73,8 +73,9 @@ fn link(target: &Path, at: &Path) -> Result<()> {
 }
 
 /// The aarch64 sysroot every device program links against (image/build-sysroot.sh), built when it is missing.
-fn sysroot(c: &Config) -> Result<()> {
-    if c.base.join("sysroot-aarch64/usr/lib/pkgconfig/fontconfig.pc").is_file() {
+pub fn sysroot(c: &Config) -> Result<()> {
+    // the newest package it needs: older sysroots are built again
+    if c.base.join("sysroot-aarch64/usr/include/ldac/ldacBT_abr.h").is_file() {
         return Ok(());
     }
     say("sysroot (aarch64 musl, for linking; image/build-sysroot.sh)");
@@ -166,6 +167,9 @@ pub fn ui(c: &Config) -> Result<()> {
         new.push("taunus-flash");
     }
     wake_models(c)?;
+    if crate::ldac::build(c)? {
+        new.push("LDAC plugin");
+    }
     // the same program; started under this name it runs Setup
     link(Path::new("taunus-settings"), &c.stage("usr/local/bin/taunus-setup"))?;
     eprintln!("  new: {}", if new.is_empty() { "nothing".into() } else { new.join(" ") });

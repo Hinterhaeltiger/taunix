@@ -16,7 +16,7 @@
 //!
 //! Control a running shell (as the session user), same commands as the socket:
 //!   taunus-shell --home | --recents | --settings [page] | --textsize <0-4> | --kbd show|hide|toggle
-//!                --open <desktop id> | --state | --lock | --screenoff | --hud test|volume|long
+//!                --open <desktop id> | --state | --lock | --screenoff | --hud test|volume|long | --media test|off
 //!                --privacy toggle|sim mic,camera,location|off | --bar on|off|left|right | --fps on|off
 //!                --wallpaper new | --developer ask|off|root ask|root off | --kstate
 //!                --ktouch down|move|up <id> <x> <y> | --sim home|hold|cancel [seconds held]
@@ -37,6 +37,7 @@ mod syskeys;
 mod remotes;
 mod launch;
 mod lifecycle;
+mod media;
 mod osk;
 mod overlays;
 mod passcode_state;
@@ -166,6 +167,8 @@ pub struct Shell {
     lifecycle_timers: Vec<slint::Timer>,
     // ---- voice assistant panel (voice.rs)
     pub voice: voice::Panel,
+    // ---- Now Playing, a phone over Bluetooth (media.rs)
+    pub media: media::Media,
     // ---- always-on display (aod.rs), app lock (applock.rs)
     pub aod: aod::Aod,
     pub launch: launch::Launch,
@@ -709,6 +712,7 @@ impl Shell {
         let mut busy = false;
         busy |= self.stage_step(dt);
         busy |= self.pill_step(dt);
+        busy |= self.media_step(dt);
         busy |= self.kbd_step(dt);
         busy |= self.hud_step(dt);
         busy |= self.privacy_step(dt);
@@ -984,6 +988,7 @@ fn main() {
         launched: HashMap::new(),
         lifecycle_timers: Vec::new(),
         voice: voice::Panel::default(),
+        media: media::Media::default(),
         aod: aod::Aod::new(),
         launch: launch::Launch::new(),
         applock: applock::AppLock::default(),
@@ -1045,6 +1050,7 @@ fn main() {
         sh.setup_overlays();
         sh.setup_privacy();
         sh.setup_voice();
+        sh.setup_media();
         sh.setup_aod();
         sh.setup_launch();
         sh.setup_applock();

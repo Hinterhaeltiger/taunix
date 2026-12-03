@@ -22,6 +22,11 @@ Follow-ups from that work:
 - [ ] **`apk del` in sync can fail quietly** when another package still needs the removed one → check the result (`tools/xtask/src/sync.rs`)
 - [ ] **Firefox prefs ship in release** although Firefox is debug-only → move `image/rootfs/usr/lib/firefox/.../taunus.js` to a debug-only place
 - [ ] **Still athena-only in the build**: tools/xtask/src/flash.rs and the Wi-Fi firmware copy in image/build-rootfs.sh; the kernel steps (devices/athena/kernel) still assume TECHO5
+- [ ] **Bluetooth Now Playing, one volume, LDAC (Developer)**: untested with a phone. Check: the view opens on play,
+  the buttons, the phone's slider and the device's keys move the same level, LDAC is offered and decodes
+  (`/tmp/taunus-castd.log` names the codec; `/proc/$(pidof wireplumber)/maps` shows `spa-ldac`)
+- [ ] **Now Playing has no album art**: AVRCP cover art (BIP over OBEX, BlueZ `MediaPlayer1` `ImgHandle` + obexd)
+  → fetch it in castd and show it instead of the note
 - [ ] **`session/shell/src/overlays.rs` is 696 lines** → split (CLAUDE.md code style)
 
 ## Raspberry Pi 4 (rpi4, rpi4-touch; notes: docs/ports/rpi4.md)

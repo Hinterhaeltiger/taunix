@@ -1,11 +1,21 @@
 //! taunus-castd: makes the device a speaker for phones (started by the session's autostart).
 //!
 //! Follows Settings > Casting (settings.json, each on unless switched off): the Bluetooth speaker (WirePlumber's
-//! roles), AirPlay (shairport-sync) and, in debug builds, Spotify Connect (spotifyd).
+//! roles), AirPlay (shairport-sync) and, in debug builds, Spotify Connect (spotifyd). For a phone playing over
+//! Bluetooth it keeps one volume and tells the shell what plays (phones.rs).
+//!
+//!   taunus-castd             the service
+//!   taunus-castd --spa-dir   WirePlumber's plugin path for Settings > Developer > LDAC (empty: the default)
 mod airplay;
 mod bluetooth;
+mod bluez;
+mod ldac;
+mod phone;
+mod phones;
+mod pwnode;
 mod speaker;
 mod spotify;
+mod volume;
 
 use std::path::Path;
 use std::time::Duration;
@@ -15,7 +25,18 @@ fn installed(program: &str) -> bool {
     Path::new("/usr/bin").join(program).exists()
 }
 
+/// WirePlumber reads its config and plugins when it starts; the session's loop starts it again.
+fn restart_wireplumber() {
+    if let Err(e) = std::process::Command::new("pkill").args(["-x", "wireplumber"]).status() {
+        eprintln!("taunus-castd: restart wireplumber: {e}");
+    }
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--spa-dir") {
+        println!("{}", ldac::spa_dir(Settings::load().bluetooth_ldac()).unwrap_or_default());
+        return;
+    }
     let _lock = match taunus_core::paths::only_instance("taunus-castd") {
         Ok(Some(l)) => l,
         Ok(None) => {
@@ -33,18 +54,25 @@ fn main() {
     let config = taunus_core::paths::xdg_config();
     let mut air = speaker::Speaker::default();
     let mut spot = speaker::Speaker::default();
+    // what WirePlumber was started with
+    let mut ldac_dir = ldac::spa_dir(Settings::load().bluetooth_ldac());
+    phones::start();
     loop {
         let s = Settings::load();
 
+        let mut restart = false;
         match bluetooth::set(&config, s.cast_bluetooth()) {
-            // the session starts it again
-            Ok(true) => {
-                if let Err(e) = std::process::Command::new("pkill").args(["-x", "wireplumber"]).status() {
-                    eprintln!("taunus-castd: restart wireplumber: {e}");
-                }
-            }
-            Ok(false) => {}
+            Ok(changed) => restart |= changed,
             Err(e) => eprintln!("taunus-castd: bluetooth: {e}"),
+        }
+        let dir = ldac::spa_dir(s.bluetooth_ldac());
+        if dir != ldac_dir {
+            eprintln!("taunus-castd: LDAC {}", if dir.is_some() { "on" } else { "off" });
+            ldac_dir = dir;
+            restart = true;
+        }
+        if restart {
+            restart_wireplumber();
         }
 
         air.keep(s.airplay_speaker() && installed(airplay::PROGRAM), || airplay::command(&name));

@@ -5,7 +5,7 @@ on the custom Slint platform in `../../libs/platform/wl`.
 
 | Surface | What it does |
 |---|---|
-| home | wallpaper (blurred behind apps), clock, app grid, settings button, voice panel |
+| home | wallpaper (blurred behind apps), clock, app grid, settings button, voice panel, Now Playing (a phone over Bluetooth) |
 | pill | bottom edge over apps: swipe up = Home, swipe up and hold = Recents, flick sideways = previous app |
 | stage | the app shrinking into its card, and the Recents carousel |
 | keyboard | on-screen keyboard, floating or docked; shows itself when a text field takes focus |
@@ -37,7 +37,7 @@ commands as `taunus-shell --…` and, from the PC, `tdt ui …`:
 
 `main.rs` (wiring, control commands) · `stage.rs` (gestures, Recents) · `launch.rs` · `lifecycle.rs` · `osk.rs` ·
 `overlays.rs` (banner, lock, dialogs, screen off) · `applock.rs` · `passcode_state.rs` · `privacy.rs` · `aod.rs` ·
-`boot.rs` · `voice.rs` · `rotate.rs` · `proto.rs` (second Wayland connection) · `ui/*.slint`
+`boot.rs` · `voice.rs` · `media.rs` (Now Playing, client of taunus-castd; `--media test|off`) · `rotate.rs` · `proto.rs` (second Wayland connection) · `ui/*.slint`
 
 Navigation rules live in `../../libs/ui/nav`: every action asks the state machine first.
 

@@ -5229,8 +5229,10 @@ name = "taunus-cast"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "serde_json",
  "taunus-core",
  "taunus-device",
+ "zbus",
 ]
 
 [[package]]

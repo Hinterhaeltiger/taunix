@@ -1,5 +1,6 @@
 // Home: the background layer (wallpaper, clock, app grid, power menu, voice panel).
 import { Theme, Icon, Wallpaper, Glass, IconButton, AppIcon, FpsOverlay, DoubleTap, Menu, MenuItem, FocusTrap } from "@taunus/index.slint";
+import { NowPlaying, NowPlayingChip } from "nowplaying.slint";
 
 // ------------------------------------------------------------------ home (background layer)
 
@@ -38,6 +39,25 @@ export component HomeWindow inherits Window {
     in property <string> voice-heard;
     in property <string> voice-answer;
     callback voice-dismiss();
+    // Now Playing: a phone plays here over Bluetooth (media.rs)
+    in property <bool> np-phone;
+    // where the view is going, and where it is (0 = the chip, 1 = full screen; a spring in media.rs)
+    in property <bool> np-open;
+    in property <float> np-t;
+    in property <string> np-device;
+    in property <string> np-title;
+    in property <string> np-artist;
+    in property <string> np-album;
+    in property <bool> np-playing;
+    in property <bool> np-controls;
+    in property <float> np-progress: -1;
+    in property <string> np-elapsed;
+    in property <string> np-total;
+    in-out property <float> np-volume;
+    callback np-control(string);
+    callback np-volume-moved(float);
+    callback np-dismiss();
+    callback np-reopen();
     // Home key on home: the grid back to its start
     public function scroll-top() { area.content-y = 0; }
 
@@ -102,6 +122,15 @@ export component HomeWindow inherits Window {
             }
         }
 
+        // a phone plays and its view is closed: opens it again (the view grows out of it)
+        chip := NowPlayingChip {
+            visible: root.np-phone && root.np-t < 0.001;
+            x: root.width - root.margin - 2 * (56px + 12px) - self.width;
+            y: root.btn-y;
+            title: root.np-title != "" ? root.np-title : root.np-device;
+            clicked => { root.np-reopen(); }
+        }
+
         // keys start on the first app
         focus-default := Rectangle {
           x: 0;
@@ -128,6 +157,31 @@ export component HomeWindow inherits Window {
             }
           }
         }
+    }
+
+    if (root.np-open || root.np-t > 0.001) && !root.in-app: NowPlaying {
+        width: root.width;
+        height: root.height;
+        t: root.np-t;
+        open: root.np-open;
+        from-x: chip.x;
+        from-y: chip.y;
+        from-w: chip.width;
+        from-h: chip.height;
+        time: root.time;
+        device: root.np-device;
+        title: root.np-title;
+        artist: root.np-artist;
+        album: root.np-album;
+        playing: root.np-playing;
+        controls: root.np-controls;
+        progress: root.np-progress;
+        elapsed: root.np-elapsed;
+        total: root.np-total;
+        volume <=> root.np-volume;
+        control(what) => { root.np-control(what); }
+        volume-moved(v) => { root.np-volume-moved(v); }
+        dismiss => { root.np-dismiss(); }
     }
 
     // power menu: under the power button; tapping outside closes it

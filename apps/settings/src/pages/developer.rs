@@ -42,6 +42,7 @@ pub fn refresh(ui: &SettingsWindow) {
     b.set_dev_root_info(root_info(&keys).into());
     b.set_dev_root_footer(root_footer().into());
     b.set_dev_bounds(s.layout_bounds());
+    b.set_dev_ldac(s.bluetooth_ldac());
     let i = sysinfo::gather();
     b.set_dev_info(ModelRc::new(VecModel::from(vec![row(&t!("developer.system"), &i.system), row(&t!("developer.kernel"), &i.kernel), row(&t!("developer.memory"), &i.memory), row(&t!("developer.uptime"), &i.uptime)])));
     let keys: Vec<KeyRow> = keys
@@ -132,6 +133,10 @@ pub fn connect(ui: &SettingsWindow) {
     // every app watches settings.json and switches its overlay by itself
     b.on_set_dev_bounds(|on| {
         let _ = Settings::save([("layout_bounds".to_string(), on.into())]);
+    });
+    // taunus-castd restarts WirePlumber with the LDAC decoder (or without)
+    b.on_set_dev_ldac(|on| {
+        let _ = Settings::save([("bluetooth_ldac".to_string(), on.into())]);
     });
     let weak = ui.as_weak();
     b.on_remove_key(move |id| {

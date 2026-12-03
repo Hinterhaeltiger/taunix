@@ -52,6 +52,7 @@ impl Shell {
                 "on" | "off" => self.privacy_set_bar(arg == "on"),
                 _ => self.privacy_set_side(arg),
             },
+            "media" => self.media_test(arg),
             "animations" => self.apply_animations(arg != "off"),
             "nav" => self.set_nav_home_button(arg == "home"),
             "privacy" => {
@@ -260,6 +261,6 @@ pub fn client(cmd: &str) -> ! {
 }
 
 pub const CLI: &[&str] = &[
-    "--ring", "--ring-end", "--home", "--recents", "--settings", "--textsize", "--hud", "--privacy", "--bar", "--screenoff", "--lock", "--developer",
+    "--ring", "--ring-end", "--home", "--recents", "--settings", "--textsize", "--hud", "--media", "--privacy", "--bar", "--screenoff", "--lock", "--developer",
     "--kbd", "--ktouch", "--kstate", "--open", "--sim", "--state", "--fps", "--wallpaper", "--update", "--ping", "--key", "--back", "--vkey",
 ];

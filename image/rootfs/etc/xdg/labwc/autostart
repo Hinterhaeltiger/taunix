@@ -3,8 +3,12 @@
 # sound: PipeWire; WirePlumber finds the sound card (its ALSA UCM profile names speaker and mic) and links
 # streams to it; pipewire-pulse is what the browser talks to
 pipewire >/tmp/pipewire.log 2>&1 &
-# restarted when it ends: taunus-castd does that to switch the Bluetooth speaker
-(while :; do wireplumber >/tmp/wireplumber.log 2>&1; sleep 1; done) &
+# restarted when it ends: taunus-castd does that to switch the Bluetooth speaker and LDAC (its plugin directory)
+(while :; do
+	spa=$(taunus-castd --spa-dir 2>/dev/null)
+	if [ -n "$spa" ]; then SPA_PLUGIN_DIR=$spa wireplumber; else wireplumber; fi >/tmp/wireplumber.log 2>&1
+	sleep 1
+done) &
 pipewire-pulse >/tmp/pipewire-pulse.log 2>&1 &
 # touch shell (Rust, session/shell): home, gesture pill, recents, keyboard, lock, system bar.
 # Restarted if it dies; the log of the run that died is kept as taunus-shell.crash.log

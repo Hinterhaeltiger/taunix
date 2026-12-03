@@ -19,7 +19,8 @@ const PRESENT: &str = "
     /usr/bin/wireplumber /usr/lib/spa-0.2/bluez5/libspa-bluez5.so /etc/bluetooth/main.conf
     /usr/local/bin/taunus-castd /usr/local/bin/taunus-servicesd /usr/bin/shairport-sync /usr/local/sbin/taunus-updated /etc/init.d/taunus-updated
     /usr/lib/libtaunus_ui.so /usr/share/taunus/theme/slint/index.slint /usr/lib/ruby/site_ruby/taunus/ui.rb /usr/bin/ruby
-    /usr/share/taunus/update-key.pub";
+    /usr/share/taunus/update-key.pub /usr/lib/taunus/spa-ldac/bluez5/libspa-codec-bluez5-ldac.so
+    /usr/lib/taunus/spa-ldac/libldacBT_dec.so.1";
 
 const EXECUTABLE: &str = "
     /init /usr/local/sbin/taunus-firstboot /usr/local/sbin/taunus-datamount /usr/local/sbin/taunus-usb
@@ -121,6 +122,9 @@ pub fn image(c: &Config) -> Result<()> {
     }
     for f in GONE.split_whitespace().filter(|f| img.has(f)) {
         bad.push(format!("{f} must be gone"));
+    }
+    if let Some(e) = crate::ldac::check(&img.ask("cat /lib/apk/db/installed")) {
+        bad.push(e);
     }
     if !img.ask("ls /var/cache/apk").contains(".apk") {
         bad.push("package cache empty (first-boot apk fix needs it)".into());

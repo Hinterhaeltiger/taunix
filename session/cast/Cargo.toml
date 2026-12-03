@@ -13,3 +13,5 @@ path = "src/main.rs"
 libc = "0.2"
 taunus-core = { path = "../../libs/platform/core" }
 taunus-device = { path = "../../libs/platform/device" }
+serde_json = { workspace = true }
+zbus = { workspace = true }

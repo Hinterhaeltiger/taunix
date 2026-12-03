@@ -172,11 +172,13 @@ impl Shell {
         input(self.w.keys.window(), Some(&[]));
     }
 
-    /// Back on home with nothing focused that takes it: close the power menu or the voice panel.
+    /// Back on home with nothing focused that takes it: close the power menu, the voice panel or Now Playing.
     fn home_back(&mut self) {
         self.w.home.set_power_open(false);
         if self.w.home.get_voice_shown() {
             self.voice_dismiss();
+        } else if self.media.open {
+            self.media_show(false);
         }
     }
 

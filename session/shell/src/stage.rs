@@ -147,6 +147,8 @@ enum PillState {
     RecentsUp,
     Side,
     Ignore,
+    /// swiping up while Now Playing is open: it shrinks into its chip (media.rs)
+    Media,
 }
 
 pub struct Pill {
@@ -672,7 +674,10 @@ impl Shell {
             }
         }
         if self.pill.state == PillState::Idle && f.axis.is_some() {
-            if f.axis == Some(Axis::Y) && f.dy < 0.0 && self.nav.state == taunus_nav::State::Recents {
+            if f.axis == Some(Axis::Y) && f.dy < 0.0 && self.media_visible() {
+                // like an app: the bar takes it away, home is under it
+                self.pill.state = PillState::Media;
+            } else if f.axis == Some(Axis::Y) && f.dy < 0.0 && self.nav.state == taunus_nav::State::Recents {
                 // pulling the bar up always goes Home, also from Recents
                 self.pill.state = PillState::RecentsUp;
             } else if f.axis == Some(Axis::Y) && f.dy < 0.0 {
@@ -694,9 +699,12 @@ impl Shell {
                 self.pill.state = if f.axis == Some(Axis::X) { PillState::Side } else { PillState::Ignore };
             }
         }
-        if matches!(self.pill.state, PillState::Drag | PillState::RecentsUp) {
+        if matches!(self.pill.state, PillState::Drag | PillState::RecentsUp | PillState::Media) {
             if self.pill.state == PillState::Drag {
                 self.drag_update(f.dx, f.dy);
+            }
+            if self.pill.state == PillState::Media {
+                self.media_drag(f.dy);
             }
             self.pill.p.snap(clamp01(-f.dy / 160.0), 0.0);
             self.w.pill.set_p(self.pill.p.value);
@@ -742,6 +750,7 @@ impl Shell {
                     self.go_home(false);
                 }
             }
+            PillState::Media => self.media_release(f.dy, f.vy, project(f.vy, 0.998), f.cancelled),
             PillState::Side if !f.cancelled => {
                 if (f.dx + project(f.vx, 0.99)).abs() > 260.0 && f.vx.abs() > 0.3 {
                     self.quick_switch();

@@ -122,6 +122,11 @@ impl Settings {
     pub fn developer(&self) -> bool {
         self.bool("developer")
     }
+    /// Developer option: phones may send LDAC (an unofficial decoder, see session/cast). Off unless switched on,
+    /// and only while developer mode is on.
+    pub fn bluetooth_ldac(&self) -> bool {
+        self.developer() && self.bool("bluetooth_ldac")
+    }
     /// Desktop ids of non-Taunus apps shown on the launcher anyway. Only while developer mode is on.
     pub fn launcher_apps(&self) -> Vec<String> {
         if !self.bool("developer") {

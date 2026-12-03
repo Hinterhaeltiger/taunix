@@ -6,6 +6,7 @@ mod config;
 mod device;
 mod flash;
 mod image;
+mod ldac;
 mod programs;
 mod run;
 mod runtimes;

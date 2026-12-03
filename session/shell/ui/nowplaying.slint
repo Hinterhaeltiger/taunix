@@ -1,0 +1,229 @@
+// Now Playing: a phone plays over Bluetooth (taunus-castd). Full screen over home: what plays, the phone's buttons
+// and the one volume. Close, Back or the bar swiped up shrink it into the chip on home until the next song starts;
+// the chip opens it again. It grows out of the chip and back (t, a spring in media.rs).
+import { Theme, Icon, Glass, IconButton, Slider, FocusTrap } from "@taunus/index.slint";
+
+export component NowPlaying inherits Rectangle {
+    in property <string> device;
+    in property <string> time;
+    in property <string> title;
+    in property <string> artist;
+    in property <string> album;
+    in property <bool> playing;
+    // the phone has a player we can press (AVRCP); without one only the volume works
+    in property <bool> controls;
+    // 0..1; below 0: no length known
+    in property <float> progress: -1;
+    in property <string> elapsed;
+    in property <string> total;
+    in-out property <float> volume;
+    callback control(string);
+    callback volume-moved(float);
+    callback dismiss();
+    // 0 = the chip, 1 = the whole screen; open: where it is going
+    in property <float> t;
+    in property <bool> open;
+    in property <length> from-x;
+    in property <length> from-y;
+    in property <length> from-w: 56px;
+    in property <length> from-h: 56px;
+
+    property <length> margin: 64px;
+    property <length> art: min(360px, root.height - 300px);
+
+    property <float> e: clamp(root.t, 0, 1);
+
+    frame := Glass {
+        x: root.from-x * (1 - root.e);
+        y: root.from-y * (1 - root.e);
+        width: root.from-w + (root.width - root.from-w) * root.e;
+        height: root.from-h + (root.height - root.from-h) * root.e;
+        radius: 28px * (1 - root.e);
+        Rectangle { background: #000000.with-alpha(0.45 * root.e); }
+        // the chip's face while it is small
+        Image {
+            x: 16px;
+            y: (root.from-h - self.height) / 2;
+            width: Theme.icon;
+            height: Theme.icon;
+            source: Icon.music-note;
+            colorize: #ffffff;
+            opacity: 1 - clamp(root.e * 5, 0, 1);
+        }
+        Text {
+            x: 60px;
+            y: (root.from-h - self.height) / 2;
+            width: max(0px, root.from-w - 80px);
+            text: root.title != "" ? root.title : root.device;
+            color: #ffffff;
+            font-size: Theme.body;
+            font-weight: 500;
+            overflow: elide;
+            opacity: 1 - clamp(root.e * 5, 0, 1);
+        }
+        content := Rectangle {
+            x: (frame.width - root.width) / 2;
+            y: (frame.height - root.height) / 2;
+            width: root.width;
+            height: root.height;
+            opacity: clamp((root.e - 0.3) / 0.6, 0, 1);
+            transform-scale: 0.92 + 0.08 * root.e;
+            // taps on the background do nothing (the controls are the targets)
+            if root.open: TouchArea {}
+
+            if root.open: FocusTrap {
+                init => { self.focus(); }
+                key-pressed(e) => {
+                    if e.text == Key.Escape {
+                        root.dismiss();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            VerticalLayout {
+                x: root.margin;
+                y: 56px;
+                width: root.width - 2 * root.margin - 140px;
+                height: self.preferred-height;
+                Text { text: root.time; color: #ffffff; font-size: Theme.title * 1.4; font-weight: 300; }
+                Text {
+                    text: @tr("shell.playing-from", root.device);
+                    color: #ffffff.with-alpha(0.85);
+                    font-size: Theme.body;
+                    font-weight: 500;
+                    overflow: elide;
+                }
+            }
+
+            Glass {
+                x: root.width - root.margin - self.width;
+                y: Theme.tv ? 96px : 64px;
+                width: 56px;
+                height: 56px;
+                radius: 28px;
+                IconButton { size: 56px; icon: Icon.close; color: #ffffff; label: @tr("shell.close"); clicked => { root.dismiss(); } }
+            }
+
+            // the cover: Bluetooth does not bring the album art yet (docs/TODO.md)
+            Glass {
+                x: root.margin + 32px;
+                y: (root.height - self.height) / 2 + 40px;
+                width: root.art;
+                height: root.art;
+                Image {
+                    source: Icon.music-note;
+                    width: parent.width * 0.4;
+                    height: self.width;
+                    colorize: #ffffff.with-alpha(0.7);
+                }
+            }
+
+            VerticalLayout {
+                x: root.margin + 32px + root.art + 64px;
+                y: (root.height - self.height) / 2 + 40px;
+                width: root.width - self.x - root.margin - 32px;
+                height: self.preferred-height;
+                spacing: 6px;
+                Text {
+                    text: root.title != "" ? root.title : root.device;
+                    color: #ffffff;
+                    font-size: Theme.title * 1.5;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+                if root.artist != "": Text { text: root.artist; color: #ffffff.with-alpha(0.9); font-size: Theme.headline; overflow: elide; }
+                if root.album != "": Text { text: root.album; color: #ffffff.with-alpha(0.65); font-size: Theme.body; overflow: elide; }
+
+                Rectangle { height: 20px; }
+                if root.progress >= 0: VerticalLayout {
+                    spacing: 8px;
+                    Rectangle {
+                        height: 6px;
+                        border-radius: 3px;
+                        background: #ffffff.with-alpha(0.25);
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * clamp(root.progress, 0, 1);
+                            border-radius: 3px;
+                            background: #ffffff;
+                        }
+                    }
+                    HorizontalLayout {
+                        Text { text: root.elapsed; color: #ffffff.with-alpha(0.75); font-size: Theme.caption; }
+                        Text { text: root.total; color: #ffffff.with-alpha(0.75); font-size: Theme.caption; horizontal-alignment: right; }
+                    }
+                }
+
+                if root.controls: HorizontalLayout {
+                    padding-top: 16px;
+                    padding-bottom: 16px;
+                    spacing: 24px;
+                    alignment: center;
+                    IconButton {
+                        y: (parent.height - self.height) / 2;
+                        size: 64px;
+                        icon: Icon.skip-previous;
+                        color: #ffffff;
+                        label: @tr("shell.previous");
+                        clicked => { root.control("previous"); }
+                    }
+                    focus-default := Rectangle {
+                        width: 80px;
+                        height: 80px;
+                        border-radius: 40px;
+                        background: Theme.accent;
+                        IconButton {
+                            size: 80px;
+                            icon: root.playing ? Icon.pause : Icon.play-arrow;
+                            color: Theme.on-accent;
+                            label: root.playing ? @tr("shell.pause") : @tr("shell.play");
+                            clicked => { root.control(root.playing ? "pause" : "play"); }
+                        }
+                    }
+                    IconButton {
+                        y: (parent.height - self.height) / 2;
+                        size: 64px;
+                        icon: Icon.skip-next;
+                        color: #ffffff;
+                        label: @tr("shell.next");
+                        clicked => { root.control("next"); }
+                    }
+                }
+
+                Slider {
+                    icon: Icon.volume-up;
+                    label: @tr("overlays.volume");
+                    // both ways: the phone and the keys move it too
+                    value <=> root.volume;
+                    moved(v) => { root.volume-moved(v); }
+                    released(v) => { root.volume-moved(v); }
+                }
+            }
+        }
+    }
+}
+
+// On home while a phone plays here and the view is closed: opens it again.
+export component NowPlayingChip inherits Glass {
+    in property <string> title;
+    callback clicked();
+    height: 56px;
+    radius: 28px;
+    width: min(row.preferred-width + 8px, 420px);
+    row := HorizontalLayout {
+        padding-right: 20px;
+        spacing: 4px;
+        IconButton { size: 56px; icon: Icon.music-note; color: #ffffff; label: @tr("shell.now-playing"); clicked => { root.clicked(); } }
+        Text {
+            text: root.title;
+            color: #ffffff;
+            font-size: Theme.body;
+            font-weight: 500;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}

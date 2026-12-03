@@ -5,7 +5,9 @@
 #   image/build-sysroot.sh        -> work/sysroot-aarch64 (cargo xtask ui runs it when it is missing)
 #
 # Only libc + the C runtime are needed at link time: EGL, wayland, xkbcommon and fontconfig are loaded
-# at runtime (dlopen); fontconfig is linked (fontique needs it), libxkbcommon too (smithay, taunus-browser). Rebuild when the Alpine branch changes.
+# at runtime (dlopen); fontconfig is linked (fontique needs it), libxkbcommon too (smithay, taunus-browser).
+# bluez-dev and libldac-dev: the LDAC decoder plugin for PipeWire (tools/xtask/src/ldac.rs). Rebuild when the Alpine
+# branch changes.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 BASE=$(readlink -f "$HERE/../work")
@@ -23,6 +25,7 @@ printf "%s\n" "$MIRROR/$ALPINE_BRANCH/main" "$MIRROR/$ALPINE_BRANCH/community" >
 apk() { "$DL/apk.static" --root "$R" --arch aarch64 --keys-dir "$R/etc/apk/keys" \
 	--repositories-file "$R/etc/apk/repositories" --no-progress "$@"; }
 apk update
-apk add --no-scripts musl-dev gcc libgcc fontconfig-dev whisper.cpp-dev whisper.cpp-libs libggml-dev libstdc++ libxkbcommon-dev
+apk add --no-scripts musl-dev gcc libgcc fontconfig-dev whisper.cpp-dev whisper.cpp-libs libggml-dev libstdc++ libxkbcommon-dev \
+	bluez-dev libldac-dev
 echo "sysroot: $R"
 '

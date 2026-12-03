@@ -167,6 +167,7 @@ impl Shell {
         let ic = self.w.hud.global::<crate::Icon>();
         match ev {
             HwEvent::Volume(v) => {
+                self.media_key_volume(v);
                 // Settings in front on its Sound page: its slider moves instead of the banner
                 let settings_front = self.nav.state == State::App
                     && self.front().is_some_and(|id| self.tops.get(&id).is_some_and(|t| t.app_id == taunus_core::SETTINGS_APP_ID));
