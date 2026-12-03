@@ -1,6 +1,6 @@
 #!/bin/sh
 # What GitHub Actions runs (.github/workflows/build.yml), in an Alpine container of the device's branch on arm64:
-# every program in both build types and all tests. Fails on any warning (compiler, Slint, build scripts, linker).
+# every device program in both build types and all tests (not tdt). Fails on any warning (compiler, Slint, build scripts, linker).
 # On an arm64 machine:  docker run --rm -v "$PWD:/src" -v taunus-ci:/cache -w /src alpine:3.24 tools/ci/check.sh
 # The repository is only read; everything built goes to /cache.
 set -eu
@@ -59,17 +59,11 @@ strict cargo test --release --locked --workspace --features "$shot" --no-run
 echo "== tests"
 cargo test --release --locked --workspace --features "$shot"
 
-# ---- tdt (PC) and tdtd (device: static, none of the root's link flags)
-export CARGO_TARGET_DIR="$CACHE/target/tdt"
-cd tools/tdt
-strict cargo test --release --locked --no-run
-cargo test --release --locked
-strict env RUSTFLAGS= cargo build --release --locked --no-default-features --bin tdtd
-strict env RUSTFLAGS= cargo build --release --locked --no-default-features --features debug-build --bin tdtd
+# tdt is not built here: its .cargo/config.toml cross-links from a PC with bare rust-lld
 
 # ---- the build tool
 export CARGO_TARGET_DIR="$CACHE/target/xtask"
-cd ../xtask
+cd tools/xtask
 strict cargo test --release --locked --no-run
 cargo test --release --locked
 
