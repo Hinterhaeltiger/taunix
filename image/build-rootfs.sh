@@ -78,12 +78,19 @@ printf "%s\n" "$MIRROR/$ALPINE_BRANCH/main" "$MIRROR/$ALPINE_BRANCH/community" >
 mkdir -p "$R/var/cache/apk"
 ln -sfn /var/cache/apk "$R/etc/apk/cache"
 
+# the packages are kept between builds (only new versions are downloaded); the image gets those it installs
+C=$WORK/apk-cache
+mkdir -p "$C"
 "$WORK/dl/apk.static" --root "$R" --arch aarch64 --keys-dir "$R/etc/apk/keys" \
-	--repositories-file "$R/etc/apk/repositories" --cache-dir "$R/var/cache/apk" \
+	--repositories-file "$R/etc/apk/repositories" --cache-dir "$C" \
 	--no-progress update
 "$WORK/dl/apk.static" --root "$R" --arch aarch64 --keys-dir "$R/etc/apk/keys" \
-	--repositories-file "$R/etc/apk/repositories" --cache-dir "$R/var/cache/apk" \
+	--repositories-file "$R/etc/apk/repositories" --cache-dir "$C" \
 	--no-scripts --no-progress add $PKGS
+"$WORK/dl/apk.static" --root "$R" --arch aarch64 --keys-dir "$R/etc/apk/keys" \
+	--repositories-file "$R/etc/apk/repositories" --cache-dir "$C" \
+	--no-progress cache clean
+cp -a "$C/." "$R/var/cache/apk/"
 
 # rootfs/: our init, OpenRC services, configs; the built programs; then the files of the device (they may replace generic ones) and its
 # profile, the only place the programs learn about the hardware

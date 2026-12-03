@@ -37,6 +37,13 @@ pub fn extra(world: &str, wanted: &[String]) -> Vec<String> {
     names.into_iter().filter(|n| !BASE_PACKAGES.contains(n) && !wanted.iter().any(|w| w == n)).map(String::from).collect()
 }
 
+/// Wanted packages the device's world does not name yet (`!name` entries included): none, no apk run (it would
+/// fetch the repositories' indexes over the device's network for nothing).
+pub fn missing(world: &str, wanted: &[String]) -> Vec<String> {
+    let names: BTreeSet<&str> = world.split_whitespace().filter_map(|w| w.split(['<', '>', '=', '~']).next()).collect();
+    wanted.iter().filter(|w| !names.contains(w.as_str())).cloned().collect()
+}
+
 pub fn live(c: &Config, force: bool) -> Result<()> {
     tests_run::all(c, force)?;
     programs::tdt(c)?;
@@ -73,8 +80,14 @@ pub fn live(c: &Config, force: bool) -> Result<()> {
     let gone = if c.debug { GONE.to_string() } else { format!("{GONE} {DEBUG_TOOLS}") };
     root_shell(&format!("p=$(apk info -e {gone}); [ -z \"$p\" ] || apk del -q $p")).map_err(|_| "apk del failed (see above)")?;
     let wanted = c.packages()?;
-    root_shell(&format!("apk add -q {}", wanted.join(" ")))
-        .map_err(|_| "apk add failed (see above): the device has a mix of old and new packages")?;
+    let new = missing(&root_output("cat /etc/apk/world")?, &wanted);
+    if new.is_empty() {
+        println!("packages: all there");
+    } else {
+        println!("packages: adding {}", new.join(" "));
+        root_shell(&format!("apk add -q {}", wanted.join(" ")))
+            .map_err(|_| "apk add failed (see above): the device has a mix of old and new packages")?;
+    }
     if !c.debug {
         root_shell("for f in /bin/bbsuid /usr/sbin/sshd /root/.ssh/authorized_keys; do [ ! -e $f ] || { echo \"$f is still there\"; exit 1; }; done")
             .map_err(|_| "debug access is still on the device")?;
@@ -99,5 +112,12 @@ mod tests {
     fn hand_installed_packages() {
         let wanted = ["labwc".to_string()];
         assert_eq!(extra("busybox\nlabwc>=1\nhtop=3.0\n", &wanted), ["htop"]);
+    }
+
+    #[test]
+    fn packages_already_there() {
+        let wanted = ["labwc".to_string(), "!busybox-suid".to_string(), "foot".to_string()];
+        assert!(missing("labwc>=1\n!busybox-suid\nfoot\n", &wanted).is_empty());
+        assert_eq!(missing("labwc\nbusybox-suid\n", &wanted), ["!busybox-suid", "foot"]);
     }
 }
