@@ -54,6 +54,8 @@ seatd-openrc
 labwc
 bluez
 bluez-openrc
+# AVRCP cover art from phones (session/cast/src/cover.rs), started by the session bus
+bluez-obexd
 foot
 font-dejavu
 xkeyboard-config

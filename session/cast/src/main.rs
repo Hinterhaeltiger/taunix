@@ -9,6 +9,7 @@
 mod airplay;
 mod bluetooth;
 mod bluez;
+mod cover;
 mod ldac;
 mod phone;
 mod phones;

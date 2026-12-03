@@ -28,8 +28,12 @@ Sound goes through PipeWire at the device's volume. Log: `/tmp/taunus-castd.log`
   (`bluez_input.*`) at full, so the speaker is the only place the sound gets quieter. Headphones keep theirs.
 - **Now Playing** (`phones.rs`, `phone.rs`, `bluez.rs`): BlueZ's objects (transport, device, AVRCP player) go to the
   shell over `$XDG_RUNTIME_DIR/taunus-cast.sock` (JSON lines): `{"phone": {device, title, artist, album, duration,
-  position, status, controls}}` or `{"phone": null}`, and `{"volume": 0.54}` when the phone moved the level.
+  position, status, controls, art}}` or `{"phone": null}`, and `{"volume": 0.54}` when the phone moved the level.
   Clients send `{"control": "play"|"pause"|"next"|"previous"}`. The shell's view: `session/shell/src/media.rs`.
+- **Album art** (`cover.rs`): when the phone offers AVRCP cover art (the player shows `ObexPort`), castd opens a
+  `bip-avrcp` session through obexd (`bluez-obexd`, session bus); the phone then names an `ImgHandle` per track,
+  whose image goes to `$XDG_RUNTIME_DIR/taunus-cover/` and to the shell as `art` (a file). Android phones offer it
+  with Developer options › Bluetooth AVRCP version 1.6 (reconnect after changing it).
 - **LDAC** (Settings › Developer, `bluetooth_ldac`, off): Alpine's PipeWire only encodes LDAC. The image carries
   PipeWire's LDAC plugin built with the unofficial decoder libldacdec (`tools/xtask/src/ldac.rs`) in
   `/usr/lib/taunus/spa-ldac`. While the option is on, the autostart starts WirePlumber with

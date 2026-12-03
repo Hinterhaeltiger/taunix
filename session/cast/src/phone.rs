@@ -42,6 +42,8 @@ pub struct Phone {
     /// "SBC", "AAC", "LDAC", …
     pub codec: String,
     pub device: String,
+    /// the phone's Bluetooth address (for the cover art session)
+    pub address: String,
     /// the media player, for the controls
     pub player: Option<String>,
     pub title: String,
@@ -51,6 +53,12 @@ pub struct Phone {
     pub position_ms: u64,
     /// "playing" | "paused" | "stopped"
     pub status: String,
+    /// the phone offers cover art (AVRCP 1.6, BIP over OBEX) on this L2CAP PSM
+    pub obex_port: Option<u16>,
+    /// the cover of this track on the phone (only while our OBEX session is open)
+    pub img_handle: String,
+    /// the cover, fetched (cover.rs): a file, "" none
+    pub art: String,
 }
 
 impl Phone {
@@ -69,6 +77,7 @@ impl Phone {
             "position": self.position_ms,
             "status": self.status,
             "controls": self.player.is_some(),
+            "art": self.art,
         })
     }
 }
@@ -113,6 +122,7 @@ pub fn find(o: &Objects) -> Option<Phone> {
         volume: i(t, "Volume").map(|v| v.clamp(0, 127) as u16),
         codec: codec(i(t, "Codec").unwrap_or(-1), config),
         device,
+        address: dev.map(|d| s(d, "Address").to_string()).unwrap_or_default(),
         // without a player, the stream says whether it plays
         status: if s(t, "State") == "active" { "playing" } else { "paused" }.into(),
         ..Default::default()
@@ -128,11 +138,13 @@ pub fn find(o: &Objects) -> Option<Phone> {
             .into();
         }
         phone.position_ms = i(pl, "Position").unwrap_or(0).max(0) as u64;
+        phone.obex_port = i(pl, "ObexPort").and_then(|v| u16::try_from(v).ok()).filter(|&v| v > 0);
         if let Some(Val::Dict(track)) = pl.get("Track") {
             phone.title = s(track, "Title").to_string();
             phone.artist = s(track, "Artist").to_string();
             phone.album = s(track, "Album").to_string();
             phone.duration_ms = i(track, "Duration").unwrap_or(0).max(0) as u64;
+            phone.img_handle = s(track, "ImgHandle").to_string();
         }
     }
     Some(phone)
@@ -152,7 +164,7 @@ mod tests {
     fn objects(player: bool) -> Objects {
         let dev = "/org/bluez/hci0/dev_AA";
         let mut o = Objects::new();
-        o.entry(dev.into()).or_default().insert(DEVICE.into(), props(&[("Alias", st("Ada's phone")), ("Connected", Val::Bool(true))]));
+        o.entry(dev.into()).or_default().insert(DEVICE.into(), props(&[("Alias", st("Ada's phone")), ("Address", st("AA:BB:CC:DD:EE:FF")), ("Connected", Val::Bool(true))]));
         o.entry(format!("{dev}/sep1/fd0")).or_default().insert(
             TRANSPORT.into(),
             props(&[("UUID", st(A2DP_SINK)), ("Device", st(dev)), ("State", st("active")), ("Volume", Val::Int(64)), ("Codec", Val::Int(2))]),
@@ -162,10 +174,10 @@ mod tests {
             .or_default()
             .insert(TRANSPORT.into(), props(&[("UUID", st("0000110a-0000-1000-8000-00805f9b34fb")), ("Device", st("/org/bluez/hci0/dev_BB"))]));
         if player {
-            let track = props(&[("Title", st("Song")), ("Artist", st("Band")), ("Album", st("Record")), ("Duration", Val::Int(200_000))]);
+            let track = props(&[("Title", st("Song")), ("Artist", st("Band")), ("Album", st("Record")), ("Duration", Val::Int(200_000)), ("ImgHandle", st("1000001"))]);
             o.entry(format!("{dev}/avrcp/player0")).or_default().insert(
                 PLAYER.into(),
-                props(&[("Device", st(dev)), ("Status", st("paused")), ("Position", Val::Int(42_000)), ("Track", Val::Dict(track))]),
+                props(&[("Device", st(dev)), ("Status", st("paused")), ("Position", Val::Int(42_000)), ("ObexPort", Val::Int(0x1021)), ("Track", Val::Dict(track))]),
             );
         }
         o
@@ -179,6 +191,7 @@ mod tests {
         assert_eq!((p.duration_ms, p.position_ms), (200_000, 42_000));
         assert_eq!(p.status, "paused", "the player's status wins over the stream's");
         assert_eq!((p.volume, p.codec.as_str()), (Some(64), "AAC"));
+        assert_eq!((p.address.as_str(), p.obex_port, p.img_handle.as_str()), ("AA:BB:CC:DD:EE:FF", Some(0x1021), "1000001"));
         assert!(p.player.unwrap().ends_with("player0"));
     }
 

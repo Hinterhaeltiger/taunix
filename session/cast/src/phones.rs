@@ -7,7 +7,7 @@
 //! set here (the shell's slider and keys): the phone follows at once. Other changes are found by polling.
 use crate::phone::{self, Phone};
 use crate::volume::{Act, Sync};
-use crate::{bluez, pwnode};
+use crate::{bluez, cover, pwnode};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -33,7 +33,8 @@ pub fn start() {
     std::thread::Builder::new()
         .name("phones".into())
         .spawn(move || {
-            let mut w = Worker::default();
+            let t = tx.clone();
+            let mut w = Worker { cover: Some(cover::Cover::start(move || drop(t.send(Ev::Changed)))), ..Default::default() };
             loop {
                 if let Err(e) = w.run(&tx, &rx) {
                     eprintln!("taunus-castd: bluetooth: {e}");
@@ -86,6 +87,8 @@ struct Worker {
     full: Option<String>,
     /// the shell told the level: wpctl may still read the old one until then
     told: Option<Instant>,
+    /// the album art (cover.rs)
+    cover: Option<cover::Cover>,
 }
 
 impl Worker {
@@ -140,7 +143,13 @@ impl Worker {
     }
 
     fn refresh(&mut self, c: &Connection) -> zbus::Result<()> {
-        let p = phone::find(&bluez::snapshot(c)?);
+        let mut p = phone::find(&bluez::snapshot(c)?);
+        if let Some(cv) = &mut self.cover {
+            let art = cv.art(p.as_ref());
+            if let Some(p) = &mut p {
+                p.art = art;
+            }
+        }
         // while the level is being set here, the phone's answers lag behind it: not news
         let busy = self.told.is_some_and(|t| t.elapsed() < Duration::from_millis(1500));
         let phone_volume = p.as_ref().and_then(|p| p.volume).filter(|_| !busy);

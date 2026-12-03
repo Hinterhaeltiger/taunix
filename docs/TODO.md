@@ -25,8 +25,8 @@ Follow-ups from that work:
 - [ ] **Bluetooth Now Playing, one volume, LDAC (Developer)**: untested with a phone. Check: the view opens on play,
   the buttons, the phone's slider and the device's keys move the same level, LDAC is offered and decodes
   (`/tmp/taunus-castd.log` names the codec; `/proc/$(pidof wireplumber)/maps` shows `spa-ldac`)
-- [ ] **Now Playing has no album art**: AVRCP cover art (BIP over OBEX, BlueZ `MediaPlayer1` `ImgHandle` + obexd)
-  → fetch it in castd and show it instead of the note
+- [ ] **Now Playing album art** (castd `cover.rs`, obexd): untested; needs a phone that offers AVRCP cover art
+  (the player shows `ObexPort`; Android: Developer options › Bluetooth AVRCP version 1.6, then reconnect)
 - [ ] **`session/shell/src/overlays.rs` is 696 lines** → split (CLAUDE.md code style)
 
 ## Raspberry Pi 4 (rpi4, rpi4-touch; notes: docs/ports/rpi4.md)
