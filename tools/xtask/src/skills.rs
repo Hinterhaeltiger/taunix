@@ -1,0 +1,139 @@
+//! The assistant's skills (skills/<id>/, docs/SKILLS.md): signed with the build machine's skill key and staged to
+//! /usr/share/taunus/skills. taunus-skillsd loads only bundles this key signed (public half in image/rootfs).
+//! No key: the skills are left out, with a warning.
+use crate::config::Config;
+use crate::programs::install;
+use crate::run::{self, say, Result};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const PUBLIC: &str = "image/rootfs/usr/share/taunus/skill-key.pub";
+
+fn private() -> Result<PathBuf> {
+    let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
+    Ok(Path::new(&home).join(".config/taunus/skill-signing.pem"))
+}
+
+/// `cargo xtask skill-key`: make the signing key (once) and write its public half into the image.
+pub fn key(c: &Config) -> Result<()> {
+    let pem = private()?;
+    if !pem.exists() {
+        std::fs::create_dir_all(pem.parent().unwrap()).map_err(|e| e.to_string())?;
+        run::run(Command::new("sh").arg("-c").arg("umask 077 && openssl genpkey -algorithm ed25519 -out \"$1\"").arg("sh").arg(&pem))?;
+        say(&format!("new skill key {} (keep it out of the repository; back it up)", pem.display()));
+    }
+    let der = Command::new("openssl").args(["pkey", "-pubout", "-outform", "DER", "-in"]).arg(&pem).output().map_err(|e| e.to_string())?;
+    if !der.status.success() || der.stdout.len() < 32 {
+        return Err("openssl could not read the skill key".into());
+    }
+    let public = base64(&der.stdout[der.stdout.len() - 32..]);
+    std::fs::write(c.root.join(PUBLIC), format!("{public}\n")).map_err(|e| e.to_string())?;
+    say(&format!("public skill key -> {PUBLIC}"));
+    Ok(())
+}
+
+/// Sign and stage every skill; true when one changed.
+pub fn stage(c: &Config) -> Result<bool> {
+    let to = c.stage("usr/share/taunus/skills");
+    let pem = private()?;
+    if !pem.exists() {
+        say(&format!("warning: no skill key ({}; cargo xtask skill-key): no skills in the image", pem.display()));
+        return Ok(std::fs::remove_dir_all(&to).is_ok());
+    }
+    let src = c.root.join("skills");
+    let mut ids: Vec<String> = std::fs::read_dir(&src)
+        .map_err(|e| format!("{}: {e}", src.display()))?
+        .flatten()
+        .filter(|e| e.path().join(taunus_skills_api::MANIFEST).is_file())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    ids.sort();
+    let mut changed = false;
+    for id in &ids {
+        let from = src.join(id);
+        let message = taunus_skills_api::bundle::message(&from).map_err(|e| format!("{id}: {e}"))?;
+        let sig = sign(&pem, &message)?;
+        changed |= copy(&from, &to.join(id))?;
+        let sig_file = to.join(id).join(taunus_skills_api::SIG_FILE);
+        if std::fs::read_to_string(&sig_file).ok().as_deref() != Some(sig.as_str()) {
+            std::fs::write(&sig_file, &sig).map_err(|e| e.to_string())?;
+            changed = true;
+        }
+        // what was staged is what was signed (nothing left over from an older version)
+        if taunus_skills_api::bundle::message(&to.join(id)).map_err(|e| format!("{id}: {e}"))? != message {
+            return Err(format!("{id}: the staged files differ from skills/{id}").into());
+        }
+    }
+    for e in std::fs::read_dir(&to).into_iter().flatten().flatten() {
+        if !ids.iter().any(|id| *id == e.file_name().to_string_lossy()) {
+            std::fs::remove_dir_all(e.path()).map_err(|e| e.to_string())?;
+            changed = true;
+        }
+    }
+    Ok(changed)
+}
+
+/// `from` into `to` exactly: files that are no longer there are removed.
+fn copy(from: &Path, to: &Path) -> Result<bool> {
+    let mut changed = false;
+    for e in std::fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))?.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            changed |= copy(&p, &to.join(e.file_name()))?;
+        } else {
+            changed |= install(&p, &to.join(e.file_name()), 0o644)?;
+        }
+    }
+    for e in std::fs::read_dir(to).into_iter().flatten().flatten() {
+        let name = e.file_name();
+        if name != taunus_skills_api::SIG_FILE && !from.join(&name).exists() {
+            let p = e.path();
+            let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+            changed = true;
+        }
+    }
+    Ok(changed)
+}
+
+/// ed25519 (deterministic: the same files give the same signature), base64.
+fn sign(pem: &Path, message: &[u8]) -> Result<String> {
+    let dir = tempfile_dir()?;
+    let msg = dir.join("message");
+    std::fs::write(&msg, message).map_err(|e| e.to_string())?;
+    let out = Command::new("openssl").args(["pkeyutl", "-sign", "-rawin", "-inkey"]).arg(pem).arg("-in").arg(&msg).output();
+    let _ = std::fs::remove_dir_all(&dir);
+    let out = out.map_err(|e| format!("openssl: {e}"))?;
+    if !out.status.success() || out.stdout.len() != 64 {
+        return Err(format!("signing failed: {}", String::from_utf8_lossy(&out.stderr)).into());
+    }
+    Ok(base64(&out.stdout))
+}
+
+fn tempfile_dir() -> Result<PathBuf> {
+    let d = std::env::temp_dir().join(format!("xtask-skill-{}", std::process::id()));
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    Ok(d)
+}
+
+fn base64(b: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut s = String::new();
+    for c in b.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            s.push(if i <= c.len() { T[(n >> (18 - 6 * i)) as usize & 63] as char } else { '=' });
+        }
+    }
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn base64() {
+        assert_eq!(super::base64(b"f"), "Zg==");
+        assert_eq!(super::base64(b"fo"), "Zm8=");
+        assert_eq!(super::base64(b"foo"), "Zm9v");
+        assert_eq!(super::base64(b"foobar"), "Zm9vYmFy");
+    }
+}

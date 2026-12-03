@@ -40,7 +40,8 @@ kept outside the repository behind the link `work`:
 | Directory | What |
 |---|---|
 | `apps/` | apps: settings, chat, calendar, alarm, browser |
-| `session/` | the shell and the services of the logged-in user (`services`: `taunus-servicesd` runs the services of apps) |
+| `session/` | the shell and the services of the logged-in user (`services`: `taunus-servicesd` runs the services of apps; `skills`: `taunus-skillsd` runs the assistant's skills, [docs/SKILLS.md](docs/SKILLS.md)) |
+| `skills/` | the assistant's skills (Ruby, signed into the image) |
 | `system/` | services that run as root |
 | `libs/` | shared crates, in groups: `platform`, `ui`, `media`, `framework` |
 | `devices/<id>/` | one device: profile, overlay, kernel |

@@ -64,7 +64,8 @@ device names, partitions or mixer controls. (Being introduced now; see docs/TODO
 
 **Session.** `pad` autologs in on tty1 → `dbus-run-session labwc` → `image/rootfs/etc/xdg/labwc/autostart` starts
 `taunus-shell` (restart loop), PipeWire/WirePlumber, Setup, and the user daemons (`taunus-clockd`,
-`taunus-accountsd`, `taunus-voice`, `taunus-servicesd` which runs app services from `services/<id>/service.json`). The shell is one process with many layer-shell surfaces (home, nav pill,
+`taunus-accountsd`, `taunus-voice`, `taunus-servicesd` which runs app services from `services/<id>/service.json`,
+`taunus-skillsd` which runs the assistant's signed Ruby skills from `skills/` sandboxed, docs/SKILLS.md). The shell is one process with many layer-shell surfaces (home, nav pill,
 recents, lock, on-screen keyboard, dialogs, HUD) on the custom Slint platform in `libs/platform/wl`; normal apps
 (settings, chat, calendar, alarm, browser) are winit windows started through a security-context socket so
 they cannot use layer-shell/virtual input. Apps and tools steer the shell through its control socket

@@ -19,6 +19,7 @@ const PROGRAMS: &[(&str, &str, &str, u32)] = &[
     ("taunus-calendar", "taunus-calendar", "bin", 0o755),
     ("taunus-cast", "taunus-castd", "bin", 0o755),
     ("taunus-services", "taunus-servicesd", "bin", 0o755),
+    ("taunus-skills", "taunus-skillsd", "bin", 0o755),
     ("taunus-browser", "taunus-browser", "bin", 0o755),
     // 0711: readable by no user program, so the kernel keeps it non-dumpable (taunus-keyd gives it the login key)
     ("taunus-browser", "taunus-webview", "bin", 0o711),
@@ -163,6 +164,9 @@ pub fn ui(c: &Config) -> Result<()> {
         }
     }
     new.extend(crate::runtimes::stage(c, &built)?);
+    if crate::skills::stage(c)? {
+        new.push("skills");
+    }
     if flash_program(c)? {
         new.push("taunus-flash");
     }

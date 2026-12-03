@@ -4479,6 +4479,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "seccompiler"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a4ae55de56877481d112a559bbc12667635fdaf5e005712fd4e2b2fa50ffc884"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5140,6 +5149,7 @@ dependencies = [
  "taunus-core",
  "taunus-device",
  "taunus-i18n",
+ "taunus-skills-api",
  "toml",
  "ureq",
 ]
@@ -5371,6 +5381,7 @@ dependencies = [
  "libc",
  "serde_json",
  "taunus-core",
+ "taunus-skills-api",
 ]
 
 [[package]]
@@ -5478,6 +5489,31 @@ dependencies = [
  "wayland-protocols",
  "wayland-protocols-misc",
  "wayland-protocols-wlr",
+]
+
+[[package]]
+name = "taunus-skills"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "seccompiler",
+ "serde_json",
+ "taunus-core",
+ "taunus-skills-api",
+ "tempfile",
+ "ureq",
+]
+
+[[package]]
+name = "taunus-skills-api"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "ed25519-dalek",
+ "serde_json",
+ "sha2",
+ "taunus-core",
+ "tempfile",
 ]
 
 [[package]]

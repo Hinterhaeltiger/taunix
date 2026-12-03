@@ -12,6 +12,7 @@ mod run;
 mod runtimes;
 mod sdcard;
 mod sdk;
+mod skills;
 mod stamp;
 mod sync;
 mod tests_run;
@@ -44,6 +45,7 @@ cargo xtask <command> [--force]
   flash --restore <backup dir>
                   stock boot + system + vendor back, from TWRP
   status          build running on the device vs the last local build
+  skill-key       make the skill signing key (once, ~/.config/taunus) and put its public half into image/rootfs
 
 Unchanged steps are skipped; --force runs them all (rootfs: also to pick up newer Alpine packages).
 All device access goes through tdt (flash: adb in TWRP). sync and deploy need rooted debugging on the device.
@@ -77,7 +79,7 @@ fn parse(args: &[String]) -> Result<Args> {
 }
 
 fn execute(a: &Args) -> Result<()> {
-    let known = ["kernel", "rootfs", "all", "check", "tdt", "ui", "sdk", "sdcard", "test", "sync", "deploy", "flash", "status"];
+    let known = ["kernel", "rootfs", "all", "check", "tdt", "ui", "sdk", "sdcard", "test", "sync", "deploy", "flash", "status", "skill-key"];
     if !known.contains(&a.command.as_str()) {
         eprintln!("{HELP}");
         std::process::exit(2);
@@ -109,6 +111,7 @@ fn execute(a: &Args) -> Result<()> {
         "tdt" => programs::tdt(&c),
         "ui" => programs::ui(&c),
         "sdk" => sdk::generate(&c, a.force),
+        "skill-key" => skills::key(&c),
         "test" => tests_run::all(&c, a.force),
         "sync" => sync::live(&c, a.force),
         "deploy" | "flash" if c.device_dirs().iter().any(|d| d.join("boot/config.txt").is_file()) => {
