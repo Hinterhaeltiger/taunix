@@ -9,3 +9,4 @@ description = "The on-device language model: llama-server as a child process and
 libc = "0.2"
 serde_json = { workspace = true }
 taunus-core = { path = "../../platform/core" }
+taunus-skills-api = { path = "../../platform/skills", default-features = false, features = ["client"] }

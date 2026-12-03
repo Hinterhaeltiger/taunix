@@ -229,4 +229,7 @@ export global Backend {
     callback acc-cal(int, string, bool);
     callback acc-sync();
     callback acc-back();
+    // the assistant asks Claude (settings.json assistant_backend), shown on the Claude account
+    in-out property <bool> acc-use-claude: true;
+    callback acc-set-use-claude(bool);
 }

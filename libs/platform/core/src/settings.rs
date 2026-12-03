@@ -91,6 +91,11 @@ impl Settings {
             "left"
         }
     }
+    /// The assistant (voice, Chat) asks Claude when a Claude key is set; "local" keeps it on the device
+    /// (Settings › Accounts › Claude).
+    pub fn assistant_claude(&self) -> bool {
+        self.str("assistant_backend") != Some("local")
+    }
     /// Global transition animations (Settings > Display); on by default.
     pub fn animations(&self) -> bool {
         self.bool_or("animations", true)

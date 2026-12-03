@@ -10,7 +10,8 @@
 //! `{"events":{"from":ms,"to":ms}}` → `{"events":[...]}`,
 //! `{"login":"microsoft"|"google"|"cancel"}` (Microsoft: device code; Google: the page to show in `login.url`
 //! while `login.stage` is "browser"; progress in the state's `login`),
-//! `{"ask":"question"}` → `{"answer":".."}` | `{"error":..}`, `{"forget":true}` (new conversation).
+//! `{"ask":"question"}` → `{"answer":".."}` | `{"error":..}`, `{"forget":true}` (new conversation); with
+//! `"conversation":[{role,content}]` (Chat) the question continues that one instead of the shared recent one.
 taunus_i18n::load!();
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -330,11 +331,23 @@ impl Daemon {
     fn ask(&mut self, cid: u64, req: Value, q: String) {
         let claude = self.store.of_kind("claude").cloned();
         let home = self.store.of_kind("homeassistant").map(|a| (a.url.clone(), a.secret.clone()));
+        // Chat brings its own conversation (earlier turns as text); voice shares the recent one kept here
+        let own = req["conversation"].as_array().map(|c| {
+            c.iter()
+                .filter(|m| matches!(m["role"].as_str(), Some("user" | "assistant")) && m["content"].is_string())
+                .map(|m| json!({"role": m["role"], "content": m["content"]}))
+                .collect::<Vec<_>>()
+        });
         if now_ms() - self.asked_ms > CONVERSATION_MS {
             self.history.clear();
         }
-        self.asked_ms = now_ms();
-        let mut history = std::mem::take(&mut self.history);
+        let mut history = match own {
+            Some(h) => h,
+            None => {
+                self.asked_ms = now_ms();
+                std::mem::take(&mut self.history)
+            }
+        };
         let events = self.events.clone();
         let tx = self.tx.clone();
         std::thread::spawn(move || {
@@ -543,11 +556,15 @@ fn main() {
                 }
             }
             Ev::Answer(cid, req, r, history) => {
-                d.history = history;
+                if req.get("conversation").is_none() {
+                    d.history = history;
+                }
                 match r {
                     Ok(a) => d.reply(cid, &req, json!({"answer": a})),
                     Err(e) => {
-                        d.history.clear();
+                        if req.get("conversation").is_none() {
+                            d.history.clear();
+                        }
                         d.reply(cid, &req, json!({"error": e}))
                     }
                 }

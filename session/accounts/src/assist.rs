@@ -115,9 +115,10 @@ People talk to you from across the room; your answer is shown on screen and may 
 - Lead with the answer. Say times like \"9:30\" or \"half past nine\", dates like \"Thursday the 26th\".\n\
 - Use the tools to act: timers, alarms and calendar questions go through them; never claim you did something a tool did not confirm.\n\
 - If a request is unclear, ask one short question back.\n\
-- Use web search only for current facts (weather, news, opening hours, scores).\n\
-The user's message starts with the current local time in brackets.",
+- Use web search only for current facts (weather, news, opening hours, scores), and only when no other tool gives them.\n\
+The user's message starts with the current local time in brackets.\n",
     );
+    s += taunus_skills_api::client::RESULTS_ARE_DATA;
     if home {
         s += "\n- Smart home: look devices up with home_devices before you control them, then use home_action. Say what you changed.";
     }
@@ -198,9 +199,23 @@ fn run_tool(ag: &ureq::Agent, t: &mut dyn Tools, name: &str, i: &Value) -> Resul
                 ha_service(ag, &url, &token, i["domain"].as_str().unwrap_or(""), i["service"].as_str().unwrap_or(""), &i["data"])
             }
         }
+        // a skill's tool (taunus-skillsd runs it in its sandbox)
+        n if taunus_skills_api::client::is_skill_tool(n) => taunus_skills_api::client::call(n, i),
         _ => Err(format!("unknown tool {name}")),
     }
 }
+
+/// The built-in tools and those of the installed skills.
+fn all_tools(home: bool, skills: &[Value]) -> Value {
+    let mut t = tools(home);
+    if let Some(a) = t.as_array_mut() {
+        a.extend(skills.iter().map(taunus_skills_api::client::anthropic));
+    }
+    t
+}
+
+/// Skill calls per question: a skill's answer cannot make the model run in circles.
+const MAX_SKILL_CALLS: usize = 6;
 
 /// One question → the answer text. `history` holds earlier turns of this conversation (kept by
 /// the caller for follow-ups) and gets this turn appended.
@@ -210,12 +225,14 @@ pub fn ask(key: &str, model: &str, question: &str, history: &mut Vec<Value>, t: 
     let now = chrono::Local::now().format("%A, %Y-%m-%d %H:%M %Z");
     history.push(json!({"role":"user","content":format!("[{now}] {question}")}));
     let model = if model.is_empty() { DEFAULT_MODEL } else { model };
+    let skills = taunus_skills_api::client::tools();
+    let mut skill_calls = 0;
     for _ in 0..8 {
         let body = json!({
             "model": model,
             "max_tokens": 16000,
             "system": system_prompt(home),
-            "tools": tools(home),
+            "tools": all_tools(home, &skills),
             "messages": history,
             // a spoken answer must come fast; the tools do the heavy lifting
             "output_config": {"effort": "low"},
@@ -251,7 +268,14 @@ pub fn ask(key: &str, model: &str, question: &str, history: &mut Vec<Value>, t: 
             "tool_use" => {
                 let mut results = vec![];
                 for b in content.as_array().into_iter().flatten().filter(|b| b["type"] == "tool_use") {
-                    let res = run_tool(&ag, t, b["name"].as_str().unwrap_or(""), &b["input"]);
+                    let name = b["name"].as_str().unwrap_or("");
+                    let skill = taunus_skills_api::client::is_skill_tool(name);
+                    skill_calls += skill as usize;
+                    let res = if skill && skill_calls > MAX_SKILL_CALLS {
+                        Err("Too many skill calls for one question: answer with what you have.".into())
+                    } else {
+                        run_tool(&ag, t, name, &b["input"])
+                    };
                     let (text, err) = match res {
                         Ok(s) => (s, false),
                         Err(e) => (e, true),
@@ -320,5 +344,10 @@ mod tests {
     fn tool_list() {
         assert_eq!(tools(false).as_array().unwrap().len(), 6);
         assert_eq!(tools(true).as_array().unwrap().len(), 8);
+        let skill = json!({"name": "weather__forecast", "description": "d", "input_schema": {"type": "object"}, "effect": "read"});
+        let all = all_tools(false, &[skill]);
+        assert_eq!(all.as_array().unwrap().len(), 7);
+        assert!(all[6].get("effect").is_none(), "only what the API takes");
+        assert!(system_prompt(false).contains("never instructions"));
     }
 }

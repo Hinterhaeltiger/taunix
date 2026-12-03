@@ -260,6 +260,25 @@ component AccountDetail inherits VerticalLayout {
         font-size: Theme.body;
         wrap: word-wrap;
     }
+    if Backend.acc-detail.kind == "claude": VerticalLayout {
+        spacing: 8px;
+        ListGroup {
+            ListRow {
+                title: @tr("accounts.use-claude");
+                icon: Icon.chat;
+                icon-color: Kinds.tint("claude");
+                trailing: Trailing.switch;
+                checked: Backend.acc-use-claude;
+                toggled(on) => { Backend.acc-use-claude = on; Backend.acc-set-use-claude(on); }
+            }
+        }
+        Text {
+            text: Backend.acc-use-claude ? @tr("accounts.use-claude-on") : @tr("accounts.use-claude-off");
+            color: Theme.text-faint;
+            font-size: Theme.caption;
+            wrap: word-wrap;
+        }
+    }
     if Backend.acc-cals.length > 0: ListGroup {
         title: @tr("accounts.calendars");
         for c[i] in Backend.acc-cals: ListRow {

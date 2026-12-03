@@ -328,6 +328,10 @@ pub fn connect(ui: &SettingsWindow) {
         }
     });
     b.on_acc_sync(|| send(json!({"sync": true})));
+    b.set_acc_use_claude(taunus_core::settings::Settings::load().assistant_claude());
+    b.on_acc_set_use_claude(|on| {
+        let _ = taunus_core::settings::Settings::save([("assistant_backend".to_string(), json!(if on { "auto" } else { "local" }))]);
+    });
     let weak = ui.as_weak();
     b.on_acc_back(move || {
         let Some(ui) = weak.upgrade() else { return };

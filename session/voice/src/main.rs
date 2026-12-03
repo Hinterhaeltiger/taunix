@@ -104,6 +104,10 @@ struct Turn {
 
 /// An online assistant is set up in Settings › Accounts (Claude or Home Assistant).
 fn online_assistant() -> bool {
+    // Settings › Accounts › Claude: off keeps questions on the device
+    if !taunus_core::settings::Settings::load().assistant_claude() {
+        return false;
+    }
     let p = taunus_core::paths::config_dir().join("accounts.json");
     let Some(v) = std::fs::read(p).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return false };
     v["accounts"].as_array().into_iter().flatten().any(|a| {

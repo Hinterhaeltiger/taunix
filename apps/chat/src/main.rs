@@ -16,7 +16,11 @@ use taunus_theme::Look;
 use taunus_llm as llm;
 use taunus_llm::text;
 use taunus_i18n::t;
+mod claude;
 mod voice;
+
+/// Questions go to Claude (claude.rs), not the model on the device.
+static ONLINE: AtomicBool = AtomicBool::new(false);
 
 slint::include_modules!();
 
@@ -184,7 +188,24 @@ fn set_model_state(ui: &ChatWindow, state: &str, detail: &str) {
     c.set_model_detail(detail.into());
 }
 
+/// Claude when it is set up and allowed, else the model on the device.
 fn start_model(ui: &ChatWindow) {
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let online = claude::enabled();
+        ONLINE.store(online, Ordering::Relaxed);
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            if online {
+                ui.global::<Chat>().set_model_name("Claude".into());
+                set_model_state(&ui, "ready", "");
+            } else {
+                start_local(&ui);
+            }
+        });
+    });
+}
+
+fn start_local(ui: &ChatWindow) {
     let Some(model) = llm::installed() else {
         let m = &llm::MODELS[0];
         set_model_state(ui, "missing", &t!("chat.model-size", m.name, format!("{:.1}", m.size as f64 / 1e9)));
@@ -233,7 +254,7 @@ fn download(ui: &ChatWindow) {
             let _ = w.upgrade_in_event_loop(move |ui| ui.global::<Chat>().set_progress(p));
         });
         let _ = weak.upgrade_in_event_loop(move |ui| match r {
-            Ok(()) => start_model(&ui),
+            Ok(()) => start_local(&ui),
             Err(e) => set_model_state(&ui, "error", &t!("chat.download-failed", e)),
         });
     });
@@ -264,6 +285,10 @@ fn send(ui: &ChatWindow, text: String) {
         let w = weak.clone();
         let guard = SERVER.lock().unwrap();
         let r = match guard.as_ref() {
+            _ if ONLINE.load(Ordering::Relaxed) => claude::ask(&convo).map(|text| {
+                a.lock().unwrap().push_str(&text);
+                None
+            }),
             Some(server) => server.chat(&convo, extra, &stop, |piece| {
                 let text = {
                     let mut a = a.lock().unwrap();

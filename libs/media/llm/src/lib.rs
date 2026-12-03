@@ -5,6 +5,7 @@
 //! with it (PR_SET_PDEATHSIG), so the model's RAM is free again afterwards. It keeps the processed prompt between requests, so a new message
 //! only costs its own tokens, not the whole conversation again.
 pub mod text;
+mod tools;
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -42,7 +43,8 @@ pub fn system_prompt() -> String {
 /// the saved state (`restore`) when there is one, and is saved for next time.
 pub fn start_ready(model: &Model, who: &str) -> Result<Server, String> {
     let t = Instant::now();
-    let s = Server::start(&models_dir().join(model.file))?;
+    let mut s = Server::start(&models_dir().join(model.file))?;
+    s.tools = tools::skills();
     eprintln!("{who}: {} loaded in {} ms", model.name, t.elapsed().as_millis());
     // per model: the state only fits the model that made it
     let slot = format!("{}.bin", model.file);
@@ -102,6 +104,8 @@ pub struct Server {
     port: u16,
     /// sent with every request: web pages can reach a loopback port too
     key: String,
+    /// the skills' tools (OpenAI form), the same in every request so the processed prompt is reused (tools.rs)
+    tools: Vec<serde_json::Value>,
 }
 
 /// A fresh API key for this server, in a file only we can read (not on the command line: /proc shows that to all).
@@ -221,7 +225,7 @@ impl Server {
             });
         }
         let child = spawn_owned(cmd).map_err(|e| format!("llama-server: {e}"))?;
-        let mut server = Server { child, port, key };
+        let mut server = Server { child, port, key, tools: Vec::new() };
         let end = Instant::now() + Duration::from_secs(120);
         while Instant::now() < end {
             if let Ok(Some(status)) = server.child.try_wait() {
@@ -250,9 +254,6 @@ impl Server {
         Ok(status_code(&line).unwrap_or(0))
     }
 
-    /// Send the conversation; `on_text` gets the answer piece by piece. Returns the generation speed
-    /// (tokens/s) when the server reported it. `stop` ends the answer early (it closes the connection,
-    /// which makes the server stop generating).
     /// POST a JSON body; status code and response body.
     fn post(&self, path: &str, body: &str) -> std::io::Result<(u16, String)> {
         let mut s = self.connect()?;
@@ -283,27 +284,38 @@ impl Server {
     /// Process `system` once so it sits in the server's prompt cache: later requests that start with it
     /// only pay for their new tokens (reading is slow here, ~4 tokens/s for Qwen3 1.7B).
     pub fn warm(&self, system: &str, extra: &str) -> Result<(), String> {
-        let msgs = [("system".to_string(), system.to_string()), ("user".to_string(), "Hi".to_string())];
+        let msgs = [serde_json::json!({"role": "system", "content": tools::system(system, &self.tools)}), serde_json::json!({"role": "user", "content": "Hi"})];
         let extra = if extra.is_empty() { r#""max_tokens":1"#.to_string() } else { format!(r#"{extra},"max_tokens":1"#) };
         // a wedged server must not hold Chat's start forever (reading a long prompt takes minutes here)
         let deadline = Instant::now() + WARM_MAX;
-        self.chat_until(&msgs, &extra, &Arc::new(AtomicBool::new(false)), Some(deadline), |_| {}).map(|_| ())
+        self.chat_until(&msgs, &extra, &Arc::new(AtomicBool::new(false)), Some(deadline), &mut |_| {}).map(|_| ())
     }
 
-    pub fn chat(&self, messages: &[(String, String)], extra: &str, stop: &Arc<AtomicBool>, on_text: impl FnMut(&str)) -> Result<Option<f64>, String> {
-        self.chat_until(messages, extra, stop, None, on_text)
+    /// Send the conversation; `on_text` gets the answer piece by piece. With skills, the model may call their tools
+    /// first (tools.rs). Returns the generation speed (tokens/s) when the server reported it. `stop` ends the
+    /// answer early (it closes the connection, which makes the server stop generating).
+    pub fn chat(&self, messages: &[(String, String)], extra: &str, stop: &Arc<AtomicBool>, mut on_text: impl FnMut(&str)) -> Result<Option<f64>, String> {
+        let mut msgs: Vec<serde_json::Value> = messages.iter().map(|(r, c)| serde_json::json!({ "role": r, "content": c })).collect();
+        if let Some(m) = msgs.first_mut().filter(|m| m["role"] == "system") {
+            m["content"] = tools::system(m["content"].as_str().unwrap_or(""), &self.tools).into();
+        }
+        tools::run(self, &mut msgs, extra, stop, &mut on_text)
     }
 
+    /// One request: the text goes to `on_text`, the tool calls it asked for come back.
     fn chat_until(
         &self,
-        messages: &[(String, String)],
+        msgs: &[serde_json::Value],
         extra: &str,
         stop: &Arc<AtomicBool>,
         deadline: Option<Instant>,
-        mut on_text: impl FnMut(&str),
-    ) -> Result<Option<f64>, String> {
-        let msgs: Vec<serde_json::Value> = messages.iter().map(|(r, c)| serde_json::json!({ "role": r, "content": c })).collect();
-        let mut body = serde_json::json!({ "messages": msgs, "stream": true, "cache_prompt": true, "temperature": 0.7, "top_p": 0.8, "top_k": 20 }).to_string();
+        on_text: &mut dyn FnMut(&str),
+    ) -> Result<Turn, String> {
+        let mut req = serde_json::json!({ "messages": msgs, "stream": true, "cache_prompt": true, "temperature": 0.7, "top_p": 0.8, "top_k": 20 });
+        if !self.tools.is_empty() {
+            req["tools"] = self.tools.clone().into();
+        }
+        let mut body = req.to_string();
         if !extra.is_empty() {
             body.pop();
             body.push(',');
@@ -342,7 +354,7 @@ impl Server {
             let _ = body.read_to_string(&mut text);
             return Err(error_text(code, &text));
         }
-        let mut speed = None;
+        let mut turn = Turn::default();
         let mut line = String::new();
         loop {
             line.clear();
@@ -359,17 +371,29 @@ impl Server {
             let Ok(v) = serde_json::from_str::<serde_json::Value>(data) else { continue };
             if let Some(t) = v.pointer("/choices/0/delta/content").and_then(|c| c.as_str()) {
                 on_text(t);
+                turn.text.push_str(t);
+            }
+            if let Some(calls) = v.pointer("/choices/0/delta/tool_calls").and_then(|c| c.as_array()) {
+                tools::assemble(&mut turn.calls, calls);
             }
             if let Some(tps) = v.pointer("/timings/predicted_per_second").and_then(|t| t.as_f64()) {
-                speed = Some(tps);
+                turn.speed = Some(tps);
             }
             if let Some(e) = v.get("error") {
                 return Err(e.get("message").and_then(|m| m.as_str()).unwrap_or("error").to_string());
             }
         }
         let _ = closer.shutdown(Shutdown::Both);
-        Ok(speed)
+        Ok(turn)
     }
+}
+
+/// What one request gave.
+#[derive(Default)]
+struct Turn {
+    text: String,
+    calls: Vec<tools::Call>,
+    speed: Option<f64>,
 }
 
 fn status_code(line: &str) -> Option<u16> {
