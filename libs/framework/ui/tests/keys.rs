@@ -19,6 +19,8 @@ fn arrows_and_ok_reach_the_button() {
     let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../apps/hello");
     let def = taunus_ui::compile::compile(&app.join("ui/app.slint"), None, Some(&app.join("lang")), "org.taunus.Hello").unwrap();
     let ui = def.create().unwrap();
+    // as ffi/window.rs does; without it Slint picks by $LANG (none in CI: keys)
+    taunus_theme::follow_language();
     taunus_ui::platform::attach(&ui);
     let greeted = Rc::new(Cell::new(0));
     let g = greeted.clone();

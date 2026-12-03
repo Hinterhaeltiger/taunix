@@ -23,6 +23,8 @@ thread_local! {
 fn show<C: ComponentHandle>(new: impl FnOnce() -> C, keys_first: bool) -> C {
     WIN.with(|_| ());
     let ui = new();
+    // the tests read English texts; Slint would pick by $LANG (none in CI: keys)
+    slint::select_bundled_translation(taunus_i18n::DEFAULT).unwrap();
     ui.show().unwrap();
     ui.window().dispatch_event(WindowEvent::WindowActiveChanged(true));
     taunus_focus::install_hook();
